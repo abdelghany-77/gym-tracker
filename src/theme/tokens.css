@@ -1,0 +1,277 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   GymTracker Design Tokens — Dark-First, Athletic, Calm & Data-Focused
+   Single source of truth for Color, Typography, Spacing, Radius & Motion.
+   Exposed to Tailwind CSS v4 via @theme below.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* ── Surface & Canvas (Dark) ── */
+  --token-base: #0b0f17;
+  --token-surface-1: #131a28;
+  --token-surface-2: #1a2233;
+  --token-surface-3: #222c41;
+  --token-border: #1e293b;
+  --token-border-strong: #334155;
+
+  /* ── Typography Colors (Dark) ── */
+  --token-text: #ffffff;
+  --token-text-muted: #94a3b8;
+  /* Lifted from #64748B to #7C8EA6 for >= 4.8:1 AA contrast on surface-1 */
+  --token-text-subtle: #7c8ea6;
+  --token-text-decorative: #64748b;
+
+  /* ── Brand & Highlight (Dark) ── */
+  --token-brand: #34d399;
+  --token-brand-hover: #2ac48c;
+  --token-brand-fill: #34d399;
+  --token-brand-text: #34d399;
+  --token-brand-ink: #04210f;
+  --token-brand-soft: color-mix(in srgb, #34d399 14%, transparent);
+  --token-brand-border: color-mix(in srgb, #34d399 35%, transparent);
+
+  --token-highlight: #f43f5e;
+  --token-highlight-soft: color-mix(in srgb, #f43f5e 35%, transparent);
+  --token-highlight-tint: color-mix(in srgb, #f43f5e 14%, transparent);
+  --token-highlight-text: #fb7185;
+  --token-highlight-ink: #1f050b;
+
+  /* ── Semantic Status (Dark) ── */
+  --token-success: #34d399;
+  --token-success-soft: color-mix(in srgb, #34d399 14%, transparent);
+  --token-warning: #f59e0b;
+  --token-warning-text: #f59e0b;
+  --token-warning-soft: color-mix(in srgb, #f59e0b 14%, transparent);
+  --token-danger: #ef4444;
+  --token-danger-text: #f87171;
+  --token-danger-soft: color-mix(in srgb, #ef4444 14%, transparent);
+  --token-info: #38bdf8;
+  --token-info-text: #38bdf8;
+  --token-info-soft: color-mix(in srgb, #38bdf8 14%, transparent);
+
+  /* ── Media Plate & Overlay Scrim ── */
+  --token-media-bg: #0b0f17;
+  --token-scrim: color-mix(in srgb, #0b0f17 78%, transparent);
+
+  /* ── Elevation (Dark: surface steps + 1px borders, no heavy shadows) ── */
+  --shadow-card: none;
+  --shadow-popover: 0 12px 32px color-mix(in srgb, #000000 45%, transparent);
+  --shadow-sheet: 0 -8px 32px color-mix(in srgb, #000000 50%, transparent);
+
+  /* ── Chart Palette (Dark) ── */
+  --chart-grid: #1e293b;
+  --chart-axis: #7c8ea6;
+  --chart-primary: #34d399;
+  --chart-secondary: #38bdf8;
+  --chart-accent: #f43f5e;
+  --chart-tooltip-bg: #1a2233;
+  --chart-tooltip-border: #334155;
+
+  /* ── Legacy Compatibility Aliases (phased out across screens) ── */
+  --color-bg-deep: var(--token-base);
+  --color-bg-surface: var(--token-surface-1);
+  --color-border-slate: var(--token-border);
+  --color-neon-green: var(--token-brand);
+  --color-neon-emerald: var(--token-brand);
+  --color-neon-blue: var(--token-info);
+  --color-neon-cyan: var(--token-brand);
+  --color-neon-purple: var(--token-highlight);
+  --color-vivid-purple: var(--token-highlight);
+  --color-amber-accent: var(--token-warning);
+  --color-surface: var(--token-surface-1);
+  --color-surface-light: var(--token-surface-2);
+  --color-surface-lighter: var(--token-surface-3);
+
+  /* ── Spacing (4pt Grid) ── */
+  --space-1: 0.25rem; /* 4px */
+  --space-2: 0.5rem;  /* 8px */
+  --space-3: 0.75rem; /* 12px */
+  --space-4: 1rem;    /* 16px */
+  --space-5: 1.25rem; /* 20px */
+  --space-6: 1.5rem;  /* 24px */
+  --space-8: 2rem;    /* 32px */
+  --space-12: 3rem;   /* 48px */
+
+  /* ── Radii ── */
+  --radius-chip: 9999px;
+  --radius-input: 0.75rem; /* 12px */
+  --radius-card: 1rem;     /* 16px */
+  --radius-sheet: 1.5rem;  /* 24px */
+
+  /* ── Motion ── */
+  --motion-fast: 150ms;
+  --motion-normal: 250ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* ── Focus Ring ── */
+  --focus-ring-color: var(--token-brand);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* ── Surface & Canvas (Light) ── */
+  --token-base: #f8fafc;
+  --token-surface-1: #ffffff;
+  --token-surface-2: #f1f5f9;
+  --token-surface-3: #e2e8f0;
+  --token-border: #e2e8f0;
+  --token-border-strong: #cbd5e1;
+
+  /* ── Typography Colors (Light) ── */
+  --token-text: #0f172a;
+  --token-text-muted: #475569;
+  --token-text-subtle: #52647d;
+  --token-text-decorative: #64748b;
+
+  /* ── Brand & Highlight (Light — AA verified >= 4.5:1) ── */
+  --token-brand: #059669;
+  --token-brand-hover: #047857;
+  /* #047857 achieves 5.48:1 with white ink and on #FFFFFF surface */
+  --token-brand-fill: #047857;
+  --token-brand-text: #047857;
+  --token-brand-ink: #ffffff;
+  --token-brand-soft: color-mix(in srgb, #059669 12%, transparent);
+  --token-brand-border: color-mix(in srgb, #059669 32%, transparent);
+
+  --token-highlight: #e11d48;
+  --token-highlight-soft: color-mix(in srgb, #e11d48 35%, transparent);
+  --token-highlight-tint: color-mix(in srgb, #e11d48 11%, transparent);
+  --token-highlight-text: #be123c;
+  --token-highlight-ink: #ffffff;
+
+  /* ── Semantic Status (Light — AA verified text tokens) ── */
+  --token-success: #047857;
+  --token-success-soft: color-mix(in srgb, #059669 12%, transparent);
+  --token-warning: #f59e0b;
+  --token-warning-text: #b45309;
+  --token-warning-soft: color-mix(in srgb, #f59e0b 14%, transparent);
+  --token-danger: #ef4444;
+  --token-danger-text: #dc2626;
+  --token-danger-soft: color-mix(in srgb, #ef4444 12%, transparent);
+  --token-info: #38bdf8;
+  --token-info-text: #0369a1;
+  --token-info-soft: color-mix(in srgb, #0369a1 11%, transparent);
+
+  /* ── Media Plate & Overlay Scrim ── */
+  --token-media-bg: #f1f5f9;
+  --token-scrim: color-mix(in srgb, #0f172a 55%, transparent);
+
+  /* ── Elevation (Light: soft elevation shadows) ── */
+  --shadow-card:
+    0 1px 2px color-mix(in srgb, #0f172a 5%, transparent),
+    0 4px 12px color-mix(in srgb, #0f172a 4%, transparent);
+  --shadow-popover: 0 12px 28px color-mix(in srgb, #0f172a 12%, transparent);
+  --shadow-sheet: 0 -8px 28px color-mix(in srgb, #0f172a 12%, transparent);
+
+  /* ── Chart Palette (Light) ── */
+  --chart-grid: #e2e8f0;
+  --chart-axis: #475569;
+  --chart-primary: #059669;
+  --chart-secondary: #0369a1;
+  --chart-accent: #e11d48;
+  --chart-tooltip-bg: #ffffff;
+  --chart-tooltip-border: #cbd5e1;
+
+  /* ── Legacy Compatibility Aliases ── */
+  --color-bg-deep: var(--token-base);
+  --color-bg-surface: var(--token-surface-1);
+  --color-border-slate: var(--token-border);
+  --color-slate-950: #f8fafc;
+  --color-slate-900: #f1f5f9;
+  --color-slate-800: #e2e8f0;
+  --color-slate-700: #cbd5e1;
+  --color-slate-600: #64748b;
+  --color-slate-500: #52647d;
+  --color-slate-400: #475569;
+  --color-slate-300: #334155;
+  --color-slate-200: #1e293b;
+  --color-slate-100: #0f172a;
+}
+
+/* ── Tailwind CSS v4 @theme Bridge ── */
+@theme {
+  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  /* Semantic surfaces */
+  --color-base: var(--token-base);
+  --color-surface-1: var(--token-surface-1);
+  --color-surface-2: var(--token-surface-2);
+  --color-surface-3: var(--token-surface-3);
+  --color-border: var(--token-border);
+  --color-border-strong: var(--token-border-strong);
+  --color-edge: var(--token-border);
+  --color-edge-strong: var(--token-border-strong);
+
+  /* Semantic inks & text aliases */
+  --color-ink: var(--token-text);
+  --color-ink-muted: var(--token-text-muted);
+  --color-ink-subtle: var(--token-text-subtle);
+  --color-text: var(--token-text);
+  --color-text-muted: var(--token-text-muted);
+  --color-text-subtle: var(--token-text-subtle);
+
+  /* Chart aliases */
+  --color-chart-grid: var(--chart-grid);
+  --color-chart-axis: var(--chart-axis);
+
+  /* Brand & highlight */
+  --color-brand: var(--token-brand);
+  --color-brand-hover: var(--token-brand-hover);
+  --color-brand-fill: var(--token-brand-fill);
+  --color-brand-text: var(--token-brand-text);
+  --color-brand-ink: var(--token-brand-ink);
+  --color-brand-soft: var(--token-brand-soft);
+  --color-brand-border: var(--token-brand-border);
+
+  --color-highlight: var(--token-highlight);
+  --color-highlight-soft: var(--token-highlight-soft);
+  --color-highlight-tint: var(--token-highlight-tint);
+  --color-highlight-text: var(--token-highlight-text);
+  --color-highlight-ink: var(--token-highlight-ink);
+
+  /* Semantic status */
+  --color-success: var(--token-success);
+  --color-success-soft: var(--token-success-soft);
+  --color-warning: var(--token-warning);
+  --color-warning-text: var(--token-warning-text);
+  --color-warning-soft: var(--token-warning-soft);
+  --color-danger: var(--token-danger);
+  --color-danger-text: var(--token-danger-text);
+  --color-danger-soft: var(--token-danger-soft);
+  --color-info: var(--token-info);
+  --color-info-text: var(--token-info-text);
+  --color-info-soft: var(--token-info-soft);
+
+  --color-media-bg: var(--token-media-bg);
+  --color-scrim: var(--token-scrim);
+
+  /* Legacy tokens retained for smooth migration */
+  --color-bg-deep: var(--token-base);
+  --color-bg-surface: var(--token-surface-1);
+  --color-border-slate: var(--token-border);
+  --color-neon-green: var(--token-brand);
+  --color-neon-emerald: var(--token-brand);
+  --color-neon-blue: var(--token-info);
+  --color-neon-cyan: var(--token-brand);
+  --color-neon-purple: var(--token-highlight);
+  --color-vivid-purple: var(--token-highlight);
+  --color-amber-accent: var(--token-warning);
+  --color-surface: var(--token-surface-1);
+  --color-surface-light: var(--token-surface-2);
+  --color-surface-lighter: var(--token-surface-3);
+
+  /* Radii tokens */
+  --radius-chip: var(--radius-chip);
+  --radius-input: var(--radius-input);
+  --radius-card: var(--radius-card);
+  --radius-sheet: var(--radius-sheet);
+
+  /* Elevation tokens */
+  --shadow-card: var(--shadow-card);
+  --shadow-popover: var(--shadow-popover);
+  --shadow-elevated: var(--shadow-popover);
+  --shadow-sheet: var(--shadow-sheet);
+}

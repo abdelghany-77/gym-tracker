@@ -12,9 +12,26 @@ import {
 } from "lucide-react";
 import useWorkoutStore from "../store/workoutStore";
 import ExerciseImage from "../components/ExerciseImage";
+import MuscleRecoveryWidget from "../components/MuscleRecoveryWidget";
 import { ConfirmDialog } from "../components/Modal";
 import { trainingPlans } from "../data/exercises";
 import { parseLocalDate } from "../utils/dateUtils";
+import {
+  Badge,
+  Button,
+  Card,
+  Chip,
+  EmptyState,
+  ProgressBar,
+  SegmentedControl,
+} from "../components/ui";
+
+const FILTER_OPTIONS = [
+  { id: "all", label: "All" },
+  { id: "upper", label: "Upper" },
+  { id: "lower", label: "Lower" },
+  { id: "custom", label: "Custom" },
+];
 
 export default function WorkoutSelect() {
   const navigate = useNavigate();
@@ -23,6 +40,7 @@ export default function WorkoutSelect() {
   const programs = useWorkoutStore((s) => s.programs);
   const exercises = useWorkoutStore((s) => s.exercises);
   const history = useWorkoutStore((s) => s.history);
+  const weeklySchedule = useWorkoutStore((s) => s.weeklySchedule);
   const customProgramOverrides = useWorkoutStore(
     (s) => s.customProgramOverrides,
   );
@@ -31,10 +49,60 @@ export default function WorkoutSelect() {
 
   const [expandedProgramId, setExpandedProgramId] = useState(null);
   const [pendingPlanSwitch, setPendingPlanSwitch] = useState(null);
+  const [filter, setFilter] = useState("all");
+
+  const todayProgramId = useMemo(() => {
+    const todayIndex = (new Date().getDay() + 6) % 7;
+    return weeklySchedule?.[todayIndex] || null;
+  }, [weeklySchedule]);
 
   const programList = Object.values(programs || {});
 
-  // Map programId -> most recent session date
+  const filteredPrograms = useMemo(() => {
+    if (filter === "all") return programList;
+    return programList.filter((program) => {
+      const musclesStr = `${program.name || ""} ${(program.muscles || []).join(" ")}`.toLowerCase();
+      if (filter === "lower") {
+        return /leg|quad|ham|glute|calf|lower/.test(musclesStr);
+      }
+      if (filter === "upper") {
+        return /chest|back|shoulder|arm|push|pull|upper|bicep|tricep/.test(
+          musclesStr,
+        );
+      }
+      if (filter === "custom") {
+        return Boolean(
+          program.isCustom ||
+            (customProgramOverrides?.[program.id] &&
+              Object.keys(customProgramOverrides[program.id]).length > 0),
+        );
+      }
+      return true;
+    });
+  }, [programList, filter, customProgramOverrides]);
+
+  // Weekly plan completion progress
+  const weeklyPlanProgress = useMemo(() => {
+    const now = new Date();
+    const weekStart = new Date(now);
+    weekStart.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+    weekStart.setHours(0, 0, 0, 0);
+
+    const trainedIdsThisWeek = new Set(
+      (history || [])
+        .filter((s) => {
+          const d = parseLocalDate(s.date);
+          return d >= weekStart && d <= now;
+        })
+        .map((s) => s.programId),
+    );
+    const total = Math.max(1, programList.length);
+    const completed = programList.filter((p) =>
+      trainedIdsThisWeek.has(p.id),
+    ).length;
+    return { completed, total, trainedIdsThisWeek };
+  }, [history, programList]);
+
   const lastTrainedByProgram = useMemo(() => {
     const map = {};
     for (const session of history) {
@@ -56,9 +124,7 @@ export default function WorkoutSelect() {
       useWorkoutStore.getState().getResolvedExercises?.(program.id) ||
       program.exercises ||
       [];
-    return resolvedIds
-      .map((id) => exerciseById.get(id))
-      .filter(Boolean);
+    return resolvedIds.map((id) => exerciseById.get(id)).filter(Boolean);
   };
 
   const handleStartWorkout = (programId) => {
@@ -83,75 +149,91 @@ export default function WorkoutSelect() {
     })}`;
   };
 
+  const planOptions = Object.entries(trainingPlans).map(([id, plan]) => ({
+    value: id,
+    label: plan.name,
+  }));
+
   return (
-    <div className="px-4 sm:px-6 pt-5 pb-24 lg:pb-8 max-w-6xl mx-auto space-y-5">
-      {/* ── Header + Quick Plan Switcher ── */}
-      <div className="space-y-3">
+    <div className="px-4 sm:px-5 lg:px-8 pt-5 pb-24 lg:pb-10 max-w-6xl mx-auto space-y-5">
+      {/* ── Header + Plan Switcher ── */}
+      <div className="space-y-3.5">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h1 className="text-xl font-bold text-white tracking-tight">
-              Start Workout
-            </h1>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Choose today&apos;s session or preview exercises before starting
+            <h1 className="type-title text-ink">Start Workout</h1>
+            <p className="type-caption text-ink-muted mt-0.5">
+              Choose today&apos;s session or preview exercises before lifting
             </p>
           </div>
-          <button
+          <Button
+            variant="secondary"
+            size="md"
+            iconLeft={Library}
             onClick={() => navigate("/exercises")}
-            className="min-h-11 px-3.5 bg-bg-surface rounded-xl flex items-center gap-2 text-xs font-semibold text-slate-200 border border-slate-800 hover:bg-slate-800 hover:text-white transition-colors shrink-0"
             aria-label="Exercise Library"
           >
-            <Library size={16} />
             <span className="hidden sm:inline">Library</span>
-          </button>
+          </Button>
         </div>
 
-        {/* Quick Plan Switcher */}
+        {/* Plan Architecture Segmented Switcher */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <SegmentedControl
+            label="Training plan switcher"
+            value={activeProgram}
+            onChange={(nextPlan) => {
+              if (nextPlan !== activeProgram) setPendingPlanSwitch(nextPlan);
+            }}
+            options={planOptions}
+            className="w-full sm:w-auto"
+          />
+          <div className="sm:w-52">
+            <ProgressBar
+              value={weeklyPlanProgress.completed}
+              max={weeklyPlanProgress.total}
+              label={`Week split (${weeklyPlanProgress.completed}/${weeklyPlanProgress.total})`}
+              showPercent
+              size="sm"
+            />
+          </div>
+        </div>
+
+        {/* Filter Chips */}
         <div
-          className="inline-flex w-full sm:w-auto rounded-xl border border-slate-800 bg-bg-surface p-1"
+          className="flex items-center gap-2 overflow-x-auto pb-0.5 no-scrollbar"
           role="group"
-          aria-label="Training plan switcher"
+          aria-label="Filter programs"
         >
-          {Object.entries(trainingPlans).map(([planId, plan]) => {
-            const isSelected = planId === activeProgram;
-            return (
-              <button
-                key={planId}
-                type="button"
-                aria-pressed={isSelected}
-                onClick={() => {
-                  if (!isSelected) setPendingPlanSwitch(planId);
-                }}
-                className={`flex-1 sm:flex-initial min-h-10 rounded-lg px-4 text-xs font-semibold transition-colors ${
-                  isSelected
-                    ? "bg-slate-100 text-slate-950"
-                    : "text-slate-400 hover:text-white"
-                }`}
-              >
-                {plan.name}
-              </button>
-            );
-          })}
+          {FILTER_OPTIONS.map((opt) => (
+            <Chip
+              key={opt.id}
+              selected={filter === opt.id}
+              onClick={() => setFilter(opt.id)}
+            >
+              {opt.label}
+            </Chip>
+          ))}
         </div>
       </div>
 
-      {/* ── Resume active workout ── */}
+      {/* ── Active Workout Banner ── */}
       {activeWorkout && (
-        <button
+        <Card
+          variant="selected"
+          padding="md"
           onClick={() => navigate("/workout/active")}
-          className="w-full bg-emerald-500/10 rounded-2xl p-4 border border-emerald-500/35 hover:border-emerald-500/60 transition-colors active:scale-[0.99] text-left min-h-11"
-          aria-label={`Resume ${activeWorkout.programName} workout`}
+          className="cursor-pointer"
         >
           <div className="flex items-center justify-between gap-3">
-            <div>
-              <p className="text-xs text-emerald-400 font-semibold flex items-center gap-1.5">
-                <Activity size={13} />
+            <div className="min-w-0">
+              <Badge tone="brand" dot>
+                <Activity size={12} aria-hidden="true" />
                 Active Workout
-              </p>
-              <p className="text-base font-bold text-white mt-0.5">
+              </Badge>
+              <p className="type-section text-ink mt-1 truncate">
                 {activeWorkout.programName}
               </p>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="type-caption text-ink-muted mt-0.5">
                 Started{" "}
                 {new Date(activeWorkout.startedAt).toLocaleTimeString("en-US", {
                   hour: "numeric",
@@ -159,187 +241,210 @@ export default function WorkoutSelect() {
                 })}
               </p>
             </div>
-            <ChevronRight size={20} className="text-emerald-400 shrink-0" />
+            <ChevronRight
+              size={20}
+              className="text-brand shrink-0"
+              aria-hidden="true"
+            />
           </div>
-        </button>
+        </Card>
       )}
 
-      {/* ── Empty state ── */}
-      {programList.length === 0 && (
-        <div className="text-center py-14 px-4 rounded-2xl bg-bg-surface border border-dashed border-slate-700 space-y-3">
-          <div className="w-12 h-12 bg-slate-800 rounded-xl flex items-center justify-center mx-auto text-slate-400">
-            <Dumbbell size={22} />
-          </div>
-          <p className="text-slate-200 font-semibold text-sm">
-            No programs yet
-          </p>
-          <p className="text-xs text-slate-400">
-            Head to the Exercise Library to create your first program.
-          </p>
-          <button
-            onClick={() => navigate("/exercises/manage")}
-            className="min-h-11 px-5 bg-slate-100 text-slate-950 text-xs font-bold rounded-xl hover:bg-white transition-colors"
-          >
-            Manage Exercises
-          </button>
-        </div>
+      {/* ── Empty State ── */}
+      {filteredPrograms.length === 0 && (
+        <EmptyState
+          icon={Dumbbell}
+          title={
+            programList.length === 0
+              ? "No programs yet"
+              : "No programs match this filter"
+          }
+          description={
+            programList.length === 0
+              ? "Head to Exercise Management to build your first custom routine."
+              : "Try switching back to All programs or customize an existing day."
+          }
+          action={
+            programList.length === 0 ? (
+              <Button
+                variant="primary"
+                onClick={() => navigate("/exercises/manage")}
+              >
+                Create program
+              </Button>
+            ) : (
+              <Button variant="secondary" onClick={() => setFilter("all")}>
+                Show all programs
+              </Button>
+            )
+          }
+        />
       )}
 
       {/* ── Program Cards ── */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
-        {programList.map((program) => {
+        {filteredPrograms.map((program) => {
           const resolvedExercises = resolveProgramExercises(program);
           const thumbnails = resolvedExercises.slice(0, 4);
           const programExercisesList = program.exercises || [];
           const exerciseCount =
             resolvedExercises.length || programExercisesList.length;
           const duration = estimateDuration(exerciseCount);
-          const cannotStart = !activeWorkout && programExercisesList.length === 0;
+          const cannotStart =
+            !activeWorkout && programExercisesList.length === 0;
           const isExpanded = expandedProgramId === program.id;
           const lastTrained = lastTrainedByProgram[program.id];
+          const isTodayScheduled = todayProgramId === program.id;
+          const doneThisWeek = weeklyPlanProgress.trainedIdsThisWeek.has(
+            program.id,
+          );
           const hasSwaps =
             customProgramOverrides?.[program.id] &&
             Object.keys(customProgramOverrides[program.id]).length > 0;
 
           return (
-            <div
+            <Card
               key={program.id}
-              className="rounded-2xl bg-bg-surface border border-slate-800 hover:border-slate-700 transition-colors overflow-hidden"
+              variant={isTodayScheduled ? "selected" : "default"}
+              padding="none"
+              className="overflow-hidden"
             >
-              <div className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="min-w-0 flex-1 space-y-2">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <h2 className="text-base font-bold text-white">
-                      {program.name}
-                    </h2>
-                    {program.isCustom && (
-                      <span className="text-[11px] font-medium text-emerald-400">
-                        · Custom
+              <div className="p-4 space-y-3.5">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h2 className="type-section text-ink">{program.name}</h2>
+                      {isTodayScheduled && (
+                        <Badge tone="brand" dot>
+                          Active Today
+                        </Badge>
+                      )}
+                      {doneThisWeek && !isTodayScheduled && (
+                        <Badge tone="success">Done this week</Badge>
+                      )}
+                      {program.isCustom && (
+                        <Badge tone="info">Custom</Badge>
+                      )}
+                      {hasSwaps && (
+                        <Badge tone="neutral">Customized</Badge>
+                      )}
+                    </div>
+
+                    <p className="type-caption text-ink-muted">
+                      {(program.muscles || []).join(" · ")}
+                    </p>
+
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-subtle tabular-nums">
+                      <span>{exerciseCount} exercises</span>
+                      <span aria-hidden="true">·</span>
+                      <span className="inline-flex items-center gap-1">
+                        <Clock size={12} aria-hidden="true" /> ~{duration} min
                       </span>
-                    )}
-                    {hasSwaps && (
-                      <span className="text-[11px] font-medium text-sky-400">
-                        · Customized
+                      <span aria-hidden="true">·</span>
+                      <span className="inline-flex items-center gap-1">
+                        <Calendar size={12} aria-hidden="true" />{" "}
+                        {formatLastTrained(lastTrained)}
                       </span>
-                    )}
+                    </div>
                   </div>
+                </div>
 
-                  {/* Clean unboxed muscles list */}
-                  <p className="text-xs text-slate-300">
-                    {(program.muscles || []).join(" · ")}
-                  </p>
-
-                  {/* Metadata row */}
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400 font-mono tabular-nums">
-                    <span>{exerciseCount} exercises</span>
-                    <span>·</span>
-                    <span className="inline-flex items-center gap-1">
-                      <Clock size={11} aria-hidden="true" /> ~{duration} min
-                    </span>
-                    <span>·</span>
-                    <span className="inline-flex items-center gap-1 font-sans">
-                      <Calendar size={11} aria-hidden="true" />{" "}
-                      {formatLastTrained(lastTrained)}
-                    </span>
-                  </div>
-
-                  {/* Thumbnails */}
-                  <div className="flex items-center gap-1.5 pt-1">
+                {/* Exercise Thumbnails + Actions */}
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                  <div className="flex items-center gap-1.5">
                     {thumbnails.map((exercise, index) => (
                       <ExerciseImage
                         key={`${exercise.id}-${index}`}
                         exercise={exercise}
-                        className="w-9 h-9 rounded-lg object-contain bg-bg-deep border border-slate-800 p-0.5 shrink-0"
+                        className="w-10 h-10 rounded-input object-contain bg-surface-2 border border-edge p-0.5 shrink-0"
                         compact
                       />
                     ))}
                     {thumbnails.length === 0 && (
-                      <div className="w-9 h-9 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-500">
-                        <Dumbbell size={14} />
+                      <div className="w-10 h-10 rounded-input bg-surface-2 border border-edge flex items-center justify-center text-ink-subtle">
+                        <Dumbbell size={15} aria-hidden="true" />
                       </div>
                     )}
                     {exerciseCount > 4 && (
-                      <div className="w-9 h-9 rounded-lg bg-bg-deep border border-slate-800 flex items-center justify-center text-[11px] font-mono tabular-nums text-slate-400 font-medium">
+                      <div className="w-10 h-10 rounded-input bg-surface-2 border border-edge flex items-center justify-center text-xs font-semibold tabular-nums text-ink-muted">
                         +{exerciseCount - 4}
                       </div>
                     )}
                   </div>
-                </div>
 
-                {/* Action buttons: Preview & Start */}
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setExpandedProgramId(isExpanded ? null : program.id)
-                    }
-                    aria-expanded={isExpanded}
-                    className="min-h-11 px-3.5 rounded-xl border border-slate-700 bg-bg-deep text-xs font-semibold text-slate-300 hover:text-white hover:border-slate-600 transition-colors inline-flex items-center gap-1.5"
-                  >
-                    Preview
-                    <ChevronDown
-                      size={14}
-                      className={`transition-transform duration-200 ${
-                        isExpanded ? "rotate-180" : ""
-                      }`}
-                    />
-                  </button>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <Button
+                      variant="secondary"
+                      size="md"
+                      onClick={() =>
+                        setExpandedProgramId(isExpanded ? null : program.id)
+                      }
+                      aria-expanded={isExpanded}
+                    >
+                      <span>Preview</span>
+                      <ChevronDown
+                        size={14}
+                        className={`transition-transform duration-150 ${
+                          isExpanded ? "rotate-180" : ""
+                        }`}
+                        aria-hidden="true"
+                      />
+                    </Button>
 
-                  <button
-                    type="button"
-                    onClick={() => handleStartWorkout(program.id)}
-                    disabled={cannotStart}
-                    aria-label={
-                      activeWorkout
-                        ? `Resume ${activeWorkout.programName} workout`
+                    <Button
+                      variant="primary"
+                      size="md"
+                      iconLeft={Play}
+                      disabled={cannotStart}
+                      onClick={() => handleStartWorkout(program.id)}
+                      aria-label={
+                        activeWorkout
+                          ? `Resume ${activeWorkout.programName} workout`
+                          : cannotStart
+                            ? `${program.name} — add exercises to start`
+                            : `Start ${program.name} — ${exerciseCount} exercises, approximately ${duration} minutes`
+                      }
+                    >
+                      {activeWorkout
+                        ? "Resume"
                         : cannotStart
-                          ? `${program.name} — add exercises to start`
-                          : `Start ${program.name} — ${exerciseCount} exercises, approximately ${duration} minutes`
-                    }
-                    className="min-h-11 px-4 rounded-xl bg-slate-100 text-slate-950 text-xs font-bold hover:bg-white active:scale-[0.98] transition-all inline-flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
-                  >
-                    <Play size={14} fill="currentColor" />
-                    {activeWorkout
-                      ? "Resume"
-                      : cannotStart
-                        ? "Empty"
-                        : "Start"}
-                  </button>
+                          ? "Empty"
+                          : "Start"}
+                    </Button>
+                  </div>
                 </div>
               </div>
 
               {/* Expandable Exercise Preview */}
               {isExpanded && (
-                <div className="border-t border-slate-800 bg-bg-deep/60 px-4 py-3 space-y-2 animate-fadeIn">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                    Planned Exercises
-                  </p>
+                <div className="border-t border-edge bg-surface-2/50 px-4 py-3 space-y-2 animate-fadeIn">
+                  <p className="type-label text-ink-muted">Planned Exercises</p>
                   {resolvedExercises.length === 0 ? (
-                    <p className="text-xs text-slate-500">
+                    <p className="type-caption text-ink-subtle">
                       No exercises assigned to this day yet.
                     </p>
                   ) : (
-                    <ol className="divide-y divide-slate-800/80">
+                    <ol className="divide-y divide-edge">
                       {resolvedExercises.map((ex, idx) => (
                         <li
                           key={`${ex.id}-${idx}`}
                           className="py-2 flex items-center justify-between gap-3 text-xs"
                         >
                           <div className="flex items-center gap-2.5 min-w-0">
-                            <span className="text-[11px] font-mono tabular-nums text-slate-500 w-4 shrink-0">
+                            <span className="text-xs font-semibold tabular-nums text-ink-subtle w-5 shrink-0">
                               {idx + 1}.
                             </span>
                             <div className="min-w-0">
-                              <p className="font-medium text-slate-100 truncate">
+                              <p className="font-semibold text-ink truncate">
                                 {ex.name}
                               </p>
-                              <p className="text-[11px] text-slate-400 truncate">
+                              <p className="text-[11px] text-ink-muted truncate">
                                 {ex.muscle}
                                 {ex.angle ? ` · ${ex.angle}` : ""}
                               </p>
                             </div>
                           </div>
-                          <span className="text-[11px] font-mono tabular-nums text-slate-400 shrink-0">
+                          <span className="text-xs font-semibold tabular-nums text-ink-muted shrink-0">
                             {ex.defaultSets || 3} × {ex.defaultReps || "8-12"}
                           </span>
                         </li>
@@ -348,10 +453,13 @@ export default function WorkoutSelect() {
                   )}
                 </div>
               )}
-            </div>
+            </Card>
           );
         })}
       </div>
+
+      {/* ── Muscle Recovery Readiness ── */}
+      <MuscleRecoveryWidget />
 
       {/* Plan Switch Confirmation */}
       <ConfirmDialog

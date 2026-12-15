@@ -21,14 +21,14 @@ describe('WorkoutStore & Biomechanical Database', () => {
     expect(trainingPlans.bro_split).toBeDefined();
   });
 
-  it('verifies 94-exercise catalog with every core split angle covered by 3+ exercises and no duplicates', () => {
-    expect(exercises.length).toBe(94);
+  it('verifies 140-exercise catalog with every core split angle covered by 3+ exercises and no duplicates', () => {
+    expect(exercises.length).toBe(140);
 
     const ids = exercises.map(e => e.id);
     const uniqueIds = new Set(ids);
-    expect(uniqueIds.size).toBe(94);
+    expect(uniqueIds.size).toBe(140);
 
-    const muscleCounts = { chest: 13, back: 19, shoulders: 13, legs: 19, arms: 16, core: 12, glutes: 1, forearms: 1 };
+    const muscleCounts = { chest: 19, back: 25, shoulders: 19, legs: 26, arms: 22, core: 15, glutes: 8, forearms: 6 };
     Object.entries(muscleCounts).forEach(([m, expected]) => {
       const count = exercises.filter(e => e.primaryMuscle === m).length;
       expect(count, `Expected ${expected} exercises for ${m}, found ${count}`).toBe(expected);
@@ -165,7 +165,7 @@ describe('WorkoutStore & Biomechanical Database', () => {
 
     expect(localStorage.getItem('gym_db_version')).toBe('4.0.0');
     const syncedExercises = JSON.parse(localStorage.getItem('gym_exercises'));
-    expect(syncedExercises.length).toBe(95); // 94 built-ins + 1 preserved custom exercise
+    expect(syncedExercises.length).toBe(141); // 140 built-ins + 1 preserved custom exercise
     expect(syncedExercises.some(e => e.id === 'chest_bb_flat_bench')).toBe(true);
     expect(syncedExercises.some(e => e.id === 'glute_bb_hip_thrust')).toBe(true);
     expect(syncedExercises.some(e => e.id === 'forearm_farmer_walk')).toBe(true);

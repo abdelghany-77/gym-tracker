@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { SegmentedControl } from "./ui";
 
 const MUSCLE_ZONES_FRONT = [
   {
@@ -114,10 +115,6 @@ const MUSCLE_ZONES_BACK = [
   },
 ];
 
-/**
- * Calm, interactive Anterior/Posterior SVG Body Map for filtering exercises by muscle group.
- * Distinct anatomical crimson highlight is used strictly on the selected muscle zone.
- */
 export default function AnatomyBodyMap({
   selectedMuscle,
   onSelectMuscle,
@@ -133,40 +130,24 @@ export default function AnatomyBodyMap({
   };
 
   return (
-    <div className="rounded-2xl border border-slate-800 bg-bg-surface p-4 flex flex-col gap-3">
+    <div className="rounded-2xl border border-border bg-surface-1 p-4 flex flex-col gap-3 shadow-[var(--shadow-card)]">
       <div className="flex items-center justify-between gap-2">
         <div>
-          <h2 className="text-sm font-semibold text-white">
-            Interactive Body Map
-          </h2>
-          <p className="text-xs text-slate-400">
-            Tap a muscle group to filter exercises
+          <h2 className="text-sm font-bold text-text">Interactive Body Map</h2>
+          <p className="text-xs text-text-muted">
+            Tap a muscle group to filter
           </p>
         </div>
-        <div
-          className="inline-flex rounded-lg border border-slate-800 bg-slate-900 p-0.5"
-          role="group"
-          aria-label="Body map orientation"
-        >
-          {[
-            { id: "front", label: "Front" },
-            { id: "back", label: "Back" },
-          ].map((opt) => (
-            <button
-              key={opt.id}
-              type="button"
-              onClick={() => setView(opt.id)}
-              aria-pressed={view === opt.id}
-              className={`min-h-9 rounded-md px-3 text-xs font-medium transition-colors whitespace-nowrap ${
-                view === opt.id
-                  ? "bg-slate-200 text-slate-950"
-                  : "text-slate-400 hover:text-white"
-              }`}
-            >
-              {opt.label}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          ariaLabel="Body map orientation"
+          size="sm"
+          value={view}
+          onChange={setView}
+          options={[
+            { value: "front", label: "Front" },
+            { value: "back", label: "Back" },
+          ]}
+        />
       </div>
 
       <div className="flex flex-col gap-3">
@@ -177,33 +158,45 @@ export default function AnatomyBodyMap({
             role="img"
             aria-label={`Human anatomy ${view} view muscle selector`}
           >
-            {/* Calm silhouette base */}
-            <circle cx="100" cy="32" r="18" fill="#1e293b" stroke="#334155" strokeWidth="1.5" />
-            <rect x="92" y="50" width="16" height="12" rx="4" fill="#1e293b" />
+            <circle
+              cx="100"
+              cy="32"
+              r="18"
+              fill="var(--color-surface-3)"
+              stroke="var(--color-border-strong)"
+              strokeWidth="1.5"
+            />
+            <rect
+              x="92"
+              y="50"
+              width="16"
+              height="12"
+              rx="4"
+              fill="var(--color-surface-3)"
+            />
             <path
               d="M 62 64 L 138 64 L 158 88 L 164 170 L 148 172 L 138 112 L 132 164 L 132 328 L 108 328 L 103 200 L 97 200 L 92 328 L 68 328 L 68 164 L 62 112 L 52 172 L 36 170 L 42 88 Z"
-              fill="#151d2c"
-              stroke="#293548"
+              fill="var(--color-surface-2)"
+              stroke="var(--color-border-strong)"
               strokeWidth="1.5"
             />
 
-            {/* Interactive muscle groups */}
             {zones.map((zone) => {
               const isSelected = selectedMuscle === zone.id;
               const isHovered = hovered === zone.id;
               const count = countsByMuscle[zone.id] || 0;
               const fill = isSelected
-                ? "#dc2626"
+                ? "var(--color-highlight)"
                 : isHovered
-                  ? "#991b1b"
+                  ? "var(--color-highlight-soft)"
                   : count > 0
-                    ? "#334155"
-                    : "#1e293b";
+                    ? "var(--color-border-strong)"
+                    : "var(--color-surface-3)";
               const stroke = isSelected
-                ? "#f87171"
+                ? "var(--color-highlight)"
                 : isHovered
-                  ? "#ef4444"
-                  : "#475569";
+                  ? "var(--color-highlight)"
+                  : "var(--color-text-subtle)";
 
               return (
                 <g
@@ -239,7 +232,6 @@ export default function AnatomyBodyMap({
           </svg>
         </div>
 
-        {/* Accessible 2-column muscle buttons paired with the SVG map */}
         <div className="grid grid-cols-2 gap-1.5">
           {zones.map((zone) => {
             const isSelected = selectedMuscle === zone.id;
@@ -252,24 +244,24 @@ export default function AnatomyBodyMap({
                 onMouseEnter={() => setHovered(zone.id)}
                 onMouseLeave={() => setHovered(null)}
                 aria-pressed={isSelected}
-                className={`flex min-h-11 w-full items-center justify-between gap-1.5 rounded-xl border px-2.5 py-1.5 text-left text-xs transition-colors min-w-0 ${
+                className={`flex min-h-11 w-full items-center justify-between gap-1.5 rounded-xl border px-2.5 py-1.5 text-start text-xs transition-colors min-w-0 ${
                   isSelected
-                    ? "border-red-500/60 bg-red-950/30 text-white"
-                    : "border-slate-800 bg-slate-900/50 text-slate-300 hover:border-slate-700 hover:text-white"
+                    ? "border-highlight/60 bg-highlight/15 text-text"
+                    : "border-border bg-surface-2 text-text-muted hover:border-border-strong hover:text-text"
                 }`}
               >
                 <div className="min-w-0 flex-1">
-                  <span className="block font-medium truncate leading-tight">
+                  <span className="block font-semibold truncate leading-tight">
                     {zone.label}
                   </span>
                   <span
                     lang="ar"
-                    className="block text-[10px] text-slate-400 truncate leading-tight mt-0.5"
+                    className="block text-[10px] text-text-subtle truncate leading-tight mt-0.5"
                   >
                     {zone.labelAr}
                   </span>
                 </div>
-                <span className="font-mono text-[11px] text-slate-400 tabular-nums shrink-0">
+                <span className="text-xs font-bold text-text-subtle tabular-nums shrink-0">
                   {count}
                 </span>
               </button>

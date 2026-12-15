@@ -1,8 +1,9 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useCallback } from "react";
 import {
   Calendar,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   Dumbbell,
   TrendingUp,
   ArrowLeft,
@@ -19,6 +20,20 @@ import WorkoutReceiptModal from "../components/WorkoutReceiptModal";
 import AngleRadarChart from "../components/AngleRadarChart";
 import ExerciseProgressionChart from "../components/ExerciseProgressionChart";
 import { parseLocalDate } from "../utils/dateUtils";
+import {
+  useSafeTabParam,
+  useOverlayBackHandler,
+} from "../utils/navigationStack";
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  IconButton,
+} from "../components/ui";
+import { formatVolume, useWeightUnit } from "../utils/uiPreferences";
+
+const HISTORY_TABS = ["sessions", "progression", "calendar", "angles"];
 
 function getSessionVolume(session) {
   return Math.round(
@@ -39,17 +54,26 @@ function getSessionVolume(session) {
 
 export default function WorkoutHistory() {
   const navigate = useNavigate();
+  const [unit] = useWeightUnit();
   const history = useWorkoutStore((s) => s.history);
   const exercises = useWorkoutStore((s) => s.exercises);
   const personalRecords = useWorkoutStore((s) => s.personalRecords);
 
-  const [activeTab, setActiveTab] = useState("sessions"); // "sessions" | "progression" | "calendar" | "angles"
+  const [activeTab, setActiveTab] = useSafeTabParam(
+    "tab",
+    "sessions",
+    HISTORY_TABS,
+  );
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedSession, setSelectedSession] = useState(null);
+  const [expandedSessionId, setExpandedSessionId] = useState(null);
   const [selectedCalendarDate, setSelectedCalendarDate] = useState(null);
   const [receiptSession, setReceiptSession] = useState(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [programFilter, setProgramFilter] = useState("all");
+
+  const closeSelectedSession = useCallback(() => setSelectedSession(null), []);
+  useOverlayBackHandler(Boolean(selectedSession), closeSelectedSession);
 
   const exerciseById = useMemo(
     () => new Map(exercises.map((e) => [e.id, e])),
@@ -62,7 +86,6 @@ export default function WorkoutHistory() {
       .replace(/[-_]+/g, " ")
       .replace(/\b\w/g, (c) => c.toUpperCase());
 
-  // Map date -> count of PRs achieved on that date
   const prsByDate = useMemo(() => {
     const map = {};
     for (const pr of Object.values(personalRecords || {})) {
@@ -73,7 +96,6 @@ export default function WorkoutHistory() {
     return map;
   }, [personalRecords]);
 
-  // Unique program names for filter dropdown
   const programNames = useMemo(() => {
     const set = new Set();
     for (const s of history) {
@@ -82,7 +104,6 @@ export default function WorkoutHistory() {
     return Array.from(set).sort();
   }, [history]);
 
-  // Filtered sessions (newest first)
   const filteredSessions = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return [...history].reverse().filter((session) => {
@@ -98,13 +119,12 @@ export default function WorkoutHistory() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [history, searchQuery, programFilter, exerciseById]);
 
-  // Build calendar data
   const calendarData = useMemo(() => {
     const year = currentDate.getFullYear();
     const month = currentDate.getMonth();
     const firstDay = new Date(year, month, 1);
     const lastDay = new Date(year, month + 1, 0);
-    const startPad = (firstDay.getDay() + 6) % 7; // Monday-start
+    const startPad = (firstDay.getDay() + 6) % 7;
 
     const sessionsByDate = {};
     history.forEach((s) => {
@@ -163,33 +183,30 @@ export default function WorkoutHistory() {
   );
 
   return (
-    <div className="px-4 sm:px-6 pt-4 sm:pt-6 pb-24 lg:pb-8 max-w-6xl mx-auto space-y-5">
+    <div className="px-4 sm:px-5 lg:px-8 pt-4 sm:pt-6 pb-24 lg:pb-10 max-w-6xl mx-auto space-y-5">
       {/* ── Header ── */}
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <button
+          <IconButton
+            icon={ArrowLeft}
+            label="Back to Dashboard"
+            variant="secondary"
             onClick={() => navigate("/")}
-            className="min-w-11 min-h-11 rounded-xl bg-bg-surface border border-slate-800 flex items-center justify-center hover:bg-slate-800 active:scale-95 transition-colors text-slate-300"
-            aria-label="Back to Dashboard"
-          >
-            <ArrowLeft size={17} />
-          </button>
+          />
           <div>
-            <h1 className="text-lg font-bold text-white tracking-tight">
-              Progress &amp; History
-            </h1>
-            <p className="text-xs text-slate-400 font-mono tabular-nums">
+            <h1 className="type-title text-ink">Progress &amp; History</h1>
+            <p className="type-caption text-ink-muted tabular-nums">
               {totalSessions} sessions · {totalSets} sets
               {totalVolume > 0
-                ? ` · ${Math.round(totalVolume / 1000).toLocaleString()}t vol`
+                ? ` · ${formatVolume(totalVolume, unit)} vol`
                 : ""}
             </p>
           </div>
         </div>
       </div>
 
-      {/* ── 4-Tab Segmented Selector ── */}
-      <div className="grid grid-cols-4 bg-bg-surface p-1 rounded-xl border border-slate-800 gap-1">
+      {/* ── 4-Tab Segmented Navigation ── */}
+      <div className="grid grid-cols-4 bg-surface-1 p-1 rounded-input border border-edge gap-1">
         {[
           { id: "sessions", label: "Sessions", icon: List },
           { id: "progression", label: "Strength", icon: TrendingUp },
@@ -201,14 +218,16 @@ export default function WorkoutHistory() {
           return (
             <button
               key={tab.id}
+              type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`min-h-11 px-1.5 sm:px-2 py-1.5 text-[11px] sm:text-xs font-semibold rounded-lg flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 transition-colors ${
+              aria-pressed={isActive}
+              className={`min-h-11 px-1.5 sm:px-2 py-1.5 text-[11px] sm:text-xs font-bold rounded-lg flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 transition-colors ${
                 isActive
-                  ? "bg-slate-100 text-slate-950"
-                  : "text-slate-400 hover:text-white"
+                  ? "bg-brand text-brand-ink"
+                  : "text-ink-muted hover:text-ink"
               }`}
             >
-              <Icon size={13} className="shrink-0" />
+              <Icon size={14} className="shrink-0" aria-hidden="true" />
               <span className="truncate max-w-full">{tab.label}</span>
             </button>
           );
@@ -223,7 +242,8 @@ export default function WorkoutHistory() {
               <div className="relative flex-1">
                 <Search
                   size={15}
-                  className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none"
+                  className="absolute start-3.5 top-1/2 -translate-y-1/2 text-ink-subtle pointer-events-none"
+                  aria-hidden="true"
                 />
                 <input
                   type="text"
@@ -231,7 +251,7 @@ export default function WorkoutHistory() {
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search by workout or exercise..."
                   aria-label="Search workout history"
-                  className="min-h-11 w-full rounded-xl border border-slate-800 bg-bg-surface pl-9 pr-3 text-xs text-white placeholder-slate-500 focus:border-slate-500 focus:outline-none"
+                  className="min-h-11 w-full rounded-input border border-edge bg-surface-1 ps-10 pe-3 text-sm text-ink placeholder:text-ink-subtle"
                 />
               </div>
               {programNames.length > 1 && (
@@ -239,7 +259,7 @@ export default function WorkoutHistory() {
                   value={programFilter}
                   onChange={(e) => setProgramFilter(e.target.value)}
                   aria-label="Filter by workout program"
-                  className="min-h-11 rounded-xl border border-slate-800 bg-bg-surface px-3 text-xs font-medium text-slate-200 focus:border-slate-500 focus:outline-none"
+                  className="min-h-11 rounded-input border border-edge bg-surface-1 px-3 text-xs font-semibold text-ink"
                 >
                   <option value="all">All workouts</option>
                   {programNames.map((name) => (
@@ -253,33 +273,35 @@ export default function WorkoutHistory() {
           )}
 
           {history.length === 0 ? (
-            <div className="text-center py-12 px-4 rounded-2xl bg-bg-surface border border-dashed border-slate-800">
-              <Dumbbell size={24} className="mx-auto text-slate-600 mb-2" />
-              <p className="text-sm text-slate-200 font-semibold">
-                No workouts yet
-              </p>
-              <p className="text-xs text-slate-400 mt-0.5">
-                Complete your first workout to see records and receipts here.
-              </p>
-            </div>
+            <EmptyState
+              icon={Dumbbell}
+              title="No workouts yet"
+              description="Complete your first training session to view expandable logs, volume history, and shareable summaries."
+              action={
+                <Button variant="primary" onClick={() => navigate("/workout")}>
+                  Start a workout
+                </Button>
+              }
+            />
           ) : filteredSessions.length === 0 ? (
-            <div className="text-center py-10 px-4 rounded-2xl bg-bg-surface border border-slate-800 space-y-2">
-              <p className="text-sm font-semibold text-slate-200">
-                No matching sessions
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  setSearchQuery("");
-                  setProgramFilter("all");
-                }}
-                className="text-xs text-sky-400 hover:underline font-medium"
-              >
-                Clear filters
-              </button>
-            </div>
+            <EmptyState
+              icon={Search}
+              title="No matching sessions"
+              description="Try clearing your search or program filter."
+              action={
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setSearchQuery("");
+                    setProgramFilter("all");
+                  }}
+                >
+                  Clear filters
+                </Button>
+              }
+            />
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 items-start">
               {filteredSessions.map((session) => {
                 const volume = getSessionVolume(session);
                 const setsCount = (session.exercises || []).reduce(
@@ -288,60 +310,58 @@ export default function WorkoutHistory() {
                 );
                 const prCount = prsByDate[session.date] || 0;
                 const duration = formatDuration(session);
+                const isExpanded = expandedSessionId === session.id;
+
                 return (
-                  <div
+                  <Card
                     key={session.id}
-                    className="bg-bg-surface p-3.5 border border-slate-800 hover:border-slate-700 transition-colors rounded-2xl"
+                    padding="none"
+                    className="overflow-hidden"
                   >
-                    <div className="flex items-center justify-between gap-3">
+                    <div className="p-4 flex items-center justify-between gap-3">
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-10 h-10 rounded-xl bg-bg-deep border border-slate-800 flex items-center justify-center shrink-0">
-                          <Dumbbell size={16} className="text-slate-300" />
+                        <div className="w-10 h-10 rounded-input bg-surface-2 border border-edge flex items-center justify-center shrink-0">
+                          <Dumbbell
+                            size={17}
+                            className="text-brand"
+                            aria-hidden="true"
+                          />
                         </div>
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
-                            <p className="text-sm font-bold text-white truncate">
+                            <p className="text-sm font-bold text-ink truncate">
                               {session.programName}
                             </p>
                             {prCount > 0 && (
-                              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-400 shrink-0">
-                                <Trophy size={11} aria-hidden="true" />
+                              <Badge tone="highlight">
+                                <Trophy size={10} aria-hidden="true" />
                                 {prCount} PR
-                              </span>
+                              </Badge>
                             )}
                           </div>
-                          <p className="text-xs text-slate-400 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-0.5">
+                          <p className="text-xs text-ink-muted flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-0.5 tabular-nums">
                             <span>
                               {parseLocalDate(session.date).toLocaleDateString(
                                 "en-US",
-                                {
-                                  month: "short",
-                                  day: "numeric",
-                                },
+                                { month: "short", day: "numeric" },
                               )}
                             </span>
-                            <span>·</span>
-                            <span className="font-mono tabular-nums">
-                              {(session.exercises || []).length} exercises
-                            </span>
-                            <span>·</span>
-                            <span className="font-mono tabular-nums">
-                              {setsCount} sets
-                            </span>
+                            <span aria-hidden="true">·</span>
+                            <span>{(session.exercises || []).length} ex</span>
+                            <span aria-hidden="true">·</span>
+                            <span>{setsCount} sets</span>
                             {volume > 0 && (
                               <>
-                                <span>·</span>
-                                <span className="font-mono tabular-nums text-slate-300">
-                                  {volume.toLocaleString()} kg
+                                <span aria-hidden="true">·</span>
+                                <span className="text-ink font-semibold">
+                                  {formatVolume(volume, unit)}
                                 </span>
                               </>
                             )}
                             {duration && (
                               <>
-                                <span>·</span>
-                                <span className="font-mono tabular-nums">
-                                  {duration}
-                                </span>
+                                <span aria-hidden="true">·</span>
+                                <span>{duration}</span>
                               </>
                             )}
                           </p>
@@ -350,22 +370,78 @@ export default function WorkoutHistory() {
 
                       <div className="flex items-center gap-1.5 shrink-0">
                         <button
-                          onClick={() => setSelectedSession(session)}
-                          className="min-h-10 px-3 rounded-xl bg-slate-800 text-xs font-semibold text-slate-200 hover:bg-slate-700 hover:text-white transition-colors"
+                          type="button"
+                          onClick={() =>
+                            setExpandedSessionId(isExpanded ? null : session.id)
+                          }
+                          aria-expanded={isExpanded}
+                          className="min-h-10 px-3 rounded-input bg-surface-2 border border-edge text-xs font-semibold text-ink hover:bg-surface-3 transition-colors inline-flex items-center gap-1"
                         >
-                          Details
+                          <span>Details</span>
+                          <ChevronDown
+                            size={13}
+                            className={`transition-transform duration-150 ${
+                              isExpanded ? "rotate-180" : ""
+                            }`}
+                            aria-hidden="true"
+                          />
                         </button>
-                        <button
+                        <IconButton
+                          icon={Share2}
+                          label="View Receipt"
+                          title="View Summary"
+                          variant="secondary"
+                          size="sm"
                           onClick={() => setReceiptSession(session)}
-                          className="min-w-10 min-h-10 rounded-xl bg-bg-deep border border-slate-800 text-slate-300 hover:text-white hover:border-slate-700 transition-colors flex items-center justify-center"
-                          title="View Receipt"
-                          aria-label="View Receipt"
-                        >
-                          <Share2 size={14} />
-                        </button>
+                        />
                       </div>
                     </div>
-                  </div>
+
+                    {isExpanded && (
+                      <div className="border-t border-edge bg-surface-2/40 px-4 py-3 space-y-2 animate-fadeIn">
+                        <div className="flex items-center justify-between text-xs text-ink-muted">
+                          <span className="font-semibold text-ink">
+                            {parseLocalDate(session.date).toLocaleDateString(
+                              "en-US",
+                              {
+                                weekday: "short",
+                                month: "short",
+                                day: "numeric",
+                              },
+                            )}
+                          </span>
+                          <span className="tabular-nums">
+                            {(session.exercises || []).length} exercises
+                          </span>
+                        </div>
+                        {(session.exercises || []).map((ex, i) => (
+                          <div
+                            key={i}
+                            className="rounded-input bg-surface-1 p-2.5 border border-edge space-y-1.5"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <p className="text-xs font-bold text-ink truncate">
+                                {getExerciseName(ex.exerciseId)}
+                              </p>
+                              <span className="text-[11px] text-ink-subtle tabular-nums">
+                                {(ex.sets || []).length} sets
+                              </span>
+                            </div>
+                            <div className="flex flex-wrap gap-1.5">
+                              {(ex.sets || []).map((set, si) => (
+                                <span
+                                  key={si}
+                                  className="text-[11px] bg-surface-2 text-ink px-2 py-0.5 rounded-md border border-edge tabular-nums font-medium"
+                                >
+                                  {set.weight}kg × {set.reps}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </Card>
                 );
               })}
             </div>
@@ -373,7 +449,7 @@ export default function WorkoutHistory() {
         </div>
       )}
 
-      {/* ── TAB 2: STRENGTH PROGRESSION CHART ── */}
+      {/* ── TAB 2: STRENGTH PROGRESSION ── */}
       {activeTab === "progression" && (
         <div className="animate-fadeIn">
           <ExerciseProgressionChart />
@@ -382,45 +458,42 @@ export default function WorkoutHistory() {
 
       {/* ── TAB 3: CALENDAR VIEW ── */}
       {activeTab === "calendar" && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-          <div className="lg:col-span-7 bg-bg-surface p-4 border border-slate-800 rounded-2xl">
-            {/* Month navigation */}
-            <div className="flex items-center justify-between mb-3.5">
-              <button
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start animate-fadeIn">
+          <Card padding="md" className="lg:col-span-7">
+            <div className="flex items-center justify-between mb-4">
+              <IconButton
+                icon={ChevronLeft}
+                label="Previous month"
+                variant="secondary"
+                size="sm"
                 onClick={prevMonth}
-                className="min-w-10 min-h-10 rounded-xl flex items-center justify-center text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
-                aria-label="Previous month"
-              >
-                <ChevronLeft size={16} />
-              </button>
-              <h2 className="text-sm font-bold text-white">
+              />
+              <h2 className="type-section text-ink">
                 {currentDate.toLocaleDateString("en-US", {
                   month: "long",
                   year: "numeric",
                 })}
               </h2>
-              <button
+              <IconButton
+                icon={ChevronRight}
+                label="Next month"
+                variant="secondary"
+                size="sm"
                 onClick={nextMonth}
-                className="min-w-10 min-h-10 rounded-xl flex items-center justify-center text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
-                aria-label="Next month"
-              >
-                <ChevronRight size={16} />
-              </button>
+              />
             </div>
 
-            {/* Day headers */}
             <div className="grid grid-cols-7 gap-1.5 mb-2">
               {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => (
                 <div
                   key={d}
-                  className="text-[11px] text-slate-500 text-center font-medium"
+                  className="text-[11px] text-ink-subtle text-center font-semibold"
                 >
                   {d}
                 </div>
               ))}
             </div>
 
-            {/* Calendar grid */}
             <div className="grid grid-cols-7 gap-1.5">
               {calendarData.map((cell, i) =>
                 cell === null ? (
@@ -428,6 +501,7 @@ export default function WorkoutHistory() {
                 ) : (
                   <button
                     key={cell.date}
+                    type="button"
                     onClick={() => {
                       if (cell.sessions.length === 1) {
                         setSelectedCalendarDate(null);
@@ -436,14 +510,14 @@ export default function WorkoutHistory() {
                         setSelectedCalendarDate(cell.date);
                       }
                     }}
-                    className={`aspect-square rounded-xl flex flex-col items-center justify-center text-xs font-mono tabular-nums transition-colors relative ${
+                    className={`aspect-square rounded-input flex flex-col items-center justify-center text-xs tabular-nums transition-colors relative ${
                       selectedCalendarDate === cell.date
-                        ? "bg-slate-100 text-slate-950 font-bold"
+                        ? "bg-brand text-brand-ink font-extrabold"
                         : cell.sessions.length > 0
-                          ? "bg-sky-500/15 text-sky-300 font-bold hover:bg-sky-500/25 cursor-pointer border border-sky-400/30"
+                          ? "bg-brand/15 text-brand font-bold hover:bg-brand/25 cursor-pointer border border-brand/35"
                           : cell.isToday
-                            ? "bg-slate-800 text-white font-semibold ring-1 ring-slate-500"
-                            : "text-slate-500 hover:bg-slate-800/40"
+                            ? "bg-surface-2 text-ink font-bold ring-1 ring-edge-strong"
+                            : "text-ink-subtle hover:bg-surface-2/60"
                     }`}
                     disabled={cell.sessions.length === 0}
                     aria-label={`${cell.date}${cell.sessions.length > 0 ? `, ${cell.sessions.length} workout(s)` : ""}`}
@@ -454,10 +528,10 @@ export default function WorkoutHistory() {
                         {cell.sessions.slice(0, 3).map((s) => (
                           <span
                             key={s.id}
-                            className={`w-1.5 h-1.5 rounded-full ${
+                            className={`w-1.5 h-1.5 rounded-chip ${
                               selectedCalendarDate === cell.date
-                                ? "bg-slate-950"
-                                : "bg-sky-400"
+                                ? "bg-brand-ink"
+                                : "bg-brand"
                             }`}
                           />
                         ))}
@@ -467,13 +541,12 @@ export default function WorkoutHistory() {
                 ),
               )}
             </div>
-          </div>
+          </Card>
 
-          {/* Multi-session day picker */}
           {selectedCalendarDate && selectedDaySessions.length > 0 && (
-            <div className="lg:col-span-5 bg-bg-surface p-4 border border-slate-800 rounded-2xl space-y-2.5">
+            <Card padding="md" className="lg:col-span-5 space-y-3">
               <div className="flex items-center justify-between">
-                <h3 className="text-xs font-bold text-white">
+                <h3 className="text-xs font-bold text-ink">
                   {parseLocalDate(selectedCalendarDate).toLocaleDateString(
                     "en-US",
                     { weekday: "short", month: "short", day: "numeric" },
@@ -483,7 +556,7 @@ export default function WorkoutHistory() {
                 <button
                   type="button"
                   onClick={() => setSelectedCalendarDate(null)}
-                  className="text-xs text-slate-400 hover:text-white"
+                  className="text-xs font-semibold text-ink-muted hover:text-ink"
                 >
                   Dismiss
                 </button>
@@ -494,22 +567,26 @@ export default function WorkoutHistory() {
                     key={session.id}
                     type="button"
                     onClick={() => setSelectedSession(session)}
-                    className="w-full min-h-11 flex items-center justify-between rounded-xl border border-slate-800 bg-bg-deep px-3.5 py-2.5 text-left hover:border-slate-700 transition-colors"
+                    className="w-full min-h-12 flex items-center justify-between rounded-input border border-edge bg-surface-2 px-3.5 py-2.5 text-start hover:border-brand/50 transition-colors"
                   >
                     <div>
-                      <p className="text-xs font-semibold text-white">
+                      <p className="text-xs font-bold text-ink">
                         {session.programName}
                       </p>
-                      <p className="text-[11px] text-slate-400 font-mono tabular-nums">
+                      <p className="text-[11px] text-ink-muted tabular-nums">
                         {(session.exercises || []).length} exercises ·{" "}
-                        {getSessionVolume(session).toLocaleString()} kg
+                        {formatVolume(getSessionVolume(session), unit)}
                       </p>
                     </div>
-                    <ChevronRight size={15} className="text-slate-400" />
+                    <ChevronRight
+                      size={15}
+                      className="text-ink-subtle"
+                      aria-hidden="true"
+                    />
                   </button>
                 ))}
               </div>
-            </div>
+            </Card>
           )}
         </div>
       )}
@@ -521,57 +598,53 @@ export default function WorkoutHistory() {
         </div>
       )}
 
-      {/* ── Selected Session Modal ── */}
+      {/* ── Selected Session Modal (from Calendar) ── */}
       {selectedSession && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-4 pt-safe pb-safe animate-fadeIn"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm sm:p-4 animate-fadeIn"
           onClick={() => setSelectedSession(null)}
         >
           <div
-            className="bg-bg-surface rounded-2xl w-full max-w-md max-h-[90dvh] overflow-y-auto border border-slate-700 shadow-2xl p-4 space-y-3.5"
+            role="dialog"
+            aria-modal="true"
+            className="bg-surface-1 rounded-t-sheet sm:rounded-card w-full max-w-md border border-edge-strong overflow-hidden shadow-elevated p-5 space-y-4 animate-slideUp"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between pb-2.5 border-b border-slate-800">
+            <div className="flex items-center justify-between pb-3 border-b border-edge">
               <div>
-                <h3 className="text-sm font-bold text-white">
+                <h3 className="type-section text-ink">
                   {selectedSession.programName}
                 </h3>
-                <p className="text-xs text-slate-400 mt-0.5">
+                <p className="type-caption text-ink-muted mt-0.5 tabular-nums">
                   {parseLocalDate(selectedSession.date).toLocaleDateString(
                     "en-US",
-                    {
-                      weekday: "short",
-                      month: "short",
-                      day: "numeric",
-                    },
+                    { weekday: "short", month: "short", day: "numeric" },
                   )}
                   {formatDuration(selectedSession) &&
                     ` · ${formatDuration(selectedSession)}`}
                   {getSessionVolume(selectedSession) > 0 &&
-                    ` · ${getSessionVolume(selectedSession).toLocaleString()} kg`}
+                    ` · ${formatVolume(getSessionVolume(selectedSession), unit)}`}
                 </p>
               </div>
-              <button
+              <IconButton
+                icon={X}
+                label="Close session details"
+                variant="ghost"
                 onClick={() => setSelectedSession(null)}
-                aria-label="Close session details"
-                className="w-9 h-9 rounded-xl bg-slate-800 flex items-center justify-center text-slate-400 hover:text-white"
-              >
-                <X size={15} />
-              </button>
+              />
             </div>
 
-            {/* Exercises List */}
-            <div className="max-h-[50vh] overflow-y-auto space-y-2 pr-1 custom-scrollbar">
+            <div className="max-h-[50vh] overflow-y-auto space-y-2 pe-1 custom-scrollbar">
               {(selectedSession.exercises || []).map((ex, i) => (
                 <div
                   key={i}
-                  className="bg-bg-deep rounded-xl p-3 border border-slate-800"
+                  className="bg-surface-2 rounded-input p-3 border border-edge"
                 >
                   <div className="flex items-center justify-between mb-1.5">
-                    <p className="text-xs font-semibold text-white">
+                    <p className="text-xs font-bold text-ink">
                       {getExerciseName(ex.exerciseId)}
                     </p>
-                    <span className="text-[11px] text-slate-400 font-mono tabular-nums">
+                    <span className="text-[11px] text-ink-muted tabular-nums">
                       {(ex.sets || []).length} sets
                     </span>
                   </div>
@@ -579,7 +652,7 @@ export default function WorkoutHistory() {
                     {(ex.sets || []).map((set, si) => (
                       <span
                         key={si}
-                        className="text-[11px] bg-bg-surface text-slate-200 px-2 py-0.5 rounded-md border border-slate-800 font-mono tabular-nums"
+                        className="text-[11px] bg-surface-1 text-ink px-2 py-0.5 rounded-md border border-edge tabular-nums"
                       >
                         {set.weight}kg × {set.reps}
                       </span>
@@ -589,22 +662,22 @@ export default function WorkoutHistory() {
               ))}
             </div>
 
-            <button
+            <Button
+              variant="primary"
+              fullWidth
+              iconLeft={Share2}
               onClick={() => {
                 const s = selectedSession;
                 setSelectedSession(null);
                 setReceiptSession(s);
               }}
-              className="w-full min-h-11 bg-slate-100 text-slate-950 text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 hover:bg-white transition-colors"
             >
-              <Share2 size={14} />
-              View Workout Receipt
-            </button>
+              View Workout Summary
+            </Button>
           </div>
         </div>
       )}
 
-      {/* ── Shareable Receipt Modal ── */}
       {receiptSession && (
         <WorkoutReceiptModal
           isOpen={Boolean(receiptSession)}

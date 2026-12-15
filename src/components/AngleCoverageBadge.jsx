@@ -11,15 +11,10 @@ import {
 import { auditRoutineAngles } from "../utils/biomechanicsValidator";
 import { angleLabels } from "../data/exercises";
 
-/**
- * AngleCoverageBadge Component
- * Real-time daily biomechanical audit badge that flags missing angles
- * with an amber warning chip and 1-tap candidate recommendations.
- */
 export default function AngleCoverageBadge({
   exercises = [],
   programContext = "",
-  onSelectSuggestion, // Callback when user taps suggestion: (missingAngle, suggestedEx) => void
+  onSelectSuggestion,
   className = "",
 }) {
   const [expanded, setExpanded] = useState(false);
@@ -35,25 +30,27 @@ export default function AngleCoverageBadge({
 
   return (
     <div className={`w-full transition-all ${className}`}>
-      {/* ── Top Real-Time Status Chip ── */}
       <div
-        className={`w-full rounded-xl transition-all border text-xs flex items-center justify-between p-2 select-none ${
+        className={`w-full rounded-xl transition-all border text-xs flex items-center justify-between p-2.5 select-none ${
           isComplete
-            ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400"
-            : "bg-amber-500/10 border-amber-500/30 text-amber-300"
+            ? "bg-brand/10 border-brand/30 text-brand"
+            : "bg-warning/10 border-warning/30 text-warning"
         }`}
       >
         <div className="flex items-center gap-2 min-w-0 flex-1">
           {isComplete ? (
-            <span className="flex items-center gap-1.5 font-bold shrink-0 text-emerald-400">
+            <span className="flex items-center gap-1.5 font-bold shrink-0">
               <CheckCircle2 size={14} className="shrink-0" />
               <span>100% Angle Coverage</span>
             </span>
           ) : (
             <div className="flex items-center gap-1.5 min-w-0 flex-1 flex-wrap">
-              <span className="flex items-center gap-1 font-bold text-amber-400 shrink-0">
+              <span className="flex items-center gap-1 font-bold shrink-0">
                 <AlertTriangle size={13} className="shrink-0" />
-                <span>Missing: {angleLabels[primaryMissing.id]?.en || primaryMissing.id}</span>
+                <span>
+                  Missing:{" "}
+                  {angleLabels[primaryMissing.id]?.en || primaryMissing.id}
+                </span>
               </span>
 
               {primaryMissing.suggestedExercise && (
@@ -61,18 +58,23 @@ export default function AngleCoverageBadge({
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
-                    onSelectSuggestion?.(primaryMissing.id, primaryMissing.suggestedExercise);
+                    onSelectSuggestion?.(
+                      primaryMissing.id,
+                      primaryMissing.suggestedExercise,
+                    );
                   }}
-                  className="inline-flex items-center gap-1 text-[11px] font-semibold bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 px-2 py-0.5 rounded-lg border border-amber-500/30 transition-colors active:scale-95"
+                  className="inline-flex min-h-8 items-center gap-1 text-[11px] font-semibold bg-surface-1 hover:bg-surface-2 text-text px-2.5 py-0.5 rounded-lg border border-warning/35 transition-colors active:scale-[0.98]"
                   title={`Add ${primaryMissing.suggestedExercise.name}`}
                 >
-                  <span>Suggested: {primaryMissing.suggestedExercise.name}</span>
-                  <ArrowRight size={10} />
+                  <span>
+                    Suggested: {primaryMissing.suggestedExercise.name}
+                  </span>
+                  <ArrowRight size={11} />
                 </button>
               )}
 
               {missingAngles.length > 1 && (
-                <span className="text-[10px] text-amber-400/80 font-mono">
+                <span className="text-[11px] font-semibold tabular-nums">
                   +{missingAngles.length - 1} more
                 </span>
               )}
@@ -80,47 +82,45 @@ export default function AngleCoverageBadge({
           )}
         </div>
 
-        {/* Expand / Collapse toggle */}
         <button
           type="button"
           onClick={() => setExpanded(!expanded)}
-          className="p-1 rounded-lg hover:bg-white/5 transition-colors text-slate-400 hover:text-white shrink-0 ml-1.5"
+          className="min-w-9 min-h-9 flex items-center justify-center rounded-lg hover:bg-surface-2 transition-colors text-text-muted hover:text-text shrink-0 ms-1.5"
           aria-label={expanded ? "Hide angle breakdown" : "Show angle breakdown"}
-          title="Toggle biomechanical angle breakdown"
+          aria-expanded={expanded}
         >
-          {expanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+          {expanded ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
         </button>
       </div>
 
-      {/* ── Expandable Angle Audit Breakdown Drawer ── */}
       {expanded && (
-        <div className="mt-1.5 bg-slate-900/90 border border-slate-800 rounded-xl p-3 space-y-2 animate-fadeIn text-xs shadow-xl">
-          <div className="flex items-center justify-between pb-1.5 border-b border-slate-800/80">
-            <span className="font-bold text-white text-[11px] uppercase tracking-wider flex items-center gap-1">
-              <Sparkles size={12} className="text-neon-cyan" />
+        <div className="mt-2 bg-surface-1 border border-border rounded-2xl p-3.5 space-y-2.5 animate-fadeIn text-xs shadow-[var(--shadow-card)]">
+          <div className="flex items-center justify-between pb-2 border-b border-border">
+            <span className="font-bold text-text text-[11px] uppercase tracking-[0.06em] flex items-center gap-1.5">
+              <Sparkles size={12} className="text-brand" />
               {audit.dayTitle} Biomechanical Audit
             </span>
             <span
-              className={`font-mono text-[11px] font-bold ${
-                isComplete ? "text-emerald-400" : "text-amber-400"
+              className={`tabular-nums text-[11px] font-bold ${
+                isComplete ? "text-brand" : "text-warning"
               }`}
             >
-              {audit.coveredCount}/{audit.totalRequired} Angles ({coveragePercent}%)
+              {audit.coveredCount}/{audit.totalRequired} Angles (
+              {coveragePercent}%)
             </span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-0.5">
-            {/* Required Angles List */}
             {audit.coveredAngles.map((angle) => (
               <div
                 key={angle.id}
-                className="flex items-center justify-between p-1.5 rounded-lg bg-emerald-500/5 border border-emerald-500/20 text-[11px]"
+                className="flex items-center justify-between p-2 rounded-xl bg-brand/10 border border-brand/25 text-xs"
               >
                 <div className="flex items-center gap-1.5">
-                  <CheckCircle2 size={12} className="text-emerald-400 shrink-0" />
-                  <span className="text-slate-200 font-medium">{angle.label}</span>
+                  <CheckCircle2 size={13} className="text-brand shrink-0" />
+                  <span className="text-text font-medium">{angle.label}</span>
                 </div>
-                <span className="text-[9px] text-emerald-400 uppercase font-mono font-bold">
+                <span className="text-[10px] text-brand uppercase font-bold">
                   Covered
                 </span>
               </div>
@@ -129,16 +129,16 @@ export default function AngleCoverageBadge({
             {audit.missingAngles.map((angle) => (
               <div
                 key={angle.id}
-                className="flex items-center justify-between p-1.5 rounded-lg bg-amber-500/5 border border-amber-500/20 text-[11px]"
+                className="flex items-center justify-between p-2 rounded-xl bg-warning/10 border border-warning/25 text-xs"
               >
                 <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                  <AlertTriangle size={12} className="text-amber-400 shrink-0" />
+                  <AlertTriangle size={13} className="text-warning shrink-0" />
                   <div className="truncate">
-                    <span className="text-amber-200 font-medium block truncate">
+                    <span className="text-text font-medium block truncate">
                       {angle.label}
                     </span>
                     {angle.suggestedExercise && (
-                      <span className="text-[9px] text-slate-400 block truncate">
+                      <span className="text-[10px] text-text-muted block truncate">
                         Rec: {angle.suggestedExercise.name}
                       </span>
                     )}
@@ -148,10 +148,12 @@ export default function AngleCoverageBadge({
                 {angle.suggestedExercise && (
                   <button
                     type="button"
-                    onClick={() => onSelectSuggestion?.(angle.id, angle.suggestedExercise)}
-                    className="p-1 px-1.5 bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 rounded border border-amber-500/30 shrink-0 ml-1 font-semibold text-[10px] flex items-center gap-0.5"
+                    onClick={() =>
+                      onSelectSuggestion?.(angle.id, angle.suggestedExercise)
+                    }
+                    className="min-h-8 px-2 bg-surface-1 hover:bg-surface-2 text-text rounded-lg border border-warning/35 shrink-0 ms-1.5 font-semibold text-[11px] inline-flex items-center gap-0.5"
                   >
-                    <Plus size={10} /> Add
+                    <Plus size={11} /> Add
                   </button>
                 )}
               </div>

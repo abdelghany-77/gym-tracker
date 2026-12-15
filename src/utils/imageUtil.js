@@ -1,5 +1,6 @@
 import { exercisesDatabase } from "../data/exercises";
 import { PILOT_MEDIA_REGISTRY } from "../data/pilotMediaData";
+import { SUPPLEMENTAL_MEDIA_REGISTRY } from "../data/supplementalMediaData";
 
 const builtInExercises = new Map(
   exercisesDatabase.map((exercise) => [exercise.id, exercise]),
@@ -31,42 +32,29 @@ export const getExerciseAnatomyUrl = (exercise) => {
 };
 
 /**
- * Resolves the verified continuous movement video URL (.mp4).
- * Returns undefined unless video.status === "verified".
+ * Resolves a supplemental anatomical illustration for built-in exercises
+ * that have neither a legacy PNG nor a verified anatomy WebP entry.
  */
-export const getExerciseVideoUrl = (exercise) => {
+export const getExerciseSupplementalUrl = (exercise) => {
   if (!exercise?.id) return undefined;
-  const entry = PILOT_MEDIA_REGISTRY[exercise.id];
-  if (!entry || entry.video?.status !== "verified") return undefined;
-  return getImageUrl(entry.video.path);
+  const entry = SUPPLEMENTAL_MEDIA_REGISTRY[exercise.id];
+  if (!entry?.path) return undefined;
+  return getImageUrl(entry.path);
 };
 
 /**
- * Computes independent dual-asset media status for an exercise.
- * An exercise is marked "complete" ONLY when BOTH anatomy AND video are verified.
- * Legacy 2-frame images remain strictly optional fallbacks.
+ * Computes anatomical media status for an exercise.
  */
 export const getExerciseMediaInfo = (exercise) => {
   const entry = exercise?.id ? PILOT_MEDIA_REGISTRY[exercise.id] : null;
-  const anatomyVerified = entry?.anatomy?.status === "verified";
-  const videoVerified = entry?.video?.status === "verified";
-  const hasVerifiedDualMedia = Boolean(anatomyVerified && videoVerified);
-
-  const completionStatus = hasVerifiedDualMedia
-    ? "complete"
-    : anatomyVerified
-      ? "anatomy_only"
-      : videoVerified
-        ? "video_only"
-        : "incomplete";
+  const hasVerifiedAnatomy = entry?.anatomy?.status === "verified";
 
   return {
-    completionStatus,
-    hasVerifiedDualMedia,
+    completionStatus: hasVerifiedAnatomy ? "verified_anatomy" : "standard",
+    hasVerifiedAnatomy,
     anatomy: entry?.anatomy || { status: "pending" },
-    video: entry?.video || { status: "pending" },
-    anatomyUrl: anatomyVerified ? getImageUrl(entry.anatomy.path) : undefined,
-    videoUrl: videoVerified ? getImageUrl(entry.video.path) : undefined,
+    anatomyUrl: hasVerifiedAnatomy ? getImageUrl(entry.anatomy.path) : undefined,
+    supplementalUrl: getExerciseSupplementalUrl(exercise),
     fallbackImageUrl: getExerciseImageUrl(exercise),
   };
 };
@@ -77,4 +65,17 @@ export const getExerciseImageUrl = (exercise) => {
   const currentExercise = builtInExercises.get(exercise.id) || exercise;
   if (currentExercise.imageStatus === "unavailable") return undefined;
   return getImageUrl(currentExercise.image);
+};
+
+/**
+ * Best available display image for thumbnails, cards, modals, and previews:
+ * prefers verified anatomy plate -> audited legacy static form image -> supplemental anatomy plate.
+ */
+export const getExerciseDisplayImageUrl = (exercise) => {
+  if (!exercise) return undefined;
+  return (
+    getExerciseAnatomyUrl(exercise) ||
+    getExerciseImageUrl(exercise) ||
+    getExerciseSupplementalUrl(exercise)
+  );
 };

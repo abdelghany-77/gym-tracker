@@ -25,16 +25,9 @@ import { haptics } from "../utils/haptics";
 
 const RADIUS = 32;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
-
-// Preset rest times in seconds
 const PRESETS = [30, 45, 60, 90, 120, 180];
-
-// Shorter optional timer for warm-up sets (full defaults apply to working sets)
 const WARMUP_REST_SECONDS = 45;
 
-// ── Completion alert ──
-// Native & SW-backed Web: cancel any pending background trigger to avoid
-// double firing, then deliver immediate web notification if foregrounded.
 const notifyRestComplete = async () => {
   if (isNative()) {
     await cancelRestNotification();
@@ -62,12 +55,13 @@ export default function RestTimer({ inline = false }) {
   const setExerciseRestTime = useWorkoutStore((s) => s.setExerciseRestTime);
   const restTimerExerciseId = useWorkoutStore((s) => s.restTimerExerciseId);
   const restTimerSetType = useWorkoutStore((s) => s.restTimerSetType);
-  const getRestTimeForExercise = useWorkoutStore((s) => s.getRestTimeForExercise);
+  const getRestTimeForExercise = useWorkoutStore(
+    (s) => s.getRestTimeForExercise,
+  );
   const previousTriggerRef = useRef(restTimerTrigger);
   const inlineContainerRef = useRef(null);
   const [deadline, setDeadline] = useState(null);
 
-  // Scroll expanded inline timer smoothly into view so mobile bottom nav never obscures it
   useEffect(() => {
     if (inline && isOpen && inlineContainerRef.current?.scrollIntoView) {
       inlineContainerRef.current.scrollIntoView({
@@ -77,9 +71,6 @@ export default function RestTimer({ inline = false }) {
     }
   }, [inline, isOpen]);
 
-  // Auto-start timer when a set is marked as done.
-  // Working sets (N/F) use the biomechanics-based default duration;
-  // warm-up sets (W) get a shorter optional timer.
   useEffect(() => {
     if (activeWorkout && restTimerTrigger > previousTriggerRef.current) {
       const type = restTimerSetType || "N";
@@ -108,14 +99,11 @@ export default function RestTimer({ inline = false }) {
     getRestTimeForExercise,
   ]);
 
-  // Shared, gesture-unlocked audio context (mobile WebView autoplay policy)
   const playBeep = useCallback(() => {
-    // Descending two-tone (880 → 440) via the unlocked shared context.
     playTone(880, 0, 0.28, 0.12);
     playTone(440, 0.28, 0.32, 0.1);
   }, []);
 
-  // Use wall-clock time so background-tab throttling does not extend a rest.
   useEffect(() => {
     if (!isRunning || deadline === null || !activeWorkout) return;
     const tick = () => {
@@ -123,15 +111,12 @@ export default function RestTimer({ inline = false }) {
       setTimeLeft(remaining);
       if (remaining === 0) {
         setIsRunning(false);
-        haptics.warning(); // native Haptics plugin, web navigator.vibrate fallback
+        haptics.warning();
         playBeep();
         notifyRestComplete();
       }
     };
     const intervalId = setInterval(tick, 1000);
-    // Re-sync immediately when the app becomes visible again (lock screen /
-    // backgrounded WebView resume) so the countdown never drifts and the
-    // completion alert fires right away instead of on the next 1s tick.
     const onVisible = () => {
       if (document.visibilityState === "visible") tick();
     };
@@ -142,9 +127,6 @@ export default function RestTimer({ inline = false }) {
     };
   }, [isRunning, deadline, activeWorkout, playBeep]);
 
-  // Schedule the exact "Rest complete" notification at the wall-clock deadline
-  // on BOTH Native Android/iOS (exact OS alarm) AND Web/PWA (Service Worker trigger)
-  // so it fires even if the app is backgrounded, minimized, or screen locked.
   useEffect(() => {
     if (!isRunning || deadline === null) return undefined;
     const delayMs = deadline - Date.now();
@@ -201,89 +183,81 @@ export default function RestTimer({ inline = false }) {
     setShowPresets(false);
   };
 
-  // Progress Offset
-  const progress = timeLeft / totalTime;
+  const progress = totalTime > 0 ? timeLeft / totalTime : 0;
   const dashOffset = CIRCUMFERENCE * (1 - progress);
 
-  // Dynamic Color
-  const getColor = () => {
-    if (timeLeft === 0) return "stroke-emerald-500";
-    if (timeLeft < 10) return "stroke-red-500";
-    return "stroke-neon-blue";
+  const getStrokeColor = () => {
+    if (timeLeft === 0) return "stroke-brand";
+    if (timeLeft < 10) return "stroke-highlight";
+    return "stroke-brand";
   };
 
   const getTextColor = () => {
-    if (timeLeft === 0) return "text-emerald-400";
-    if (timeLeft < 10) return "text-red-400";
-    return "text-neon-blue";
+    if (timeLeft === 0) return "text-brand";
+    if (timeLeft < 10) return "text-highlight";
+    return "text-ink";
   };
 
   if (!activeWorkout) return null;
 
-  // ═══ INLINE VERSION (embedded in page flow) ═══
+  // ═══ INLINE MODE ═══
   if (inline) {
     if (!isOpen && !isRunning) {
-      // Compact collapsed inline bar
       return (
         <button
           type="button"
           onClick={() => setIsOpen(true)}
-          className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl bg-bg-surface border border-slate-800 hover:border-slate-700 transition-colors active:scale-[0.99]"
+          className="w-full min-h-12 flex items-center gap-3 px-4 py-2.5 rounded-card bg-surface-1 border border-edge hover:border-edge-strong transition-colors active:scale-[0.99]"
           aria-label="Open rest timer"
         >
-          <div className="w-8 h-8 rounded-xl bg-sky-500/10 flex items-center justify-center shrink-0">
-            <Timer size={15} className="text-sky-400" />
+          <div className="w-9 h-9 rounded-input bg-brand/12 flex items-center justify-center shrink-0">
+            <Timer size={16} className="text-brand" aria-hidden="true" />
           </div>
-          <div className="flex-1 text-left flex items-center gap-2 min-w-0">
-            <p className="text-xs text-slate-200 font-semibold">Rest Timer</p>
-            <span className="text-[11px] text-slate-500 truncate">
+          <div className="flex-1 text-start flex items-center gap-2 min-w-0">
+            <p className="text-xs text-ink font-bold">Rest Timer</p>
+            <span className="text-xs text-ink-subtle truncate">
               · Tap to start
             </span>
           </div>
-          <span className="text-xs text-slate-300 font-mono tabular-nums font-semibold">
+          <span className="text-sm text-ink tabular-nums font-bold">
             {totalTime}s
           </span>
         </button>
       );
     }
 
-    // Expanded inline timer
     return (
       <div
         ref={inlineContainerRef}
-        className="w-full bg-bg-surface border border-slate-800 rounded-2xl overflow-hidden animate-fadeIn scroll-mb-24"
+        className="w-full bg-surface-1 border border-edge rounded-card overflow-hidden animate-fadeIn scroll-mb-24"
       >
-        {/* Compact header */}
-        <div className="flex items-center justify-between px-4 py-2.5 border-b border-slate-800/80">
+        <div className="flex items-center justify-between px-4 py-2.5 border-b border-edge">
           <div className="flex items-center gap-2">
-            <Timer size={13} className="text-sky-400" />
-            <span className="text-xs font-semibold text-slate-300 uppercase tracking-wider">
-              Rest Timer
-            </span>
+            <Timer size={14} className="text-brand" aria-hidden="true" />
+            <span className="type-label text-ink-muted">Rest Timer</span>
           </div>
           <button
+            type="button"
             onClick={() => {
               setIsOpen(false);
               setIsRunning(false);
               setTimeLeft(0);
             }}
-            className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/60 transition-colors"
+            className="w-9 h-9 flex items-center justify-center rounded-input text-ink-muted hover:text-ink hover:bg-surface-2 transition-colors"
             aria-label="Close rest timer"
           >
-            <X size={14} />
+            <X size={15} aria-hidden="true" />
           </button>
         </div>
 
-        {/* Timer body - horizontal layout */}
         <div className="flex items-center gap-4 p-4">
-          {/* Circle */}
           <div className="relative w-20 h-20 flex items-center justify-center shrink-0">
             <svg className="absolute inset-0 w-full h-full -rotate-90">
               <circle
                 cx="50%"
                 cy="50%"
                 r={RADIUS}
-                className="stroke-slate-800"
+                className="stroke-surface-3"
                 strokeWidth="5"
                 fill="none"
               />
@@ -291,7 +265,7 @@ export default function RestTimer({ inline = false }) {
                 cx="50%"
                 cy="50%"
                 r={RADIUS}
-                className={`transition-all duration-1000 ease-linear ${getColor()}`}
+                className={`transition-all duration-1000 ease-linear ${getStrokeColor()}`}
                 strokeWidth="5"
                 fill="none"
                 strokeLinecap="round"
@@ -306,89 +280,92 @@ export default function RestTimer({ inline = false }) {
               aria-atomic="true"
             >
               <span
-                className={`text-2xl font-bold font-mono block leading-none ${getTextColor()}`}
+                className={`text-2xl font-extrabold tabular-nums block leading-none ${getTextColor()}`}
               >
                 {timeLeft}
               </span>
-              <span className="text-[8px] text-slate-500 font-medium uppercase">
+              <span className="text-[10px] text-ink-subtle font-semibold uppercase">
                 sec
               </span>
             </div>
           </div>
 
-          {/* Controls */}
           <div className="flex-1 flex flex-col gap-2">
-            {/* Play/Pause + Reset row */}
             <div className="flex items-center gap-2">
               <button
+                type="button"
                 onClick={toggleRunning}
-                className={`flex-1 h-10 rounded-xl flex items-center justify-center gap-2 transition-all btn-press text-sm font-medium ${
+                className={`flex-1 min-h-11 rounded-input flex items-center justify-center gap-2 transition-all active:scale-[0.98] text-sm font-bold ${
                   isRunning
-                    ? "bg-amber-500/15 text-amber-400 border border-amber-500/30"
-                    : "bg-neon-blue/15 text-neon-blue border border-neon-blue/30"
+                    ? "bg-warning/15 text-warning border border-warning/35"
+                    : "bg-brand text-brand-ink hover:bg-brand-hover"
                 }`}
                 aria-label={isRunning ? "Pause" : "Start"}
               >
                 {isRunning ? (
                   <>
-                    <Pause size={14} fill="currentColor" /> Pause
+                    <Pause size={15} fill="currentColor" aria-hidden="true" />{" "}
+                    Pause
                   </>
                 ) : (
                   <>
-                    <Play size={14} fill="currentColor" />{" "}
+                    <Play size={15} fill="currentColor" aria-hidden="true" />{" "}
                     {timeLeft === 0 ? "Start" : "Resume"}
                   </>
                 )}
               </button>
               <button
+                type="button"
                 onClick={() => {
                   setIsRunning(false);
                   setTimeLeft(totalTime);
                 }}
-                className="w-10 h-10 rounded-xl bg-slate-800/80 text-slate-400 flex items-center justify-center transition-all btn-press hover:text-white border border-slate-700/50"
+                className="min-w-11 min-h-11 rounded-input bg-surface-2 text-ink-muted flex items-center justify-center transition-colors hover:text-ink border border-edge"
                 aria-label="Reset"
               >
-                <RotateCcw size={14} />
+                <RotateCcw size={15} aria-hidden="true" />
               </button>
             </div>
 
-            {/* +/- buttons */}
             <div className="flex items-center gap-1.5">
               <button
+                type="button"
                 onClick={() => adjustTime(-15)}
-                className="flex-1 h-8 rounded-lg bg-slate-800/60 flex items-center justify-center text-slate-400 btn-press text-xs gap-1 border border-slate-700/30 hover:text-white transition-colors"
+                className="flex-1 min-h-9 rounded-input bg-surface-2 flex items-center justify-center text-ink-muted text-xs font-semibold gap-1 border border-edge hover:text-ink transition-colors"
               >
-                <Minus size={12} /> 15s
+                <Minus size={12} aria-hidden="true" /> 15s
               </button>
               <button
+                type="button"
                 onClick={() => adjustTime(15)}
-                className="flex-1 h-8 rounded-lg bg-slate-800/60 flex items-center justify-center text-slate-400 btn-press text-xs gap-1 border border-slate-700/30 hover:text-white transition-colors"
+                className="flex-1 min-h-9 rounded-input bg-surface-2 flex items-center justify-center text-ink-muted text-xs font-semibold gap-1 border border-edge hover:text-ink transition-colors"
               >
-                <Plus size={12} /> 15s
+                <Plus size={12} aria-hidden="true" /> 15s
               </button>
               <button
+                type="button"
                 onClick={() => setShowPresets(!showPresets)}
-                className="w-8 h-8 rounded-lg bg-slate-800/60 flex items-center justify-center text-slate-400 btn-press border border-slate-700/30 hover:text-white transition-colors"
+                className="min-w-9 min-h-9 rounded-input bg-surface-2 flex items-center justify-center text-ink-muted border border-edge hover:text-ink transition-colors"
                 aria-label="Presets"
               >
-                <Settings size={12} />
+                <Settings size={14} aria-hidden="true" />
               </button>
             </div>
           </div>
         </div>
 
-        {/* Presets */}
         {showPresets && (
-          <div className="px-4 pb-3 pt-1 border-t border-slate-800/40">
+          <div className="px-4 pb-3 pt-2 border-t border-edge">
             <div className="flex flex-wrap gap-1.5 justify-center">
               {PRESETS.map((s) => (
                 <button
                   key={s}
+                  type="button"
                   onClick={() => selectPreset(s)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                  className={`min-h-9 px-3 rounded-chip text-xs font-bold transition-colors ${
                     totalTime === s
-                      ? "bg-neon-blue text-slate-950"
-                      : "bg-slate-800 text-slate-300 hover:bg-slate-700"
+                      ? "bg-brand text-brand-ink"
+                      : "bg-surface-2 text-ink-muted hover:text-ink"
                   }`}
                 >
                   {s >= 60 ? `${s / 60}m` : `${s}s`}
@@ -401,66 +378,95 @@ export default function RestTimer({ inline = false }) {
     );
   }
 
-  // ═══ FLOATING VERSION (legacy fallback) ═══
+  // ═══ FLOATING PILL → EXPANDABLE BOTTOM SHEET ═══
   if (!isOpen) {
     return (
-      <button
-        onClick={() => setIsOpen(true)}
-        className="fixed bottom-20 right-5 z-40 w-12 h-12 bg-slate-900/95 border border-slate-700/80 rounded-full flex items-center justify-center shadow-xl shadow-black/40 btn-press transition-all text-neon-blue hover:scale-105"
-        aria-label={
-          isRunning ? `Rest timer: ${timeLeft} seconds left` : "Open rest timer"
-        }
+      <div
+        className="fixed end-4 z-40 lg:bottom-6 lg:end-6"
+        style={{
+          bottom: "calc(4.75rem + env(safe-area-inset-bottom, 0px))",
+        }}
       >
-        <div className="absolute inset-0 rounded-full border-2 border-neon-blue/20" />
-        {isRunning ? (
-          <span className="text-xs font-bold font-mono">{timeLeft}</span>
-        ) : (
-          <Play size={18} className="ml-0.5" />
-        )}
-      </button>
+        <button
+          type="button"
+          onClick={() => setIsOpen(true)}
+          className={`min-h-12 rounded-chip border px-4 flex items-center gap-2 shadow-elevated backdrop-blur-xl transition-all duration-150 active:scale-[0.97] ${
+            isRunning
+              ? "bg-brand text-brand-ink border-brand font-extrabold"
+              : "bg-surface-2/95 text-ink border-edge-strong hover:border-brand/50 font-semibold"
+          }`}
+          aria-label={
+            isRunning
+              ? `Rest timer: ${timeLeft} seconds left`
+              : "Open rest timer"
+          }
+        >
+          <Timer
+            size={16}
+            className={isRunning ? "text-brand-ink" : "text-brand"}
+            aria-hidden="true"
+          />
+          <span className="text-xs tabular-nums">
+            {isRunning ? `Rest ${timeLeft}s` : `Rest ${totalTime}s`}
+          </span>
+        </button>
+      </div>
     );
   }
 
   return (
-    <div className="fixed inset-x-0 bottom-16 z-40 flex justify-center pointer-events-none px-4 pb-1">
-      <div className="w-full max-w-sm bg-slate-900/98 backdrop-blur-2xl border border-slate-700/60 p-4 rounded-3xl shadow-2xl shadow-black/60 pointer-events-auto animate-slideUp">
-        <div className="flex items-center justify-between mb-4">
-          <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
-            Rest Timer
-          </span>
+    <div
+      className="fixed inset-x-0 z-40 flex justify-center pointer-events-none px-3 sm:px-4 pb-2 lg:bottom-4"
+      style={{
+        bottom: "calc(4.25rem + env(safe-area-inset-bottom, 0px))",
+      }}
+    >
+      <div className="w-full max-w-[448px] bg-surface-1/98 backdrop-blur-2xl border border-edge-strong p-4 rounded-sheet shadow-elevated pointer-events-auto animate-slideUp">
+        <div
+          className="w-10 h-1 bg-edge-strong rounded-chip mx-auto mb-3 sm:hidden"
+          aria-hidden="true"
+        />
+
+        <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center gap-2">
+            <Timer size={15} className="text-brand" aria-hidden="true" />
+            <span className="type-label text-ink-muted">Rest Timer</span>
+          </div>
           <button
-            onClick={() => {
-              setIsOpen(false);
-              setIsRunning(false);
-            }}
-            className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-slate-800 text-slate-400"
+            type="button"
+            onClick={() => setIsOpen(false)}
+            aria-label="Minimize rest timer"
+            className="min-w-11 min-h-11 -me-2 flex items-center justify-center rounded-input hover:bg-surface-2 text-ink-muted hover:text-ink transition-colors"
           >
-            <X size={18} />
+            <X size={18} aria-hidden="true" />
           </button>
         </div>
 
-        <div className="flex items-center justify-between gap-6">
+        <div className="flex items-center justify-between gap-4">
           <div className="flex flex-col gap-2">
             <button
+              type="button"
               onClick={() => adjustTime(15)}
-              className="w-10 h-10 rounded-xl bg-slate-800 flex items-center justify-center text-white btn-press transition-all"
+              className="w-11 h-11 rounded-input bg-surface-2 border border-edge flex items-center justify-center text-ink hover:bg-surface-3 active:scale-[0.96] transition-all"
               aria-label="Add 15 seconds"
             >
-              <Plus size={18} />
+              <Plus size={18} aria-hidden="true" />
             </button>
             <button
+              type="button"
               onClick={() => adjustTime(-15)}
-              className="w-10 h-10 rounded-xl bg-slate-800 flex items-center justify-center text-white btn-press transition-all"
+              className="w-11 h-11 rounded-input bg-surface-2 border border-edge flex items-center justify-center text-ink hover:bg-surface-3 active:scale-[0.96] transition-all"
               aria-label="Subtract 15 seconds"
             >
-              <Minus size={18} />
+              <Minus size={18} aria-hidden="true" />
             </button>
             <button
+              type="button"
               onClick={() => setShowPresets(!showPresets)}
-              className="w-10 h-10 rounded-xl bg-slate-800 flex items-center justify-center text-slate-400 btn-press transition-all hover:text-white"
+              className="w-11 h-11 rounded-input bg-surface-2 border border-edge flex items-center justify-center text-ink-muted hover:text-ink active:scale-[0.96] transition-all"
               aria-label="Rest time presets"
             >
-              <Settings size={14} />
+              <Settings size={15} aria-hidden="true" />
             </button>
           </div>
 
@@ -470,7 +476,7 @@ export default function RestTimer({ inline = false }) {
                 cx="50%"
                 cy="50%"
                 r={RADIUS}
-                className="stroke-slate-800"
+                className="stroke-surface-3"
                 strokeWidth="6"
                 fill="none"
               />
@@ -478,7 +484,7 @@ export default function RestTimer({ inline = false }) {
                 cx="50%"
                 cy="50%"
                 r={RADIUS}
-                className={`transition-all duration-1000 ease-linear ${getColor()}`}
+                className={`transition-all duration-1000 ease-linear ${getStrokeColor()}`}
                 strokeWidth="6"
                 fill="none"
                 strokeLinecap="round"
@@ -492,10 +498,12 @@ export default function RestTimer({ inline = false }) {
               aria-live="assertive"
               aria-atomic="true"
             >
-              <span className="text-3xl font-bold font-mono text-white block leading-none">
+              <span
+                className={`text-3xl font-extrabold tabular-nums block leading-none ${getTextColor()}`}
+              >
                 {timeLeft}
               </span>
-              <span className="text-[10px] text-slate-500 font-medium uppercase mt-1">
+              <span className="text-[10px] text-ink-subtle font-semibold uppercase mt-1 block">
                 Seconds
               </span>
             </div>
@@ -503,47 +511,50 @@ export default function RestTimer({ inline = false }) {
 
           <div className="flex flex-col gap-2">
             <button
+              type="button"
               onClick={toggleRunning}
-              className={`w-14 h-14 rounded-2xl flex items-center justify-center transition-all btn-press ${
+              className={`w-14 h-14 rounded-card flex items-center justify-center transition-all active:scale-[0.96] ${
                 isRunning
-                  ? "bg-amber-500/10 text-amber-500"
-                  : "bg-neon-blue/10 text-neon-blue"
+                  ? "bg-warning/15 text-warning border border-warning/35"
+                  : "bg-brand text-brand-ink hover:bg-brand-hover"
               }`}
               aria-label={isRunning ? "Pause" : "Start"}
             >
               {isRunning ? (
-                <Pause size={24} fill="currentColor" />
+                <Pause size={22} fill="currentColor" aria-hidden="true" />
               ) : (
-                <Play size={24} fill="currentColor" />
+                <Play size={22} fill="currentColor" aria-hidden="true" />
               )}
             </button>
             <button
+              type="button"
               onClick={() => {
                 setIsRunning(false);
                 setTimeLeft(totalTime);
               }}
-              className="w-14 h-10 rounded-xl bg-slate-800 text-slate-400 flex items-center justify-center transition-all btn-press hover:text-white"
+              className="w-14 h-11 rounded-input bg-surface-2 border border-edge text-ink-muted flex items-center justify-center transition-colors hover:text-ink"
               aria-label="Reset"
             >
-              <RotateCcw size={18} />
+              <RotateCcw size={17} aria-hidden="true" />
             </button>
           </div>
         </div>
 
         {showPresets && (
-          <div className="mt-3 pt-3 border-t border-slate-800">
-            <p className="text-[10px] text-slate-500 uppercase tracking-wider mb-2 text-center">
+          <div className="mt-3.5 pt-3 border-t border-edge">
+            <p className="type-label text-ink-subtle mb-2 text-center">
               Quick Set
             </p>
             <div className="flex flex-wrap gap-1.5 justify-center">
               {PRESETS.map((s) => (
                 <button
                   key={s}
+                  type="button"
                   onClick={() => selectPreset(s)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                  className={`min-h-9 px-3 rounded-chip text-xs font-bold transition-colors ${
                     totalTime === s
-                      ? "bg-neon-blue text-slate-950"
-                      : "bg-slate-800 text-slate-300 hover:bg-slate-700"
+                      ? "bg-brand text-brand-ink"
+                      : "bg-surface-2 text-ink-muted hover:text-ink"
                   }`}
                 >
                   {s >= 60 ? `${s / 60}m` : `${s}s`}

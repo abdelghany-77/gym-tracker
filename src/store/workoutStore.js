@@ -13,6 +13,7 @@ import {
   normalizeMeasurements,
   saveToStorage,
 } from "./helpers";
+import { applyTheme, resolveTheme } from "../utils/uiPreferences";
 
 // ── Zustand Store (composed from domain slices) ──
 const useWorkoutStore = create((set, get) => ({
@@ -24,18 +25,23 @@ const useWorkoutStore = create((set, get) => ({
   ...createMeasurementSlice(set, get),
   ...createMealSlice(set, get),
 
-  // ── Theme (item 13) ──
-  theme: loadFromStorage("gym_theme", "dark"), // "dark" | "light"
+  // ── Theme ("dark" | "light" | "system") ──
+  theme: loadFromStorage("gym_theme", "dark"),
   setTheme: (theme) => {
-    set({ theme });
-    saveToStorage("gym_theme", theme);
-    document.documentElement.setAttribute("data-theme", theme);
+    const valid =
+      theme === "light" || theme === "dark" || theme === "system"
+        ? theme
+        : "dark";
+    set({ theme: valid });
+    saveToStorage("gym_theme", valid);
+    applyTheme(valid);
   },
   toggleTheme: () => {
-    const newTheme = get().theme === "dark" ? "light" : "dark";
+    const currentResolved = resolveTheme(get().theme);
+    const newTheme = currentResolved === "dark" ? "light" : "dark";
     set({ theme: newTheme });
     saveToStorage("gym_theme", newTheme);
-    document.documentElement.setAttribute("data-theme", newTheme);
+    applyTheme(newTheme);
   },
 
   // ── Onboarding (item 12) ──

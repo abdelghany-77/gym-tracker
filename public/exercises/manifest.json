@@ -813,7 +813,7 @@
       "sourceId": null,
       "path": null,
       "sha256": null,
-      "note": "Covered by the v2 verified dual-asset pilot pipeline (anatomy illustration + movement video in public/media/pilot-manifest.json); no legacy 2-frame fallback needed."
+      "note": "Covered by verified anatomy illustration in public/media/pilot-manifest.json."
     },
     {
       "id": "leg_front_squat",
@@ -822,7 +822,7 @@
       "sourceId": null,
       "path": null,
       "sha256": null,
-      "note": "Covered by the v2 verified dual-asset pipeline (anatomy illustration + movement video in public/media/pilot-manifest.json); no legacy 2-frame fallback needed."
+      "note": "Covered by verified anatomy illustration in public/media/pilot-manifest.json."
     },
     {
       "id": "leg_hip_adduction",
@@ -831,7 +831,7 @@
       "sourceId": null,
       "path": null,
       "sha256": null,
-      "note": "Covered by the v2 verified dual-asset pipeline (anatomy illustration + movement video in public/media/pilot-manifest.json); no legacy 2-frame fallback needed."
+      "note": "Covered by verified anatomy illustration in public/media/pilot-manifest.json."
     },
     {
       "id": "arm_single_arm_cable_ext",
@@ -840,7 +840,7 @@
       "sourceId": null,
       "path": null,
       "sha256": null,
-      "note": "Covered by the v2 verified dual-asset pipeline (anatomy illustration + movement video in public/media/pilot-manifest.json); no legacy 2-frame fallback needed."
+      "note": "Covered by verified anatomy illustration in public/media/pilot-manifest.json."
     },
     {
       "id": "forearm_farmer_walk",
@@ -849,7 +849,421 @@
       "sourceId": null,
       "path": null,
       "sha256": null,
-      "note": "Covered by the v2 verified dual-asset pipeline (anatomy illustration + movement video in public/media/pilot-manifest.json); no legacy 2-frame fallback needed."
+      "note": "Covered by verified anatomy illustration in public/media/pilot-manifest.json."
+    },
+    {
+      "id": "chest_smith_incline_press",
+      "name": "Smith Machine Incline Press",
+      "status": "unavailable",
+      "sourceId": null,
+      "path": null,
+      "sha256": null,
+      "note": "Covered by dedicated anatomical supplemental vector plate (public/media/supplemental/chest_smith_incline_press.svg); no legacy 2-frame photo required."
+    },
+    {
+      "id": "chest_db_flat_fly",
+      "name": "Flat Dumbbell Fly",
+      "status": "unavailable",
+      "sourceId": null,
+      "path": null,
+      "sha256": null,
+      "note": "Covered by dedicated anatomical supplemental vector plate (public/media/supplemental/chest_db_flat_fly.svg); no legacy 2-frame photo required."
+    },
+    {
+      "id": "chest_pushups",
+      "name": "Push-Ups",
+      "status": "unavailable",
+      "sourceId": null,
+      "path": null,
+      "sha256": null,
+      "note": "Covered by dedicated anatomical supplemental vector plate (public/media/supplemental/chest_pushups.svg); no legacy 2-frame photo required."
+    },
+    {
+      "id": "chest_weighted_pushups",
+      "name": "Deficit Push-Ups",
+      "status": "unavailable",
+      "sourceId": null,
+      "path": null,
+      "sha256": null,
+      "note": "Covered by dedicated anatomical supplemental vector plate (public/media/supplemental/chest_weighted_pushups.svg); no legacy 2-frame photo required."
+    },
+    {
+      "id": "chest_decline_machine_press",
+      "name": "Decline Machine Chest Press",
+      "status": "unavailable",
+      "sourceId": null,
+      "path": null,
+      "sha256": null,
+      "note": "Covered by dedicated anatomical supplemental vector plate (public/media/supplemental/chest_decline_machine_press.svg); no legacy 2-frame photo required."
+    },
+    {
+      "id": "chest_svend_press",
+      "name": "Plate Svend Press",
+      "status": "unavailable",
+      "sourceId": null,
+      "path": null,
+      "sha256": null,
+      "note": "Covered by dedicated anatomical supplemental vector plate (public/media/supplemental/chest_svend_press.svg); no legacy 2-frame photo required."
+    },
+    {
+      "id": "back_chinups",
+      "name": "Underhand Chin-Ups",
+      "status": "unavailable",
+      "sourceId": null,
+      "path": null,
+      "sha256": null,
+      "note": "Covered by dedicated anatomical supplemental vector plate (public/media/supplemental/back_chinups.svg); no legacy 2-frame photo required."
+    },
+    {
+      "id": "back_neutral_pullups",
+      "name": "Neutral-Grip Pull-Ups",
+      "status": "unavailable",
+      "sourceId": null,
+      "path": null,
+      "sha256": null,
+      "note": "Covered by dedicated anatomical supplemental vector plate (public/media/supplemental/back_neutral_pullups.svg); no legacy 2-frame photo required."
+    },
+    {
+      "id": "back_pendlay_row",
+      "name": "Barbell Pendlay Row",
+      "status": "unavailable",
+      "sourceId": null,
+      "path": null,
+      "sha256": null,
+      "note": "Covered by dedicated anatomical supplemental vector plate (public/media/supplemental/back_pendlay_row.svg); no legacy 2-frame photo required."
+    },
+    {
+      "id": "back_seal_row",
+      "name": "Dumbbell Seal Row",
+      "status": "unavailable",
+      "sourceId": null,
+      "path": null,
+      "sha256": null,
+      "note": "Covered by dedicated anatomical supplemental vector plate (public/media/supplemental/back_seal_row.svg); no legacy 2-frame photo required."
+    },
+    {
+      "id": "back_single_arm_lat_pulldown",
+      "name": "Single-Arm Cable Lat Pulldown",
+      "status": "unavailable",
+      "sourceId": null,
+      "path": null,
+      "sha256": null,
+      "note": "Covered by dedicated anatomical supplemental vector plate (public/media/supplemental/back_single_arm_lat_pulldown.svg); no legacy 2-frame photo required."
+    },
+    {
+      "id": "back_inverted_row",
+      "name": "Bodyweight Inverted Row",
+      "status": "unavailable",
+      "sourceId": null,
+      "path": null,
+      "sha256": null,
+      "note": "Covered by dedicated anatomical supplemental vector plate (public/media/supplemental/back_inverted_row.svg); no legacy 2-frame photo required."
+    },
+    {
+      "id": "sh_db_front_raise",
+      "name": "Dumbbell Front Raise",
+      "status": "unavailable",
+      "sourceId": null,
+      "path": null,
+      "sha256": null,
+      "note": "Covered by dedicated anatomical supplemental vector plate (public/media/supplemental/sh_db_front_raise.svg); no legacy 2-frame photo required."
+    },
+    {
+      "id": "sh_cable_front_raise",
+      "name": "Cable Front Raise",
+      "status": "unavailable",
+      "sourceId": null,
+      "path": null,
+      "sha256": null,
+      "note": "Covered by dedicated anatomical supplemental vector plate (public/media/supplemental/sh_cable_front_raise.svg); no legacy 2-frame photo required."
+    },
+    {
+      "id": "sh_landmine_press",
+      "name": "Single-Arm Landmine Press",
+      "status": "unavailable",
+      "sourceId": null,
+      "path": null,
+      "sha256": null,
+      "note": "Covered by dedicated anatomical supplemental vector plate (public/media/supplemental/sh_landmine_press.svg); no legacy 2-frame photo required."
+    },
+    {
+      "id": "sh_leaning_db_lateral_raise",
+      "name": "Leaning Dumbbell Lateral Raise",
+      "status": "unavailable",
+      "sourceId": null,
+      "path": null,
+      "sha256": null,
+      "note": "Covered by dedicated anatomical supplemental vector plate (public/media/supplemental/sh_leaning_db_lateral_raise.svg); no legacy 2-frame photo required."
+    },
+    {
+      "id": "sh_upright_row_ez",
+      "name": "EZ-Bar Upright Row",
+      "status": "unavailable",
+      "sourceId": null,
+      "path": null,
+      "sha256": null,
+      "note": "Covered by dedicated anatomical supplemental vector plate (public/media/supplemental/sh_upright_row_ez.svg); no legacy 2-frame photo required."
+    },
+    {
+      "id": "sh_band_pull_apart",
+      "name": "Resistance Band Pull-Apart",
+      "status": "unavailable",
+      "sourceId": null,
+      "path": null,
+      "sha256": null,
+      "note": "Covered by dedicated anatomical supplemental vector plate (public/media/supplemental/sh_band_pull_apart.svg); no legacy 2-frame photo required."
+    },
+    {
+      "id": "leg_goblet_squat",
+      "name": "Dumbbell Goblet Squat",
+      "status": "unavailable",
+      "sourceId": null,
+      "path": null,
+      "sha256": null,
+      "note": "Covered by dedicated anatomical supplemental vector plate (public/media/supplemental/leg_goblet_squat.svg); no legacy 2-frame photo required."
+    },
+    {
+      "id": "leg_smith_squat",
+      "name": "Smith Machine Squat",
+      "status": "unavailable",
+      "sourceId": null,
+      "path": null,
+      "sha256": null,
+      "note": "Covered by dedicated anatomical supplemental vector plate (public/media/supplemental/leg_smith_squat.svg); no legacy 2-frame photo required."
+    },
+    {
+      "id": "leg_pendulum_squat",
+      "name": "Pendulum Squat Machine",
+      "status": "unavailable",
+      "sourceId": null,
+      "path": null,
+      "sha256": null,
+      "note": "Covered by dedicated anatomical supplemental vector plate (public/media/supplemental/leg_pendulum_squat.svg); no legacy 2-frame photo required."
+    },
+    {
+      "id": "leg_reverse_lunge",
+      "name": "Dumbbell Reverse Lunges",
+      "status": "unavailable",
+      "sourceId": null,
+      "path": null,
+      "sha256": null,
+      "note": "Covered by dedicated anatomical supplemental vector plate (public/media/supplemental/leg_reverse_lunge.svg); no legacy 2-frame photo required."
+    },
+    {
+      "id": "leg_sumo_deadlift",
+      "name": "Barbell Sumo Deadlift",
+      "status": "unavailable",
+      "sourceId": null,
+      "path": null,
+      "sha256": null,
+      "note": "Covered by dedicated anatomical supplemental vector plate (public/media/supplemental/leg_sumo_deadlift.svg); no legacy 2-frame photo required."
+    },
+    {
+      "id": "leg_nordic_hamstring_curl",
+      "name": "Nordic Hamstring Curl",
+      "status": "unavailable",
+      "sourceId": null,
+      "path": null,
+      "sha256": null,
+      "note": "Covered by dedicated anatomical supplemental vector plate (public/media/supplemental/leg_nordic_hamstring_curl.svg); no legacy 2-frame photo required."
+    },
+    {
+      "id": "leg_donkey_calf_raise",
+      "name": "Donkey Calf Raise",
+      "status": "unavailable",
+      "sourceId": null,
+      "path": null,
+      "sha256": null,
+      "note": "Covered by dedicated anatomical supplemental vector plate (public/media/supplemental/leg_donkey_calf_raise.svg); no legacy 2-frame photo required."
+    },
+    {
+      "id": "glute_db_hip_thrust",
+      "name": "Dumbbell Hip Thrust",
+      "status": "unavailable",
+      "sourceId": null,
+      "path": null,
+      "sha256": null,
+      "note": "Covered by dedicated anatomical supplemental vector plate (public/media/supplemental/glute_db_hip_thrust.svg); no legacy 2-frame photo required."
+    },
+    {
+      "id": "glute_cable_kickback",
+      "name": "Cable Glute Kickback",
+      "status": "unavailable",
+      "sourceId": null,
+      "path": null,
+      "sha256": null,
+      "note": "Covered by dedicated anatomical supplemental vector plate (public/media/supplemental/glute_cable_kickback.svg); no legacy 2-frame photo required."
+    },
+    {
+      "id": "glute_bridge_weighted",
+      "name": "Weighted Glute Bridge",
+      "status": "unavailable",
+      "sourceId": null,
+      "path": null,
+      "sha256": null,
+      "note": "Covered by dedicated anatomical supplemental vector plate (public/media/supplemental/glute_bridge_weighted.svg); no legacy 2-frame photo required."
+    },
+    {
+      "id": "glute_hip_abduction_machine",
+      "name": "Seated Hip Abduction Machine",
+      "status": "unavailable",
+      "sourceId": null,
+      "path": null,
+      "sha256": null,
+      "note": "Covered by dedicated anatomical supplemental vector plate (public/media/supplemental/glute_hip_abduction_machine.svg); no legacy 2-frame photo required."
+    },
+    {
+      "id": "glute_cable_hip_abduction",
+      "name": "Standing Cable Hip Abduction",
+      "status": "unavailable",
+      "sourceId": null,
+      "path": null,
+      "sha256": null,
+      "note": "Covered by dedicated anatomical supplemental vector plate (public/media/supplemental/glute_cable_hip_abduction.svg); no legacy 2-frame photo required."
+    },
+    {
+      "id": "glute_step_up",
+      "name": "Weighted Box Step-Up",
+      "status": "unavailable",
+      "sourceId": null,
+      "path": null,
+      "sha256": null,
+      "note": "Covered by dedicated anatomical supplemental vector plate (public/media/supplemental/glute_step_up.svg); no legacy 2-frame photo required."
+    },
+    {
+      "id": "glute_single_leg_rdl",
+      "name": "Single-Leg Dumbbell RDL",
+      "status": "unavailable",
+      "sourceId": null,
+      "path": null,
+      "sha256": null,
+      "note": "Covered by dedicated anatomical supplemental vector plate (public/media/supplemental/glute_single_leg_rdl.svg); no legacy 2-frame photo required."
+    },
+    {
+      "id": "arm_ez_bar_curl",
+      "name": "Standing EZ-Bar Curl",
+      "status": "unavailable",
+      "sourceId": null,
+      "path": null,
+      "sha256": null,
+      "note": "Covered by dedicated anatomical supplemental vector plate (public/media/supplemental/arm_ez_bar_curl.svg); no legacy 2-frame photo required."
+    },
+    {
+      "id": "arm_bayesian_cable_curl",
+      "name": "Bayesian Behind-the-Back Cable Curl",
+      "status": "unavailable",
+      "sourceId": null,
+      "path": null,
+      "sha256": null,
+      "note": "Covered by dedicated anatomical supplemental vector plate (public/media/supplemental/arm_bayesian_cable_curl.svg); no legacy 2-frame photo required."
+    },
+    {
+      "id": "arm_spider_curl",
+      "name": "Incline Dumbbell Spider Curl",
+      "status": "unavailable",
+      "sourceId": null,
+      "path": null,
+      "sha256": null,
+      "note": "Covered by dedicated anatomical supplemental vector plate (public/media/supplemental/arm_spider_curl.svg); no legacy 2-frame photo required."
+    },
+    {
+      "id": "arm_tricep_dips",
+      "name": "Parallel Bar Tricep Dips",
+      "status": "unavailable",
+      "sourceId": null,
+      "path": null,
+      "sha256": null,
+      "note": "Covered by dedicated anatomical supplemental vector plate (public/media/supplemental/arm_tricep_dips.svg); no legacy 2-frame photo required."
+    },
+    {
+      "id": "arm_jm_press",
+      "name": "Barbell JM Press",
+      "status": "unavailable",
+      "sourceId": null,
+      "path": null,
+      "sha256": null,
+      "note": "Covered by dedicated anatomical supplemental vector plate (public/media/supplemental/arm_jm_press.svg); no legacy 2-frame photo required."
+    },
+    {
+      "id": "arm_cable_tricep_kickback",
+      "name": "Single-Arm Cable Tricep Kickback",
+      "status": "unavailable",
+      "sourceId": null,
+      "path": null,
+      "sha256": null,
+      "note": "Covered by dedicated anatomical supplemental vector plate (public/media/supplemental/arm_cable_tricep_kickback.svg); no legacy 2-frame photo required."
+    },
+    {
+      "id": "forearm_wrist_curl",
+      "name": "Seated Barbell Wrist Curl",
+      "status": "unavailable",
+      "sourceId": null,
+      "path": null,
+      "sha256": null,
+      "note": "Covered by dedicated anatomical supplemental vector plate (public/media/supplemental/forearm_wrist_curl.svg); no legacy 2-frame photo required."
+    },
+    {
+      "id": "forearm_reverse_wrist_curl",
+      "name": "Seated Reverse Wrist Curl",
+      "status": "unavailable",
+      "sourceId": null,
+      "path": null,
+      "sha256": null,
+      "note": "Covered by dedicated anatomical supplemental vector plate (public/media/supplemental/forearm_reverse_wrist_curl.svg); no legacy 2-frame photo required."
+    },
+    {
+      "id": "forearm_reverse_barbell_curl",
+      "name": "Reverse-Grip EZ-Bar Curl",
+      "status": "unavailable",
+      "sourceId": null,
+      "path": null,
+      "sha256": null,
+      "note": "Covered by dedicated anatomical supplemental vector plate (public/media/supplemental/forearm_reverse_barbell_curl.svg); no legacy 2-frame photo required."
+    },
+    {
+      "id": "forearm_dead_hang",
+      "name": "Pull-Up Bar Dead Hang",
+      "status": "unavailable",
+      "sourceId": null,
+      "path": null,
+      "sha256": null,
+      "note": "Covered by dedicated anatomical supplemental vector plate (public/media/supplemental/forearm_dead_hang.svg); no legacy 2-frame photo required."
+    },
+    {
+      "id": "forearm_plate_pinch",
+      "name": "Two-Hand Weight Plate Pinch Hold",
+      "status": "unavailable",
+      "sourceId": null,
+      "path": null,
+      "sha256": null,
+      "note": "Covered by dedicated anatomical supplemental vector plate (public/media/supplemental/forearm_plate_pinch.svg); no legacy 2-frame photo required."
+    },
+    {
+      "id": "core_pallof_press",
+      "name": "Cable Pallof Anti-Rotation Press",
+      "status": "unavailable",
+      "sourceId": null,
+      "path": null,
+      "sha256": null,
+      "note": "Covered by dedicated anatomical supplemental vector plate (public/media/supplemental/core_pallof_press.svg); no legacy 2-frame photo required."
+    },
+    {
+      "id": "core_dead_bug",
+      "name": "Weighted Dead Bug",
+      "status": "unavailable",
+      "sourceId": null,
+      "path": null,
+      "sha256": null,
+      "note": "Covered by dedicated anatomical supplemental vector plate (public/media/supplemental/core_dead_bug.svg); no legacy 2-frame photo required."
+    },
+    {
+      "id": "core_dragon_flag_neg",
+      "name": "Bench Dragon Flag Negative",
+      "status": "unavailable",
+      "sourceId": null,
+      "path": null,
+      "sha256": null,
+      "note": "Covered by dedicated anatomical supplemental vector plate (public/media/supplemental/core_dragon_flag_neg.svg); no legacy 2-frame photo required."
     }
   ]
 }

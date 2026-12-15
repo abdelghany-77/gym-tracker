@@ -11,45 +11,25 @@ import {
 import useWorkoutStore from "../store/workoutStore";
 import { trainingPlans } from "../data/exercises";
 import { ConfirmDialog } from "./Modal";
+import { Badge } from "./ui";
 
 const planMeta = {
   ppl_upper: {
     icon: Zap,
-    gradient: "from-cyan-500/20 via-blue-500/10 to-transparent",
-    borderActive: "border-neon-blue/60 shadow-[0_0_20px_rgba(0,212,255,0.15)]",
-    borderIdle: "border-slate-700/50 hover:border-slate-600",
-    accentColor: "text-neon-blue",
-    accentBg: "bg-neon-blue/10",
-    accentBorder: "border-neon-blue/20",
-    tagBg: "bg-neon-blue/15 text-neon-blue border-neon-blue/25",
-    glowClass: "animate-neon-glow-blue",
-    checkColor: "text-neon-blue",
-    badgeBg: "bg-neon-blue",
     highlights: [
       "Push / Pull / Legs / Upper",
-      "Compound + Isolation mix",
+      "Compound + Isolation balance",
       "Full body coverage in 4 days",
-      "Ideal for intermediate-advanced",
+      "Intermediate to advanced",
     ],
   },
   bro_split: {
     icon: Crown,
-    gradient: "from-purple-500/20 via-fuchsia-500/10 to-transparent",
-    borderActive:
-      "border-neon-purple/60 shadow-[0_0_20px_rgba(179,71,217,0.15)]",
-    borderIdle: "border-slate-700/50 hover:border-slate-600",
-    accentColor: "text-neon-purple",
-    accentBg: "bg-neon-purple/10",
-    accentBorder: "border-neon-purple/20",
-    tagBg: "bg-neon-purple/15 text-neon-purple border-neon-purple/25",
-    glowClass: "animate-neon-glow-purple",
-    checkColor: "text-neon-purple",
-    badgeBg: "bg-neon-purple",
     highlights: [
       "One muscle group per day",
-      "Maximum volume per muscle",
-      "Classic bodybuilding style",
-      "Great for building mass",
+      "High single-session volume",
+      "Classic hypertrophy split",
+      "Focused muscle recovery",
     ],
   },
 };
@@ -74,105 +54,90 @@ export default function ProgramSelector() {
 
   return (
     <div className="space-y-3">
-      {/* Section Header */}
-      <div className="flex items-center gap-2 mb-1">
-        <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-neon-blue/20 to-neon-purple/20 border border-slate-700 flex items-center justify-center">
-          <ArrowRightLeft size={14} className="text-neon-blue" />
+      <div className="flex items-center gap-2.5">
+        <div className="w-9 h-9 rounded-input bg-brand/12 border border-brand/25 flex items-center justify-center shrink-0">
+          <ArrowRightLeft size={16} className="text-brand" aria-hidden="true" />
         </div>
         <div>
-          <h2 className="text-sm font-bold text-white">Training Program</h2>
-          <p className="text-[10px] text-slate-500">
-            Choose your workout architecture
+          <h2 className="type-section text-ink">Training Program</h2>
+          <p className="type-caption text-ink-muted">
+            Choose your weekly split architecture
           </p>
         </div>
       </div>
 
-      {/* Program Cards */}
       <div className="space-y-3">
         {Object.entries(trainingPlans).map(([planId, plan]) => {
           const isActive = planId === activeProgram;
-          const meta = planMeta[planId];
+          const meta = planMeta[planId] || planMeta.ppl_upper;
           const Icon = meta.icon;
           const programList = Object.values(plan.programs);
 
           return (
             <button
               key={planId}
+              type="button"
               onClick={() => handleSelect(planId)}
-              className={`
-                w-full text-left rounded-2xl p-4 border-[1.5px] transition-all duration-300 relative overflow-hidden group
-                ${
-                  isActive
-                    ? `${meta.borderActive} bg-slate-900/90 ${meta.glowClass}`
-                    : `${meta.borderIdle} bg-slate-900/50 hover:bg-slate-900/70 active:scale-[0.98]`
-                }
-              `}
+              className={`w-full text-start rounded-card p-4 border transition-all duration-150 active:scale-[0.99] ${
+                isActive
+                  ? "border-brand/60 bg-brand/6"
+                  : "border-edge bg-surface-1 hover:border-edge-strong hover:bg-surface-2/60"
+              }`}
               aria-label={`${isActive ? "Active: " : "Switch to "}${plan.name} — ${plan.description}`}
               aria-pressed={isActive}
             >
-              {/* Gradient overlay */}
-              <div
-                className={`absolute inset-0 bg-gradient-to-br ${meta.gradient} opacity-60 pointer-events-none`}
-              />
-
-              {/* Content */}
-              <div className="relative z-10">
-                {/* Top row: Icon + Name + Tag */}
-                <div className="flex flex-wrap items-start gap-2.5 sm:gap-3 mb-3">
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-start gap-3">
                   <div
-                    className={`w-10 h-10 shrink-0 rounded-xl flex items-center justify-center border ${
+                    className={`w-10 h-10 shrink-0 rounded-input flex items-center justify-center border ${
                       isActive
-                        ? `${meta.accentBg} ${meta.accentBorder}`
-                        : "bg-slate-800 border-slate-700"
-                    } transition-colors`}
+                        ? "bg-brand text-brand-ink border-brand"
+                        : "bg-surface-2 text-ink-muted border-edge"
+                    }`}
                   >
-                    <Icon
-                      size={20}
-                      className={isActive ? meta.accentColor : "text-slate-500"}
-                    />
+                    <Icon size={19} aria-hidden="true" />
                   </div>
 
                   <div className="flex-1 min-w-[140px]">
                     <div className="flex items-center gap-2">
-                      <h3
-                        className={`text-base font-bold ${isActive ? "text-white" : "text-slate-300"}`}
-                      >
-                        {plan.name}
-                      </h3>
+                      <h3 className="type-section text-ink">{plan.name}</h3>
                       {isActive && (
                         <CheckCircle2
                           size={16}
-                          className={`${meta.checkColor} shrink-0 animate-cardIn`}
+                          className="text-brand shrink-0"
+                          aria-hidden="true"
                         />
                       )}
                     </div>
-                    <p className="text-[11px] text-slate-400 font-medium mt-0.5">
+                    <p
+                      lang="ar"
+                      dir="rtl"
+                      className="type-caption text-ink-muted mt-0.5 text-start"
+                    >
                       {plan.nameAr}
                     </p>
                   </div>
 
-                  <span
-                    className={`text-[10px] font-bold px-2.5 py-1 rounded-full border whitespace-nowrap shrink-0 ${
-                      isActive
-                        ? meta.tagBg
-                        : "bg-slate-800/80 text-slate-400 border-slate-700"
-                    }`}
-                  >
-                    {plan.tagIcon} {plan.tag}
-                  </span>
+                  <Badge tone={isActive ? "brand" : "neutral"}>
+                    {plan.tag}
+                  </Badge>
                 </div>
 
                 {/* Day schedule preview */}
-                <div className="flex items-center gap-1.5 mb-3">
-                  <Calendar size={11} className="text-slate-500 shrink-0" />
-                  <div className="flex items-center gap-1 flex-wrap">
+                <div className="flex items-center gap-1.5">
+                  <Calendar
+                    size={12}
+                    className="text-ink-subtle shrink-0"
+                    aria-hidden="true"
+                  />
+                  <div className="flex items-center gap-1.5 flex-wrap">
                     {programList.map((prog, i) => (
                       <span
                         key={prog.id}
-                        className={`text-[10px] font-medium px-2 py-0.5 rounded-md ${
+                        className={`text-[11px] font-medium px-2 py-0.5 rounded-lg border ${
                           isActive
-                            ? `${meta.accentBg} ${meta.accentColor} border ${meta.accentBorder}`
-                            : "bg-slate-800/60 text-slate-400 border border-slate-700/50"
+                            ? "bg-brand/10 text-brand border-brand/25"
+                            : "bg-surface-2 text-ink-muted border-edge"
                         }`}
                       >
                         D{i + 1}: {prog.name}
@@ -182,47 +147,36 @@ export default function ProgramSelector() {
                 </div>
 
                 {/* Highlights */}
-                <div className="grid grid-cols-2 gap-x-3 gap-y-1">
+                <div className="grid grid-cols-2 gap-x-3 gap-y-1.5">
                   {meta.highlights.map((h, i) => (
                     <div key={i} className="flex items-center gap-1.5">
                       <Target
-                        size={8}
-                        className={
-                          isActive ? meta.accentColor : "text-slate-600"
-                        }
+                        size={10}
+                        className={isActive ? "text-brand" : "text-ink-subtle"}
+                        aria-hidden="true"
                       />
-                      <span
-                        className={`text-[10px] ${isActive ? "text-slate-300" : "text-slate-500"}`}
-                      >
-                        {h}
-                      </span>
+                      <span className="text-xs text-ink-muted">{h}</span>
                     </div>
                   ))}
                 </div>
 
-                {/* Exercises count */}
-                <div className="mt-3 pt-3 border-t border-slate-800/50 flex items-center justify-between">
-                  <div className="flex items-center gap-1.5">
-                    <Dumbbell size={11} className="text-slate-500" />
-                    <span className="text-[10px] text-slate-500 font-medium">
+                <div className="pt-3 border-t border-edge flex items-center justify-between text-xs">
+                  <div className="flex items-center gap-1.5 text-ink-muted tabular-nums">
+                    <Dumbbell size={13} aria-hidden="true" />
+                    <span>
                       {programList.reduce(
                         (acc, p) => acc + p.exercises.length,
                         0,
                       )}{" "}
-                      exercises across {plan.daysPerWeek} days
+                      exercises · {plan.daysPerWeek} days/wk
                     </span>
                   </div>
-                  {isActive && (
-                    <span
-                      className={`text-[10px] font-bold uppercase tracking-wider ${meta.accentColor} opacity-60`}
-                    >
+                  {isActive ? (
+                    <Badge tone="brand" dot>
                       Active
-                    </span>
-                  )}
-                  {!isActive && (
-                    <span className="text-[10px] font-medium text-slate-500 group-hover:text-slate-300 transition-colors">
-                      Tap to switch →
-                    </span>
+                    </Badge>
+                  ) : (
+                    <span className="font-semibold text-brand">Switch →</span>
                   )}
                 </div>
               </div>
@@ -231,9 +185,8 @@ export default function ProgramSelector() {
         })}
       </div>
 
-      {/* Confirmation Dialog */}
       <ConfirmDialog
-        isOpen={!!pendingSwitch}
+        isOpen={Boolean(pendingSwitch)}
         onClose={() => setPendingSwitch(null)}
         onConfirm={confirmSwitch}
         title="Switch Training Program?"

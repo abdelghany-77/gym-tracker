@@ -1,20 +1,13 @@
 import { useEffect, useEffectEvent, useId, useRef } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
+import { registerBackHandler } from "../utils/navigationStack";
 
 let scrollLocks = 0;
 let previousOverflow = "";
 
 /**
- * Shared Modal component with consistent animations, backdrop, and focus trap.
- * @param {boolean} isOpen - Whether modal is visible
- * @param {function} onClose - Close handler
- * @param {string} [title] - Optional header title
- * @param {React.ReactNode} [titleIcon] - Optional icon next to title
- * @param {React.ReactNode} children - Modal content
- * @param {string} [maxWidth] - Tailwind max-width class (default "max-w-sm")
- * @param {boolean} [showClose] - Show close X button (default true)
- * @param {string} [position] - "center" | "bottom" (default "center")
+ * Shared token-styled Modal dialog with focus trap, Escape, and overlay back-stack integration.
  */
 export default function Modal({
   isOpen,
@@ -31,13 +24,13 @@ export default function Modal({
   const titleId = useId();
   const close = useEffectEvent(() => onClose());
 
-  // Query on each keystroke: forms can add, remove or disable controls while open.
   useEffect(() => {
     if (!isOpen) return;
 
     const modal = modalRef.current;
     if (!modal) return;
 
+    const unregisterBack = registerBackHandler(() => close());
     const opener = document.activeElement;
     const getFocusable = () =>
       [
@@ -92,6 +85,7 @@ export default function Modal({
     (getFocusable()[0] || modal).focus();
 
     return () => {
+      unregisterBack();
       document.removeEventListener("keydown", handleKey);
       document.removeEventListener("focusin", containFocus);
       if (--scrollLocks === 0) document.body.style.overflow = previousOverflow;
@@ -105,7 +99,7 @@ export default function Modal({
     <div
       className={`fixed inset-0 z-[100] flex ${
         position === "bottom" ? "items-end sm:items-center" : "items-center"
-      } justify-center bg-black/70 backdrop-blur-sm p-3 sm:p-4 pt-safe pb-safe animate-fadeIn`}
+      } justify-center bg-scrim backdrop-blur-sm p-3 sm:p-4 animate-fadeIn`}
       onClick={onClose}
     >
       <div
@@ -116,34 +110,43 @@ export default function Modal({
         aria-label={!title ? ariaLabel || "Dialog" : undefined}
         tabIndex={-1}
         data-modal-panel=""
-        className={`bg-slate-900 rounded-2xl border border-slate-700 w-full ${maxWidth} shadow-2xl max-h-[calc(100dvh-2rem-var(--safe-top)-var(--safe-bottom))] overflow-y-auto overscroll-contain`}
+        className={`bg-surface-1 border border-border-strong w-full ${maxWidth} shadow-[var(--shadow-sheet)] max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain ${
+          position === "bottom"
+            ? "rounded-t-[24px] sm:rounded-[20px] animate-slideUp pb-safe"
+            : "rounded-[20px] animate-fadeIn"
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
+        {position === "bottom" && (
+          <div className="flex justify-center pt-2.5 sm:hidden" aria-hidden="true">
+            <span className="h-1 w-10 rounded-full bg-border-strong" />
+          </div>
+        )}
+
         {(title || showClose) && (
-          <div className="flex items-center justify-between p-4 border-b border-slate-800">
+          <div className="flex items-center justify-between gap-3 px-4 py-3.5 border-b border-border">
             {title && (
               <h2
                 id={titleId}
-                className="text-base font-semibold text-white flex items-center gap-2"
+                className="type-section text-ink flex items-center gap-2 min-w-0 truncate"
               >
                 {titleIcon}
-                {title}
+                <span className="truncate">{title}</span>
               </h2>
             )}
             {showClose && (
               <button
+                type="button"
                 onClick={onClose}
-                className="w-11 h-11 shrink-0 rounded-lg bg-slate-800 flex items-center justify-center hover:bg-slate-700 transition-colors text-slate-400 hover:text-white ml-auto"
+                className="min-w-11 min-h-11 shrink-0 rounded-[12px] bg-surface-2 border border-border flex items-center justify-center hover:bg-surface-3 transition-colors text-ink-muted hover:text-ink ms-auto active:scale-[0.98]"
                 aria-label="Close dialog"
               >
-                <X size={16} />
+                <X size={16} aria-hidden="true" />
               </button>
             )}
           </div>
         )}
 
-        {/* Content */}
         {children}
       </div>
     </div>,
@@ -152,15 +155,7 @@ export default function Modal({
 }
 
 /**
- * Shared ConfirmDialog built on Modal.
- * @param {boolean} isOpen
- * @param {function} onClose
- * @param {function} onConfirm
- * @param {string} title
- * @param {string} description
- * @param {string} [confirmText] - Confirm button label (default "Confirm")
- * @param {string} [cancelText] - Cancel button label (default "Cancel")
- * @param {"danger"|"warning"|"default"} [variant] - Button color scheme
+ * Shared ConfirmDialog built on Modal (renders as bottom sheet on mobile, centered dialog on desktop).
  */
 export function ConfirmDialog({
   isOpen,
@@ -175,13 +170,13 @@ export function ConfirmDialog({
 }) {
   const variantStyles = {
     danger:
-      "bg-red-500/20 text-red-400 border border-red-500/30 hover:bg-red-500/30 focus-visible:ring-red-500/50",
+      "bg-danger-soft text-danger-text border border-danger/35 hover:bg-danger/20",
     warning:
-      "bg-amber-500/20 text-amber-400 border border-amber-500/30 hover:bg-amber-500/30 focus-visible:ring-amber-500/50",
+      "bg-warning-soft text-warning-text border border-warning/35 hover:bg-warning/20",
     default:
-      "bg-neon-blue/20 text-neon-blue border border-neon-blue/30 hover:bg-neon-blue/30 focus-visible:ring-neon-blue/50",
+      "bg-brand-fill text-brand-ink border border-transparent hover:bg-brand-hover font-bold",
     success:
-      "bg-neon-green/20 text-neon-green border border-neon-green/30 hover:bg-neon-green/30 focus-visible:ring-neon-green/50",
+      "bg-brand-fill text-brand-ink border border-transparent hover:bg-brand-hover font-bold",
   };
 
   return (
@@ -189,24 +184,31 @@ export function ConfirmDialog({
       isOpen={isOpen}
       onClose={onClose}
       showClose={false}
+      position="bottom"
       ariaLabel={title}
     >
-      <div className="p-6 space-y-4">
-        <h3 className="text-lg font-semibold text-white">{title}</h3>
-        <p className="text-sm text-slate-400">{description ?? message}</p>
-        <div className="flex gap-3">
+      <div className="p-5 sm:p-6 space-y-4">
+        <div className="space-y-1.5">
+          <h3 className="type-section text-ink">{title}</h3>
+          <p className="type-body text-ink-muted">{description ?? message}</p>
+        </div>
+        <div className="flex gap-3 pt-1">
           <button
+            type="button"
             onClick={onClose}
-            className="flex-1 py-3 rounded-xl bg-slate-800 text-slate-300 font-medium hover:bg-slate-700 transition-colors focus-visible:ring-2 focus-visible:ring-neon-blue/50 focus-visible:outline-none active:scale-[0.98]"
+            className="flex-1 min-h-12 py-3 rounded-[12px] bg-surface-2 border border-border-strong text-ink font-semibold hover:bg-surface-3 transition-colors active:scale-[0.98]"
           >
             {cancelText}
           </button>
           <button
+            type="button"
             onClick={() => {
               onConfirm();
               onClose();
             }}
-            className={`flex-1 py-3 rounded-xl font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none active:scale-[0.98] ${variantStyles[variant]}`}
+            className={`flex-1 min-h-12 py-3 rounded-[12px] font-semibold transition-colors active:scale-[0.98] ${
+              variantStyles[variant] || variantStyles.danger
+            }`}
           >
             {confirmText}
           </button>

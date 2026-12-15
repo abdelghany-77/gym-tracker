@@ -2,9 +2,9 @@ import { useMemo } from "react";
 import { ArrowLeftRight, CheckCircle2, X } from "lucide-react";
 import Modal from "./Modal";
 import ExerciseImage from "./ExerciseImage";
-import ExerciseVideoPlayer from "./ExerciseVideoPlayer";
 import { getAngleLabel } from "../utils/angleUtils";
 import { getExerciseMediaInfo } from "../utils/imageUtil";
+import { Button, IconButton } from "./ui";
 
 const DIFFICULTY_LABELS = {
   beginner: "Beginner",
@@ -12,10 +12,6 @@ const DIFFICULTY_LABELS = {
   advanced: "Advanced",
 };
 
-/**
- * Side-by-side comparison modal for 2–3 exercises within the same biomechanical category.
- * Preserves the calm slate palette and allows quick slot swapping within the angle.
- */
 export default function ExerciseCompareModal({
   isOpen,
   onClose,
@@ -65,24 +61,24 @@ export default function ExerciseCompareModal({
       isOpen={isOpen}
       onClose={onClose}
       title="Compare Alternatives"
-      titleIcon={<ArrowLeftRight size={18} className="text-slate-300" />}
+      titleIcon={<ArrowLeftRight size={18} className="text-brand" />}
       maxWidth="max-w-5xl"
       position="bottom"
     >
       <div className="p-4 sm:p-6 space-y-5 text-sm">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
-          <div className="text-xs text-slate-400">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+          <div className="text-xs text-text-muted">
             Comparing{" "}
-            <span className="font-semibold text-white tabular-nums">
+            <span className="font-bold text-text tabular-nums">
               {comparedExercises.length}
             </span>{" "}
             variations
             {angleLabel?.en && (
               <>
                 {" · "}
-                <span className="text-slate-200">{angleLabel.en}</span>
+                <span className="text-text font-medium">{angleLabel.en}</span>
                 {angleLabel.ar && (
-                  <span lang="ar" className="text-slate-400">
+                  <span lang="ar" className="text-text-subtle">
                     {" "}
                     ({angleLabel.ar})
                   </span>
@@ -92,8 +88,9 @@ export default function ExerciseCompareModal({
           </div>
           {comparedExercises.length < 3 &&
             anglePool.some((ex) => !selectedIds.includes(ex.id)) && (
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={() => {
                   const nextCandidate = anglePool.find(
                     (ex) => !selectedIds.includes(ex.id),
@@ -102,10 +99,9 @@ export default function ExerciseCompareModal({
                     onChangeIds([...selectedIds, nextCandidate.id]);
                   }
                 }}
-                className="min-h-10 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700 transition-colors"
               >
                 + Add angle alternative
-              </button>
+              </Button>
             )}
         </div>
 
@@ -121,10 +117,9 @@ export default function ExerciseCompareModal({
             return (
               <article
                 key={ex.id}
-                className="flex flex-col rounded-2xl border border-slate-800 bg-bg-surface overflow-hidden"
+                className="flex flex-col rounded-2xl border border-border bg-surface-1 overflow-hidden"
               >
-                {/* Slot Header + Switcher */}
-                <div className="flex items-center justify-between gap-2 border-b border-slate-800 bg-slate-900/60 p-3">
+                <div className="flex items-center justify-between gap-2 border-b border-border bg-surface-2 p-3">
                   <label className="sr-only" htmlFor={`compare-slot-${idx}`}>
                     Select exercise for comparison column {idx + 1}
                   </label>
@@ -132,7 +127,7 @@ export default function ExerciseCompareModal({
                     id={`compare-slot-${idx}`}
                     value={ex.id}
                     onChange={(e) => handleReplaceSlot(idx, e.target.value)}
-                    className="min-h-10 min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-medium text-white"
+                    className="min-h-10 min-w-0 flex-1 rounded-xl border border-border bg-surface-1 px-2.5 py-1.5 text-xs font-semibold text-text focus:border-brand focus:outline-none"
                   >
                     {anglePool.map((candidate) => (
                       <option
@@ -148,117 +143,99 @@ export default function ExerciseCompareModal({
                     ))}
                   </select>
                   {comparedExercises.length > 1 && (
-                    <button
-                      type="button"
+                    <IconButton
+                      size="sm"
+                      variant="ghost"
                       onClick={() => handleRemoveSlot(ex.id)}
                       aria-label={`Remove ${ex.name} from comparison`}
-                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-800 bg-slate-800/60 text-slate-400 hover:text-white"
                     >
                       <X size={14} />
-                    </button>
+                    </IconButton>
                   )}
                 </div>
 
-                {/* Visual Media */}
-                <div className="p-3 space-y-2.5 border-b border-slate-800/80">
-                  {media.hasVerifiedDualMedia ? (
-                    <div className="space-y-2">
-                      <ExerciseVideoPlayer
-                        src={media.videoUrl}
-                        poster={media.anatomyUrl}
-                        exerciseName={ex.name}
-                        attribution={media.video.attribution}
-                        durationSec={media.video.durationSec}
+                <div className="p-3 space-y-2.5 border-b border-border">
+                  {media.hasVerifiedAnatomy ? (
+                    <div className="overflow-hidden rounded-xl border border-border bg-surface-2 aspect-[4/3]">
+                      <img
+                        src={media.anatomyUrl}
+                        alt={`${ex.name} anatomical target muscles`}
+                        className="h-full w-full object-contain"
+                        loading="lazy"
                       />
-                      <div className="overflow-hidden rounded-lg border border-slate-800 bg-[#0b0f17] aspect-[4/3]">
-                        <img
-                          src={media.anatomyUrl}
-                          alt={`${ex.name} anatomical target muscles`}
-                          className="h-full w-full object-contain"
-                          loading="lazy"
-                        />
-                      </div>
                     </div>
                   ) : (
-                    <div className="space-y-1.5">
-                      <ExerciseImage
-                        exercise={ex}
-                        className="aspect-[2/1] w-full rounded-lg border border-slate-800 p-1.5"
-                      />
-                      <p className="text-[11px] text-slate-500">
-                        Static reference (verified video & anatomy pending)
-                      </p>
-                    </div>
+                    <ExerciseImage
+                      exercise={ex}
+                      className="aspect-[2/1] w-full rounded-xl border border-border bg-surface-2 p-1.5"
+                    />
                   )}
                 </div>
 
-                {/* Structured Biomechanical Comparison Rows */}
                 <div className="flex-1 p-3.5 space-y-3 text-xs">
                   <div>
-                    <h3 className="text-sm font-semibold text-white">
-                      {ex.name}
-                    </h3>
+                    <h3 className="text-sm font-bold text-text">{ex.name}</h3>
                     {ex.nameAr && (
-                      <p lang="ar" dir="rtl" className="mt-0.5 text-slate-400">
+                      <p lang="ar" dir="rtl" className="mt-0.5 text-text-muted">
                         {ex.nameAr}
                       </p>
                     )}
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-slate-400">
-                    <span className="capitalize text-slate-200">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-text-muted">
+                    <span className="capitalize text-text font-medium">
                       {ex.equipment || "Bodyweight"}
                     </span>
                     <span aria-hidden="true">·</span>
                     <span>
                       {DIFFICULTY_LABELS[ex.difficulty] || "Intermediate"}
                     </span>
-                    {media.hasVerifiedDualMedia && (
+                    {media.hasVerifiedAnatomy && (
                       <>
                         <span aria-hidden="true">·</span>
-                        <span className="inline-flex items-center gap-1 text-slate-200">
+                        <span className="inline-flex items-center gap-1 text-brand font-semibold">
                           <CheckCircle2 size={12} aria-hidden="true" />
-                          Verified Dual Media
+                          Verified Anatomy
                         </span>
                       </>
                     )}
                   </div>
 
-                  <dl className="space-y-2 border-t border-slate-800/80 pt-2.5">
+                  <dl className="space-y-2 border-t border-border pt-2.5">
                     <div>
-                      <dt className="text-[11px] font-medium text-slate-400">
+                      <dt className="text-[11px] font-semibold text-text-subtle">
                         Primary Target
                       </dt>
-                      <dd className="mt-0.5 text-slate-100">
+                      <dd className="mt-0.5 text-text">
                         {ex.primaryTarget || ex.muscle}
                       </dd>
                     </div>
                     {ex.secondaryMuscles?.length > 0 && (
                       <div>
-                        <dt className="text-[11px] font-medium text-slate-400">
+                        <dt className="text-[11px] font-semibold text-text-subtle">
                           Secondary Synergists
                         </dt>
-                        <dd className="mt-0.5 text-slate-300">
+                        <dd className="mt-0.5 text-text-muted">
                           {ex.secondaryMuscles.join(", ")}
                         </dd>
                       </div>
                     )}
                     {ex.jointAction && (
                       <div>
-                        <dt className="text-[11px] font-medium text-slate-400">
+                        <dt className="text-[11px] font-semibold text-text-subtle">
                           Joint Action
                         </dt>
-                        <dd className="mt-0.5 text-slate-300">
+                        <dd className="mt-0.5 text-text-muted">
                           {ex.jointAction}
                         </dd>
                       </div>
                     )}
                     {ex.setupAlignment && (
                       <div>
-                        <dt className="text-[11px] font-medium text-slate-400">
+                        <dt className="text-[11px] font-semibold text-text-subtle">
                           Key Setup
                         </dt>
-                        <dd className="mt-0.5 text-slate-300 leading-relaxed">
+                        <dd className="mt-0.5 text-text-muted leading-relaxed">
                           {ex.setupAlignment}
                         </dd>
                       </div>
@@ -266,16 +243,17 @@ export default function ExerciseCompareModal({
                   </dl>
 
                   {onOpenDetails && (
-                    <button
-                      type="button"
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      fullWidth
                       onClick={() => {
                         onClose();
                         onOpenDetails(ex.id);
                       }}
-                      className="mt-2 min-h-11 w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-medium text-white hover:bg-slate-700 transition-colors"
                     >
                       Open full guide
-                    </button>
+                    </Button>
                   )}
                 </div>
               </article>

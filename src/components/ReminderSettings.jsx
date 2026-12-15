@@ -19,8 +19,8 @@ import {
   syncBackgroundReminders,
 } from "../utils/notificationService";
 import PWAInstallButton from "./PWAInstallButton";
+import { Button, Card } from "./ui";
 
-// Active-workout hydration quick options (0 = Off)
 const HYDRATION_PRESETS = [0, 10, 15, 20, 30];
 
 export default function ReminderSettings() {
@@ -101,25 +101,26 @@ export default function ReminderSettings() {
   };
 
   return (
-    <div className="bg-bg-surface rounded-2xl p-5 border border-slate-800 space-y-4">
-      {/* Header + Toggle */}
+    <Card className="p-5 space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-sm font-semibold text-white flex items-center gap-2">
-          <BellRing size={15} className="text-amber-400" />
+        <h2 className="text-sm font-bold text-text flex items-center gap-2">
+          <BellRing size={16} className="text-warning" aria-hidden="true" />
           Reminders &amp; Background Alerts
         </h2>
         <button
+          type="button"
           onClick={toggleReminders}
-          className={`relative w-12 h-7 rounded-full transition-all duration-300 shrink-0 ${
-            remindersEnabled ? "bg-sky-500" : "bg-slate-700"
+          className={`relative w-12 h-7 rounded-full transition-colors duration-200 shrink-0 ${
+            remindersEnabled ? "bg-brand" : "bg-surface-3"
           }`}
           aria-label="Toggle reminders"
           role="switch"
           aria-checked={remindersEnabled}
         >
-          <div
-            className={`absolute top-1 w-5 h-5 rounded-full bg-white shadow-sm transition-all duration-300 ${
-              remindersEnabled ? "left-[24px]" : "left-1"
+          <span
+            aria-hidden="true"
+            className={`absolute top-1 w-5 h-5 rounded-full bg-white shadow-sm transition-all duration-200 ${
+              remindersEnabled ? "start-[24px]" : "start-1"
             }`}
           />
         </button>
@@ -127,20 +128,19 @@ export default function ReminderSettings() {
 
       {remindersEnabled && (
         <>
-          {/* Push Notifications & Background Status */}
-          <div className="rounded-xl bg-bg-deep border border-slate-800 p-3.5 space-y-3">
+          <div className="rounded-xl bg-surface-2 border border-border p-3.5 space-y-3">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0">
                 {notificationsGranted ? (
-                  <Bell size={15} className="text-sky-400 shrink-0" />
+                  <Bell size={16} className="text-brand shrink-0" />
                 ) : (
-                  <BellOff size={15} className="text-slate-500 shrink-0" />
+                  <BellOff size={16} className="text-text-subtle shrink-0" />
                 )}
                 <div className="min-w-0">
-                  <p className="text-xs text-white font-semibold">
+                  <p className="text-xs text-text font-semibold">
                     Push Notifications
                   </p>
-                  <p className="text-[11px] text-slate-400 leading-snug mt-0.5">
+                  <p className="text-xs text-text-muted leading-snug mt-0.5">
                     {notificationsGranted
                       ? capability.label
                       : "Allow OS alarms for water, vitamins, rest timers & workout days"}
@@ -148,44 +148,45 @@ export default function ReminderSettings() {
                 </div>
               </div>
               {!notificationsGranted ? (
-                <button
+                <Button
+                  variant="primary"
+                  size="sm"
                   onClick={requestNotificationPermission}
-                  disabled={requestingPermission}
-                  className="min-h-10 px-3.5 rounded-xl bg-slate-100 text-slate-950 text-xs font-bold hover:bg-white transition-colors shrink-0"
+                  loading={requestingPermission}
                 >
                   {requestingPermission ? "Enabling…" : "Enable"}
-                </button>
+                </Button>
               ) : (
-                <span className="text-[11px] text-emerald-400 font-semibold shrink-0">
+                <span className="text-xs text-brand font-bold shrink-0">
                   Active ✓
                 </span>
               )}
             </div>
 
             {notificationsGranted && (
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-slate-800/80">
-                <p className="text-[11px] text-slate-400">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-border">
+                <p className="text-xs text-text-muted">
                   {testScheduled
                     ? "Scheduled! Minimize or lock your screen — arrives in 5s."
                     : "Verify delivery when app is closed or screen locked."}
                 </p>
-                <button
-                  type="button"
+                <Button
+                  variant="secondary"
+                  size="sm"
                   onClick={handleScheduleTestNotification}
-                  className="min-h-9 px-3 rounded-lg border border-slate-700 bg-bg-surface text-xs font-medium text-slate-200 hover:border-slate-500 hover:text-white transition-colors inline-flex items-center gap-1.5"
                 >
                   {testScheduled ? (
                     <>
-                      <CheckCircle2 size={13} className="text-emerald-400" />
+                      <CheckCircle2 size={14} className="text-brand" />
                       Sent (5s)
                     </>
                   ) : (
                     <>
-                      <Send size={12} />
+                      <Send size={13} />
                       Test in 5s
                     </>
                   )}
-                </button>
+                </Button>
               </div>
             )}
 
@@ -193,40 +194,42 @@ export default function ReminderSettings() {
           </div>
 
           {permissionError && (
-            <p role="alert" className="text-xs text-amber-400">
+            <p role="alert" className="text-xs text-warning font-medium">
               {permissionError}
             </p>
           )}
 
           {/* Sound Toggle */}
-          <div className="flex items-center justify-between p-3.5 rounded-xl bg-bg-deep border border-slate-800 gap-3">
+          <div className="flex items-center justify-between p-3.5 rounded-xl bg-surface-2 border border-border gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
               {soundEnabled ? (
-                <Volume2 size={15} className="text-sky-400 shrink-0" />
+                <Volume2 size={16} className="text-brand shrink-0" />
               ) : (
-                <VolumeX size={15} className="text-slate-500 shrink-0" />
+                <VolumeX size={16} className="text-text-subtle shrink-0" />
               )}
               <div className="min-w-0">
-                <p className="text-xs text-white font-semibold">
+                <p className="text-xs text-text font-semibold">
                   Notification Sound
                 </p>
-                <p className="text-[11px] text-slate-400">
+                <p className="text-xs text-text-muted">
                   Play a chime when reminders fire
                 </p>
               </div>
             </div>
             <button
+              type="button"
               onClick={toggleSound}
-              className={`relative w-12 h-7 rounded-full transition-all duration-300 shrink-0 ${
-                soundEnabled ? "bg-sky-500" : "bg-slate-700"
+              className={`relative w-12 h-7 rounded-full transition-colors duration-200 shrink-0 ${
+                soundEnabled ? "bg-brand" : "bg-surface-3"
               }`}
               aria-label="Toggle notification sound"
               role="switch"
               aria-checked={soundEnabled}
             >
-              <div
-                className={`absolute top-1 w-5 h-5 rounded-full bg-white shadow-sm transition-all duration-300 ${
-                  soundEnabled ? "left-[24px]" : "left-1"
+              <span
+                aria-hidden="true"
+                className={`absolute top-1 w-5 h-5 rounded-full bg-white shadow-sm transition-all duration-200 ${
+                  soundEnabled ? "start-[24px]" : "start-1"
                 }`}
               />
             </button>
@@ -234,13 +237,13 @@ export default function ReminderSettings() {
 
           {/* Water Interval */}
           <div className="space-y-2">
-            <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-              <Droplets size={12} className="text-sky-400" />
+            <h3 className="text-xs font-semibold text-text-subtle uppercase tracking-[0.06em] flex items-center gap-1.5">
+              <Droplets size={13} className="text-info" />
               Water Reminder Interval
             </h3>
-            <div className="flex items-center gap-3 p-3.5 rounded-xl bg-bg-deep border border-slate-800">
-              <Clock size={14} className="text-sky-400 shrink-0" />
-              <span className="text-xs text-white flex-1">
+            <div className="flex items-center gap-3 p-3.5 rounded-xl bg-surface-2 border border-border">
+              <Clock size={15} className="text-info shrink-0" />
+              <span className="text-xs font-medium text-text flex-1">
                 Daytime reminders every
               </span>
               <div className="flex items-center gap-2">
@@ -263,21 +266,21 @@ export default function ReminderSettings() {
                   onKeyDown={(e) => {
                     if (e.key === "Enter") e.currentTarget.blur();
                   }}
-                  className="min-h-10 w-16 bg-bg-surface text-white font-mono tabular-nums rounded-xl px-2 border border-slate-700 focus:border-slate-400 focus:outline-none text-sm text-center"
+                  className="min-h-11 w-16 bg-surface-1 text-text font-bold tabular-nums rounded-xl px-2 border border-border focus:border-brand focus:outline-none text-sm text-center"
                 />
-                <span className="text-xs text-slate-400">min</span>
+                <span className="text-xs text-text-muted">min</span>
               </div>
             </div>
           </div>
 
-          {/* ── Active-Workout Hydration Reminder ── */}
+          {/* Active-Workout Hydration Reminder */}
           <div className="space-y-2">
-            <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-              <Droplets size={12} className="text-sky-400" />
+            <h3 className="text-xs font-semibold text-text-subtle uppercase tracking-[0.06em] flex items-center gap-1.5">
+              <Droplets size={13} className="text-info" />
               Workout Hydration Reminder
             </h3>
-            <div className="p-3.5 rounded-xl bg-bg-deep border border-slate-800 space-y-2.5">
-              <p className="text-[11px] text-slate-400">
+            <div className="p-3.5 rounded-xl bg-surface-2 border border-border space-y-2.5">
+              <p className="text-xs text-text-muted">
                 Scheduled alerts during active workouts (works in background).
               </p>
               <div className="flex items-center gap-2 flex-wrap">
@@ -287,16 +290,16 @@ export default function ReminderSettings() {
                     type="button"
                     onClick={() => setHydrationInterval(minutes)}
                     aria-pressed={hydrationIntervalMinutes === minutes}
-                    className={`min-h-10 px-3 rounded-xl text-xs font-semibold transition-colors border ${
+                    className={`min-h-11 px-3 rounded-xl text-xs font-semibold transition-colors border tabular-nums ${
                       hydrationIntervalMinutes === minutes
-                        ? "bg-slate-100 text-slate-950 border-slate-100"
-                        : "bg-bg-surface text-slate-400 border-slate-700 hover:text-white"
+                        ? "bg-brand text-brand-ink border-brand"
+                        : "bg-surface-1 text-text-muted border-border hover:text-text hover:border-border-strong"
                     }`}
                   >
                     {minutes === 0 ? "Off" : `${minutes}m`}
                   </button>
                 ))}
-                <span className="w-px h-5 bg-slate-700" aria-hidden="true" />
+                <span className="w-px h-5 bg-border" aria-hidden="true" />
                 <input
                   type="number"
                   aria-label="Custom hydration interval in minutes"
@@ -315,10 +318,11 @@ export default function ReminderSettings() {
                       }
                     }
                   }}
-                  className="min-h-10 w-16 bg-bg-surface text-white rounded-xl px-2 border border-slate-700 focus:border-slate-400 focus:outline-none text-sm text-center font-mono tabular-nums"
+                  className="min-h-11 w-16 bg-surface-1 text-text rounded-xl px-2 border border-border focus:border-brand focus:outline-none text-sm text-center font-bold tabular-nums"
                 />
-                <button
-                  type="button"
+                <Button
+                  variant="secondary"
+                  size="sm"
                   onClick={() => {
                     const value = Number(customHydration);
                     if (Number.isFinite(value) && value > 0) {
@@ -326,14 +330,13 @@ export default function ReminderSettings() {
                       setCustomHydration("");
                     }
                   }}
-                  className="min-h-10 px-3.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-100 border border-slate-700 hover:bg-slate-700 transition-colors"
                 >
                   Set
-                </button>
+                </Button>
               </div>
-              <p className="text-[11px] text-slate-400">
+              <p className="text-xs text-text-muted">
                 Current:{" "}
-                <span className="text-sky-400 font-semibold font-mono tabular-nums">
+                <span className="text-brand font-bold tabular-nums">
                   {hydrationIntervalMinutes
                     ? `Every ${hydrationIntervalMinutes} min`
                     : "Off"}
@@ -343,6 +346,6 @@ export default function ReminderSettings() {
           </div>
         </>
       )}
-    </div>
+    </Card>
   );
 }

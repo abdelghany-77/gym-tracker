@@ -18,21 +18,22 @@ function Toast({ id, message, icon: Icon, color, onClose }) {
 
   return (
     <div className="animate-slideDown pointer-events-auto w-full">
-      <div className="bg-bg-surface/95 backdrop-blur-xl border border-slate-700 rounded-2xl p-3 shadow-2xl shadow-black/40 flex items-center gap-3">
+      <div className="bg-surface-2/95 backdrop-blur-xl border border-edge-strong rounded-card p-3 shadow-elevated flex items-center gap-3">
         <div
-          className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${color}`}
+          className={`w-10 h-10 rounded-input flex items-center justify-center shrink-0 ${color}`}
         >
-          {Icon && <Icon size={20} />}
+          {Icon && <Icon size={20} aria-hidden="true" />}
         </div>
-        <p role="status" className="flex-1 text-sm text-white font-medium">
+        <p role="status" className="flex-1 text-sm text-ink font-medium">
           {message}
         </p>
         <button
+          type="button"
           onClick={() => onClose(id)}
           aria-label="Dismiss reminder"
-          className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-white transition-colors shrink-0"
+          className="min-w-11 min-h-11 rounded-input flex items-center justify-center text-ink-muted hover:text-ink hover:bg-surface-3 transition-colors shrink-0"
         >
-          <X size={14} />
+          <X size={16} aria-hidden="true" />
         </button>
       </div>
     </div>

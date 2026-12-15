@@ -83,9 +83,11 @@ describe("profile controls", () => {
     expect(screen.getByRole("button", { name: "Overview" })).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
     expect(screen.getByRole("button", { name: "Settings" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("switch", { name: "Light theme" })).not.toBeChecked();
-    fireEvent.click(screen.getByRole("switch", { name: "Light theme" }));
-    expect(screen.getByRole("switch", { name: "Light theme" })).toBeChecked();
+    expect(screen.getByRole("button", { name: "Dark" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Light" })).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(screen.getByRole("button", { name: "Light" }));
+    expect(screen.getByRole("button", { name: "Light" })).toHaveAttribute("aria-pressed", "true");
+    expect(useWorkoutStore.getState().theme).toBe("light");
     act(() => useWorkoutStore.getState().setTheme("dark"));
   });
 });

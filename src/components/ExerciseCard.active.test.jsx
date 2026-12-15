@@ -4,7 +4,7 @@ import ExerciseCard from "./ExerciseCard";
 import useWorkoutStore from "../store/workoutStore";
 import exercisesDatabase from "../data/exercises";
 
-describe("Active Workout ExerciseCard Side-by-Side Slider + Video & UX Helpers", () => {
+describe("Active Workout ExerciseCard Anatomy Slider & UX Helpers", () => {
   beforeEach(() => {
     useWorkoutStore.setState({
       exercises: exercisesDatabase,
@@ -40,7 +40,7 @@ describe("Active Workout ExerciseCard Side-by-Side Slider + Video & UX Helpers",
     });
   });
 
-  it("renders Image Slider (Anatomy + Form slides) side-by-side with Movement Video", () => {
+  it("renders Image Slider (Anatomy + Form slides) cleanly without video elements", () => {
     const active = useWorkoutStore.getState().activeWorkout;
     render(
       <ExerciseCard
@@ -49,13 +49,8 @@ describe("Active Workout ExerciseCard Side-by-Side Slider + Video & UX Helpers",
       />,
     );
 
-    // Slide 1 is Targeted Anatomy; next slide switches to Start / Peak Form
     expect(screen.getByText(/1\/2 · Targeted Anatomy/i)).toBeInTheDocument();
-    const video = document.querySelector("video");
-    expect(video).not.toBeNull();
-    expect(video.getAttribute("src")).toContain(
-      "/media/videos/chest_bb_flat_bench.mp4",
-    );
+    expect(document.querySelector("video")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Next image slide" }));
     expect(screen.getByText(/2\/2 · Start \/ Peak Form/i)).toBeInTheDocument();
@@ -70,11 +65,9 @@ describe("Active Workout ExerciseCard Side-by-Side Slider + Video & UX Helpers",
       />,
     );
 
-    // Quick Cues drawer
     fireEvent.click(screen.getByRole("button", { name: /Quick cues/i }));
     expect(screen.getByText(/Setup:/i)).toBeInTheDocument();
 
-    // Quick weight nudge +2.5 kg from ghost weight (80 -> 82.5)
     fireEvent.click(
       screen.getByRole("button", { name: /Adjust set 1 weight by \+2\.5 kg/i }),
     );

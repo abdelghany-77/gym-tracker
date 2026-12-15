@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { X, RotateCcw } from "lucide-react";
+import { registerBackHandler } from "../utils/navigationStack";
 
 const MIN_SCALE = 1;
 const MAX_SCALE = 3;
@@ -45,7 +46,7 @@ export default function ImageLightbox({ src, alt = "", isOpen, onClose }) {
     onClose();
   }, [onClose]);
 
-  // Lock body scroll + Escape to close
+  // Lock body scroll + Escape + hardware Back to close
   useEffect(() => {
     if (!isOpen) return;
     const previousOverflow = document.body.style.overflow;
@@ -54,9 +55,11 @@ export default function ImageLightbox({ src, alt = "", isOpen, onClose }) {
       if (event.key === "Escape") close();
     };
     document.addEventListener("keydown", onKey);
+    const unregisterBack = registerBackHandler(close);
     return () => {
       document.body.style.overflow = previousOverflow;
       document.removeEventListener("keydown", onKey);
+      unregisterBack();
     };
   }, [isOpen, close]);
 

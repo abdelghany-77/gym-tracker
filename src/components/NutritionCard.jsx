@@ -1,5 +1,6 @@
 import { Flame, Beef, Wheat, Droplets, Leaf, Pill } from "lucide-react";
 import useWorkoutStore from "../store/workoutStore";
+import { Card, ProgressBar } from "./ui";
 
 const macroConfig = [
   {
@@ -7,35 +8,35 @@ const macroConfig = [
     label: "Protein",
     unit: "g",
     icon: Beef,
-    color: "text-sky-400",
+    color: "text-info",
   },
   {
     key: "carbs",
     label: "Carbs",
     unit: "g",
     icon: Wheat,
-    color: "text-amber-400",
+    color: "text-warning",
   },
   {
     key: "fat",
     label: "Fat",
     unit: "g",
     icon: Droplets,
-    color: "text-rose-400",
+    color: "text-highlight",
   },
   {
     key: "fiber",
     label: "Fiber",
     unit: "g",
     icon: Leaf,
-    color: "text-emerald-400",
+    color: "text-brand",
   },
   {
     key: "calcium",
     label: "Calcium",
     unit: "mg",
     icon: Pill,
-    color: "text-slate-300",
+    color: "text-text-muted",
   },
 ];
 
@@ -55,35 +56,25 @@ export default function NutritionCard({ compact = false }) {
 
   if (compact) {
     return (
-      <div className="bg-bg-surface rounded-2xl p-4 border border-slate-800 space-y-3">
+      <Card className="p-4 space-y-3">
         <div className="flex items-center justify-between">
-          <h3 className="text-xs font-bold text-white flex items-center gap-1.5">
-            <Flame size={13} className="text-amber-400" />
+          <h3 className="text-xs font-bold text-text flex items-center gap-1.5">
+            <Flame size={14} className="text-warning" aria-hidden="true" />
             Daily Nutrition
           </h3>
-          <span className="text-[11px] text-slate-400 font-mono tabular-nums">
+          <span className="text-xs text-text-muted tabular-nums font-semibold">
             {caloriesConsumed} / {calorieGoal} kcal
           </span>
         </div>
 
-        <div className="space-y-1">
-          <div
-            role="progressbar"
-            aria-label="Daily calories"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={caloriePercent}
-            aria-valuetext={`${caloriesConsumed} of ${calorieGoal} kcal`}
-            className="w-full h-2 bg-bg-deep rounded-full overflow-hidden border border-slate-800"
-          >
-            <div
-              className={`h-full rounded-full transition-all duration-500 ${
-                caloriePercent >= 90 ? "bg-emerald-400" : "bg-sky-400"
-              }`}
-              style={{ width: `${caloriePercent}%` }}
-            />
-          </div>
-          <p className="text-[10px] text-slate-400 text-right font-mono tabular-nums">
+        <div className="space-y-1.5">
+          <ProgressBar
+            value={caloriePercent}
+            max={100}
+            tone={caloriePercent >= 90 ? "brand" : "info"}
+            label="Daily calories"
+          />
+          <p className="text-[11px] text-text-subtle text-end tabular-nums">
             {caloriePercent}% of daily goal
           </p>
         </div>
@@ -94,53 +85,54 @@ export default function NutritionCard({ compact = false }) {
             return (
               <div
                 key={m.key}
-                className="p-2 rounded-xl bg-bg-deep border border-slate-800 text-center"
+                className="p-2 rounded-xl bg-surface-2 border border-border text-center"
               >
-                <IconComp size={12} className={`${m.color} mx-auto mb-0.5`} />
-                <p className="text-xs font-bold font-mono tabular-nums text-white">
+                <IconComp
+                  size={13}
+                  className={`${m.color} mx-auto mb-0.5`}
+                  aria-hidden="true"
+                />
+                <p className="text-xs font-bold tabular-nums text-text">
                   {nutritionTargets[m.key]}
-                  <span className="text-[9px] font-normal text-slate-400 ml-0.5">
+                  <span className="text-[10px] font-normal text-text-subtle ms-0.5">
                     {m.unit}
                   </span>
                 </p>
-                <p className="text-[10px] text-slate-400">{m.label}</p>
+                <p className="text-[10px] text-text-muted">{m.label}</p>
               </div>
             );
           })}
         </div>
-      </div>
+      </Card>
     );
   }
 
   return (
-    <div className="bg-bg-surface rounded-2xl p-4 border border-slate-800 space-y-3.5">
+    <Card className="p-4 space-y-3.5">
       <div className="flex items-center justify-between">
-        <h2 className="text-xs font-bold text-white flex items-center gap-1.5">
-          <Flame size={14} className="text-amber-400" />
+        <h2 className="text-sm font-bold text-text flex items-center gap-1.5">
+          <Flame size={15} className="text-warning" aria-hidden="true" />
           Nutrition Targets
         </h2>
-        <span className="text-xs text-slate-400 font-mono tabular-nums">
+        <span className="text-xs text-text-muted tabular-nums font-semibold">
           {caloriePercent}% of goal
         </span>
       </div>
 
-      {/* Calorie progress block */}
-      <div className="bg-bg-deep rounded-xl p-3.5 border border-slate-800 space-y-2.5">
+      <div className="bg-surface-2 rounded-xl p-3.5 border border-border space-y-2.5">
         <div className="flex items-baseline justify-between gap-2">
           <div>
-            <p className="text-[11px] text-slate-400 font-medium">
-              Daily Calories
-            </p>
-            <p className="text-2xl font-bold font-mono tabular-nums text-white mt-0.5">
+            <p className="text-xs text-text-muted font-medium">Daily Calories</p>
+            <p className="text-2xl font-extrabold tabular-nums text-text mt-0.5">
               {caloriesConsumed.toLocaleString()}
-              <span className="text-xs font-normal text-slate-400 ml-1">
+              <span className="text-xs font-normal text-text-muted ms-1">
                 / {calorieGoal.toLocaleString()} kcal
               </span>
             </p>
           </div>
           <span
-            className={`text-xs font-mono tabular-nums font-semibold ${
-              remaining === 0 ? "text-emerald-400" : "text-slate-300"
+            className={`text-xs tabular-nums font-bold ${
+              remaining === 0 ? "text-brand" : "text-text-muted"
             }`}
           >
             {remaining === 0
@@ -149,66 +141,56 @@ export default function NutritionCard({ compact = false }) {
           </span>
         </div>
 
-        <div
-          role="progressbar"
-          aria-label="Daily calories"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={caloriePercent}
-          aria-valuetext={`${caloriesConsumed} of ${calorieGoal} kcal`}
-          className="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden border border-slate-800"
-        >
-          <div
-            className={`h-full rounded-full transition-all duration-500 ${
-              caloriePercent >= 90 ? "bg-emerald-400" : "bg-sky-400"
-            }`}
-            style={{ width: `${caloriePercent}%` }}
-          />
-        </div>
+        <ProgressBar
+          value={caloriePercent}
+          max={100}
+          tone={caloriePercent >= 90 ? "brand" : "info"}
+          label="Daily calories"
+        />
       </div>
 
-      {/* Primary Macros 3-Col */}
       <div className="grid grid-cols-3 gap-2">
         {macroConfig.slice(0, 3).map((m) => {
           const IconComp = m.icon;
           return (
             <div
               key={m.key}
-              className="p-2.5 rounded-xl bg-bg-deep border border-slate-800 text-center"
+              className="p-2.5 rounded-xl bg-surface-2 border border-border text-center"
             >
-              <IconComp size={13} className={`${m.color} mx-auto mb-1`} />
-              <p className="text-sm font-bold font-mono tabular-nums text-white">
+              <IconComp
+                size={14}
+                className={`${m.color} mx-auto mb-1`}
+                aria-hidden="true"
+              />
+              <p className="text-sm font-extrabold tabular-nums text-text">
                 {nutritionTargets[m.key]}
-                <span className="text-[10px] font-normal text-slate-400 ml-0.5">
+                <span className="text-[10px] font-normal text-text-subtle ms-0.5">
                   {m.unit}
                 </span>
               </p>
-              <p className="text-[11px] text-slate-400 font-medium">
-                {m.label}
-              </p>
+              <p className="text-xs text-text-muted font-medium">{m.label}</p>
             </div>
           );
         })}
       </div>
 
-      {/* Micro targets (Fiber & Calcium) */}
       <div className="grid grid-cols-2 gap-2">
         {macroConfig.slice(3).map((m) => {
           const IconComp = m.icon;
           return (
             <div
               key={m.key}
-              className="px-3 py-2.5 rounded-xl bg-bg-deep border border-slate-800 flex items-center justify-between"
+              className="px-3 py-2.5 rounded-xl bg-surface-2 border border-border flex items-center justify-between"
             >
               <div className="flex items-center gap-1.5">
-                <IconComp size={13} className={m.color} />
-                <span className="text-xs text-slate-400 font-medium">
+                <IconComp size={13} className={m.color} aria-hidden="true" />
+                <span className="text-xs text-text-muted font-medium">
                   {m.label}
                 </span>
               </div>
-              <span className="text-xs font-bold font-mono tabular-nums text-white">
+              <span className="text-xs font-bold tabular-nums text-text">
                 {nutritionTargets[m.key]}
-                <span className="text-[10px] font-normal text-slate-400 ml-0.5">
+                <span className="text-[10px] font-normal text-text-subtle ms-0.5">
                   {m.unit}
                 </span>
               </span>
@@ -216,6 +198,6 @@ export default function NutritionCard({ compact = false }) {
           );
         })}
       </div>
-    </div>
+    </Card>
   );
 }

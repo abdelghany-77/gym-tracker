@@ -1,27 +1,86 @@
 import { useMemo, useState } from "react";
-import { TrendingUp, Trophy } from "lucide-react";
+import {
+  ResponsiveContainer,
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+} from "recharts";
+import {
+  TrendingUp,
+  TrendingDown,
+  Trophy,
+  BarChart3,
+} from "lucide-react";
 import useWorkoutStore from "../store/workoutStore";
 import { parseLocalDate } from "../utils/dateUtils";
+import {
+  Badge,
+  Card,
+  EmptyState,
+  SegmentedControl,
+} from "./ui";
+import {
+  formatWeight,
+  formatVolume,
+  useWeightUnit,
+} from "../utils/uiPreferences";
 
-const METRIC_OPTIONS = [
-  { id: "e1rm", label: "Est. 1RM", unit: "kg" },
-  { id: "maxWeight", label: "Top Weight", unit: "kg" },
-  { id: "volume", label: "Volume", unit: "kg" },
+const RANGE_OPTIONS = [
+  { value: "1m", label: "1M", days: 30 },
+  { value: "3m", label: "3M", days: 90 },
+  { value: "6m", label: "6M", days: 180 },
+  { value: "1y", label: "1Y", days: 365 },
 ];
 
+const METRIC_OPTIONS = [
+  { value: "e1rm", label: "Est. 1RM" },
+  { value: "maxWeight", label: "Top Weight" },
+  { value: "volume", label: "Volume" },
+];
+
+function ProgressionTooltip({ active, payload, metric, unit }) {
+  if (!active || !payload?.length) return null;
+  const point = payload[0]?.payload;
+  if (!point) return null;
+
+  const displayVal =
+    metric === "volume"
+      ? formatVolume(point.volume, unit)
+      : formatWeight(point[metric], unit);
+
+  return (
+    <div className="rounded-input border border-edge-strong bg-surface-1/95 backdrop-blur-md px-3 py-2 shadow-elevated text-xs space-y-1">
+      <p className="font-bold text-ink">{point.label}</p>
+      <p className="font-extrabold text-brand tabular-nums text-sm">
+        {displayVal}
+      </p>
+      <p className="text-[11px] text-ink-muted tabular-nums">
+        Best set: {point.bestSetLabel}
+      </p>
+    </div>
+  );
+}
+
 export default function ExerciseProgressionChart() {
+  const [unit] = useWeightUnit();
   const history = useWorkoutStore((s) => s.history);
   const exercises = useWorkoutStore((s) => s.exercises);
+  const [range, setRange] = useState("3m");
   const [metric, setMetric] = useState("e1rm");
   const [selectedExId, setSelectedExId] = useState("");
-  const [activePointIdx, setActivePointIdx] = useState(null);
+  const [nowMs] = useState(() => Date.now());
 
   const exerciseById = useMemo(
     () => new Map(exercises.map((e) => [e.id, e])),
     [exercises],
   );
 
-  // Gather all exercises that have at least one working set in history, sorted by session count
+  const rangeDays =
+    RANGE_OPTIONS.find((r) => r.value === range)?.days || 90;
+
   const loggedExercises = useMemo(() => {
     const counts = new Map();
     for (const session of history) {
@@ -53,7 +112,7 @@ export default function ExerciseProgressionChart() {
       ? selectedExId
       : loggedExercises[0]?.id || "";
 
-  const points = useMemo(() => {
+  const allPoints = useMemo(() => {
     if (!effectiveExId) return [];
     const list = [];
     for (const session of history) {
@@ -83,9 +142,11 @@ export default function ExerciseProgressionChart() {
         }
       }
 
+      const d = parseLocalDate(session.date);
       list.push({
         date: session.date,
-        label: parseLocalDate(session.date).toLocaleDateString("en-US", {
+        timestamp: d.getTime(),
+        label: d.toLocaleDateString("en-US", {
           month: "short",
           day: "numeric",
         }),
@@ -98,245 +159,296 @@ export default function ExerciseProgressionChart() {
     return list;
   }, [history, effectiveExId]);
 
-  if (loggedExercises.length === 0 || points.length === 0) {
+  const points = useMemo(() => {
+    const cutoff = nowMs - rangeDays * 24 * 60 * 60 * 1000;
+    const within = allPoints.filter((p) => p.timestamp >= cutoff);
+    return within.length > 0 ? within : allPoints;
+  }, [allPoints, rangeDays, nowMs]);
+
+  // Muscle-volume breakdown within the selected time range
+  const muscleVolume = useMemo(() => {
+    const cutoff = nowMs - rangeDays * 24 * 60 * 60 * 1000;
+    const totals = new Map();
+    for (const session of history) {
+      const t = parseLocalDate(session.date).getTime();
+      if (t < cutoff && history.length > 0) continue;
+      for (const ex of session.exercises || []) {
+        const def = exerciseById.get(ex.exerciseId);
+        const muscle = def?.muscle || "Other";
+        let setsCount = 0;
+        let vol = 0;
+        for (const s of ex.sets || []) {
+          if (s.type === "W") continue;
+          setsCount += 1;
+          vol += (Number(s.weight) || 0) * (Number(s.reps) || 0);
+        }
+        if (setsCount > 0) {
+          const prev = totals.get(muscle) || { muscle, sets: 0, volume: 0 };
+          prev.sets += setsCount;
+          prev.volume += Math.round(vol);
+          totals.set(muscle, prev);
+        }
+      }
+    }
+    const sorted = Array.from(totals.values()).sort(
+      (a, b) => b.volume - a.volume || b.sets - a.sets,
+    );
+    const maxVol = Math.max(1, ...sorted.map((m) => m.volume || m.sets));
+    return sorted.slice(0, 6).map((item) => ({
+      ...item,
+      pct: Math.max(8, Math.round(((item.volume || item.sets) / maxVol) * 100)),
+    }));
+  }, [history, exerciseById, rangeDays, nowMs]);
+
+  if (loggedExercises.length === 0 || allPoints.length === 0) {
     return (
-      <div className="rounded-2xl border border-slate-800 bg-bg-surface p-6 text-center space-y-2">
-        <TrendingUp size={22} className="mx-auto text-slate-500" />
-        <p className="text-sm font-semibold text-white">
-          No strength history yet
-        </p>
-        <p className="text-xs text-slate-400 max-w-xs mx-auto">
-          Log working sets with weights to visualize your strength and volume
-          progression over time.
-        </p>
-      </div>
+      <EmptyState
+        icon={TrendingUp}
+        title="No strength history yet"
+        description="Log working sets with weights to visualize your strength trend, PRs, and muscle volume over time."
+      />
     );
   }
 
   const values = points.map((p) => p[metric]);
-  const minVal = Math.min(...values);
-  const maxVal = Math.max(...values);
   const firstVal = values[0] ?? 0;
   const latestVal = values[values.length - 1] ?? 0;
+  const bestVal = Math.max(...values);
   const delta = Math.round((latestVal - firstVal) * 10) / 10;
-  const bestVal = maxVal;
+  const deltaPct =
+    firstVal > 0 ? Math.round(((latestVal - firstVal) / firstVal) * 100) : 0;
 
-  // SVG chart dimensions
-  const width = 520;
-  const height = 180;
-  const padX = 28;
-  const padY = 20;
-  const innerW = width - padX * 2;
-  const innerH = height - padY * 2;
-  const range = Math.max(1, maxVal - minVal);
+  const selectedExName =
+    loggedExercises.find((e) => e.id === effectiveExId)?.name || "Exercise";
 
-  const coords = points.map((pt, idx) => {
-    const x =
-      points.length === 1
-        ? width / 2
-        : padX + (idx / (points.length - 1)) * innerW;
-    const y =
-      points.length === 1
-        ? height / 2
-        : padY + innerH - ((pt[metric] - minVal) / range) * innerH;
-    return { x, y, pt };
-  });
-
-  const linePath = coords
-    .map((c, idx) => `${idx === 0 ? "M" : "L"} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`)
-    .join(" ");
-  const areaPath =
-    coords.length > 1
-      ? `${linePath} L ${coords[coords.length - 1].x.toFixed(1)} ${(height - padY).toFixed(1)} L ${coords[0].x.toFixed(1)} ${(height - padY).toFixed(1)} Z`
-      : "";
-
-  const inspected =
-    activePointIdx !== null && coords[activePointIdx]
-      ? coords[activePointIdx].pt
-      : points[points.length - 1];
+  const formatMetricVal = (v) =>
+    metric === "volume" ? formatVolume(v, unit) : formatWeight(v, unit);
 
   return (
-    <div className="rounded-2xl border border-slate-800 bg-bg-surface p-4 space-y-4">
-      {/* Exercise Selector + Metric Toggle */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-        <div className="flex-1 min-w-0">
-          <label
-            htmlFor="progression-exercise-select"
-            className="block text-xs text-slate-400 mb-1"
-          >
-            Exercise progression
-          </label>
-          <select
-            id="progression-exercise-select"
-            value={effectiveExId}
-            onChange={(e) => {
-              setSelectedExId(e.target.value);
-              setActivePointIdx(null);
-            }}
-            className="min-h-11 w-full rounded-xl border border-slate-700 bg-bg-deep px-3 text-sm font-medium text-white focus:border-slate-400 focus:outline-none"
-          >
-            {loggedExercises.map((ex) => (
-              <option key={ex.id} value={ex.id}>
-                {ex.name} ({ex.sessions} {ex.sessions === 1 ? "session" : "sessions"})
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div
-          className="inline-flex rounded-xl border border-slate-800 bg-bg-deep p-1 self-start sm:self-end"
-          role="group"
-          aria-label="Progression metric"
-        >
-          {METRIC_OPTIONS.map((opt) => (
-            <button
-              key={opt.id}
-              type="button"
-              onClick={() => setMetric(opt.id)}
-              aria-pressed={metric === opt.id}
-              className={`min-h-9 rounded-lg px-3 text-xs font-medium transition-colors whitespace-nowrap ${
-                metric === opt.id
-                  ? "bg-slate-200 text-slate-950 font-semibold"
-                  : "text-slate-400 hover:text-white"
-              }`}
+    <div className="space-y-4">
+      <Card padding="md" className="space-y-4">
+        {/* Range + Exercise Controls */}
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div className="flex-1 min-w-0">
+            <label
+              htmlFor="progression-exercise-select"
+              className="type-label text-ink-muted block mb-1.5"
             >
-              {opt.label}
-            </button>
-          ))}
-        </div>
-      </div>
+              Exercise progression
+            </label>
+            <select
+              id="progression-exercise-select"
+              value={effectiveExId}
+              onChange={(e) => setSelectedExId(e.target.value)}
+              className="min-h-11 w-full rounded-input border border-edge-strong bg-surface-2 px-3 text-sm font-semibold text-ink"
+            >
+              {loggedExercises.map((ex) => (
+                <option key={ex.id} value={ex.id}>
+                  {ex.name} ({ex.sessions}{" "}
+                  {ex.sessions === 1 ? "session" : "sessions"})
+                </option>
+              ))}
+            </select>
+          </div>
 
-      {/* Summary KPI strip */}
-      <div className="grid grid-cols-3 gap-2 border-y border-slate-800/80 py-3">
-        <div>
-          <p className="text-[11px] text-slate-400">Latest</p>
-          <p className="text-base font-bold font-mono tabular-nums text-white mt-0.5">
-            {latestVal.toLocaleString()} kg
-          </p>
+          <SegmentedControl
+            label="Time range"
+            value={range}
+            onChange={setRange}
+            options={RANGE_OPTIONS}
+            size="sm"
+            fullWidth={false}
+            className="w-full sm:w-auto shrink-0"
+          />
         </div>
-        <div>
-          <p className="text-[11px] text-slate-400 flex items-center gap-1">
-            <Trophy size={11} className="text-amber-400" aria-hidden="true" />
-            All-Time Best
-          </p>
-          <p className="text-base font-bold font-mono tabular-nums text-white mt-0.5">
-            {bestVal.toLocaleString()} kg
-          </p>
-        </div>
-        <div>
-          <p className="text-[11px] text-slate-400">Net Change</p>
-          <p
-            className={`text-base font-bold font-mono tabular-nums mt-0.5 ${
-              delta > 0
-                ? "text-emerald-400"
-                : delta < 0
-                  ? "text-rose-400"
-                  : "text-slate-300"
-            }`}
-          >
-            {delta > 0 ? `+${delta}` : delta} kg
-          </p>
-        </div>
-      </div>
 
-      {/* Responsive SVG Chart */}
-      <div className="space-y-2">
-        <div className="rounded-xl border border-slate-800/80 bg-bg-deep p-3">
-          <svg
-            viewBox={`0 0 ${width} ${height}`}
-            className="w-full h-44 overflow-visible"
-            role="img"
-            aria-label={`Strength progression chart for ${loggedExercises.find((e) => e.id === effectiveExId)?.name || "exercise"}`}
-          >
-            {/* Horizontal grid lines */}
-            {[0, 0.5, 1].map((t) => {
-              const y = padY + t * innerH;
-              const val = Math.round(maxVal - t * (maxVal - minVal));
-              return (
-                <g key={t}>
-                  <line
-                    x1={padX}
-                    x2={width - padX}
-                    y1={y}
-                    y2={y}
-                    stroke="#1e293b"
-                    strokeDasharray="3 4"
-                  />
-                  <text
-                    x={padX - 6}
-                    y={y + 3}
-                    textAnchor="end"
-                    fill="#64748b"
-                    fontSize="10"
-                    fontFamily="monospace"
-                  >
-                    {val}
-                  </text>
-                </g>
-              );
-            })}
+        {/* Metric Selector */}
+        <SegmentedControl
+          label="Progression metric"
+          value={metric}
+          onChange={setMetric}
+          options={METRIC_OPTIONS}
+          size="sm"
+          fullWidth
+        />
 
-            {/* Area fill */}
-            {areaPath && (
-              <path d={areaPath} fill="rgba(56, 189, 248, 0.12)" />
-            )}
+        {/* Stat KPIs with Up/Down Delta Badges */}
+        <div className="grid grid-cols-3 gap-2.5 border-y border-edge py-3.5">
+          <div>
+            <p className="type-caption text-ink-muted">Latest</p>
+            <p className="text-lg sm:text-xl font-extrabold tabular-nums text-ink mt-0.5">
+              {formatMetricVal(latestVal)}
+            </p>
+          </div>
 
-            {/* Main progression line */}
-            {coords.length > 1 && (
-              <path
-                d={linePath}
-                fill="none"
-                stroke="#38bdf8"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
+          <div>
+            <p className="type-caption text-ink-muted flex items-center gap-1">
+              <Trophy
+                size={12}
+                className="text-highlight"
+                aria-hidden="true"
               />
-            )}
+              All-Time Best
+            </p>
+            <p className="text-lg sm:text-xl font-extrabold tabular-nums text-ink mt-0.5">
+              {formatMetricVal(bestVal)}
+            </p>
+          </div>
 
-            {/* Interactive data points */}
-            {coords.map((c, idx) => {
-              const isSelected =
-                activePointIdx === idx ||
-                (activePointIdx === null && idx === coords.length - 1);
-              return (
-                <g
-                  key={`${c.pt.date}-${idx}`}
-                  className="cursor-pointer"
-                  onClick={() => setActivePointIdx(idx)}
-                  onMouseEnter={() => setActivePointIdx(idx)}
-                >
-                  <circle cx={c.x} cy={c.y} r="12" fill="transparent" />
-                  <circle
-                    cx={c.x}
-                    cy={c.y}
-                    r={isSelected ? "5.5" : "3.5"}
-                    fill={isSelected ? "#f8fafc" : "#38bdf8"}
-                    stroke="#0b0f17"
-                    strokeWidth="2"
-                  />
-                </g>
-              );
-            })}
-          </svg>
-
-          {/* Inspected point footer */}
-          {inspected && (
-            <div className="mt-2 pt-2 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
-              <span>
-                <strong className="text-white">{inspected.label}</strong> · Best
-                set:{" "}
-                <span className="font-mono text-slate-200 tabular-nums">
-                  {inspected.bestSetLabel}
+          <div>
+            <p className="type-caption text-ink-muted">Net Change</p>
+            <div className="mt-1 flex items-center gap-1.5 flex-wrap">
+              <Badge
+                tone={delta > 0 ? "success" : delta < 0 ? "danger" : "neutral"}
+              >
+                {delta > 0 ? (
+                  <TrendingUp size={11} aria-hidden="true" />
+                ) : delta < 0 ? (
+                  <TrendingDown size={11} aria-hidden="true" />
+                ) : null}
+                <span className="tabular-nums">
+                  {delta > 0 ? `+${delta}` : delta}
+                  {deltaPct !== 0 ? ` (${deltaPct > 0 ? `+${deltaPct}` : deltaPct}%)` : ""}
                 </span>
-              </span>
-              <span className="font-mono tabular-nums text-slate-300">
-                e1RM {inspected.e1rm} kg · Vol{" "}
-                {inspected.volume.toLocaleString()} kg
-              </span>
+              </Badge>
             </div>
-          )}
+          </div>
         </div>
-      </div>
+
+        {/* Token-Styled Recharts Area Chart (fixed height prevents CLS) */}
+        <div className="rounded-input border border-edge bg-base/50 p-3">
+          <p className="sr-only">
+            {selectedExName} progression chart over {points.length} sessions.
+            Latest {metric}: {formatMetricVal(latestVal)}, all-time best:{" "}
+            {formatMetricVal(bestVal)}, change: {delta >= 0 ? `+${delta}` : delta}.
+          </p>
+          <div className="h-52 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart
+                data={points}
+                margin={{ top: 10, right: 8, left: -18, bottom: 0 }}
+              >
+                <defs>
+                  <linearGradient
+                    id="brandAreaGrad"
+                    x1="0"
+                    y1="0"
+                    x2="0"
+                    y2="1"
+                  >
+                    <stop
+                      offset="0%"
+                      stopColor="var(--color-brand)"
+                      stopOpacity={0.28}
+                    />
+                    <stop
+                      offset="100%"
+                      stopColor="var(--color-brand)"
+                      stopOpacity={0.0}
+                    />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid
+                  stroke="var(--color-chart-grid)"
+                  strokeDasharray="3 4"
+                  vertical={false}
+                />
+                <XAxis
+                  dataKey="label"
+                  tick={{
+                    fill: "var(--color-chart-axis)",
+                    fontSize: 11,
+                    fontFamily: "var(--font-sans)",
+                  }}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <YAxis
+                  tick={{
+                    fill: "var(--color-chart-axis)",
+                    fontSize: 11,
+                    fontFamily: "var(--font-sans)",
+                  }}
+                  axisLine={false}
+                  tickLine={false}
+                  domain={["auto", "auto"]}
+                />
+                <Tooltip
+                  content={<ProgressionTooltip metric={metric} unit={unit} />}
+                  cursor={{
+                    stroke: "var(--color-edge-strong)",
+                    strokeWidth: 1,
+                    strokeDasharray: "3 3",
+                  }}
+                />
+                <Area
+                  type="monotone"
+                  dataKey={metric}
+                  isAnimationActive={false}
+                  stroke="var(--color-brand)"
+                  strokeWidth={2.5}
+                  fill="url(#brandAreaGrad)"
+                  dot={{
+                    r: 3.5,
+                    fill: "var(--color-brand)",
+                    stroke: "var(--color-base)",
+                    strokeWidth: 2,
+                  }}
+                  activeDot={{
+                    r: 5.5,
+                    fill: "var(--color-ink)",
+                    stroke: "var(--color-brand)",
+                    strokeWidth: 2,
+                  }}
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      </Card>
+
+      {/* Muscle-Volume Breakdown Bars */}
+      {muscleVolume.length > 0 && (
+        <Card padding="md" className="space-y-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="type-section text-ink flex items-center gap-2">
+              <BarChart3
+                size={16}
+                className="text-brand"
+                aria-hidden="true"
+              />
+              Muscle Volume
+            </h3>
+            <span className="type-caption text-ink-subtle uppercase">
+              Last {range.toUpperCase()}
+            </span>
+          </div>
+
+          <div className="space-y-2.5">
+            {muscleVolume.map((item) => (
+              <div key={item.muscle} className="space-y-1">
+                <div className="flex items-center justify-between text-xs gap-2">
+                  <span className="font-semibold text-ink truncate">
+                    {item.muscle}
+                  </span>
+                  <span className="text-ink-muted tabular-nums shrink-0">
+                    {item.sets} sets
+                    {item.volume > 0
+                      ? ` · ${formatVolume(item.volume, unit)}`
+                      : ""}
+                  </span>
+                </div>
+                <div className="h-2 w-full rounded-chip bg-surface-2 overflow-hidden">
+                  <div
+                    className="h-full rounded-chip bg-brand transition-[width] duration-250"
+                    style={{ width: `${item.pct}%` }}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
     </div>
   );
 }

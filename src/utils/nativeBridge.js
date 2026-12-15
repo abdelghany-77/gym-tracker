@@ -5,6 +5,7 @@
 // On web/PWA builds, every call degrades gracefully to browser equivalents or no-ops.
 
 import { Capacitor } from "@capacitor/core";
+import { App as CapacitorApp } from "@capacitor/app";
 import { StatusBar, Style } from "@capacitor/status-bar";
 import { LocalNotifications } from "@capacitor/local-notifications";
 import { KeepAwake } from "@capacitor-community/keep-awake";
@@ -461,129 +462,147 @@ export const triggerNotification = async (type = "SUCCESS") => {
   }
 };
 
-/* ══════════════════ Cross-Platform File Export / Share ══════════════════ */
+/* ══════════════════ Native Back Button & Notification Deep-Links ══════════════════ */
 
-const isShareCancelled = (err) => {
-  const msg = String(err?.message || err || "").toLowerCase();
-  return (
-    err?.name === "AbortError" ||
-    msg.includes("cancel") ||
-    msg.includes("dismiss")
-  );
+/** Subscribe to Android hardware/gesture back button via @capacitor/app. Returns cleanup fn. */
+export const addNativeBackButtonListener = (handler) => {
+  if (!isNative() || typeof handler !== "function") return () => {};
+  let removed = false;
+  let handle = null;
+  CapacitorApp.addListener("backButton", (event) => {
+    handler(event);
+  })
+    .then((listener) => {
+      if (removed) {
+        listener?.remove?.();
+      } else {
+        handle = listener;
+      }
+    })
+    .catch(() => {});
+
+  return () => {
+    removed = true;
+    handle?.remove?.();
+  };
 };
 
-/**
- * Trigger an anchor download in web browsers with delayed URL revocation so
- * slow mobile browsers do not abort before reading the blob.
- */
-export const downloadBlobWeb = (blob, fileName) => {
-  if (typeof window === "undefined" || typeof document === "undefined") {
-    return false;
+/** Cleanly exit the Capacitor native Android app (called only after double-back confirmation). */
+export const exitNativeApp = async () => {
+  if (!isNative()) return;
+  try {
+    await CapacitorApp.exitApp();
+  } catch {
+    /* ignore */
   }
+};
+
+/** Deep-link to notification target route when user taps a native local notification. */
+export const addNotificationTapListener = (onNavigate) => {
+  if (!isNative() || typeof onNavigate !== "function") return () => {};
+  let removed = false;
+  let handle = null;
+  LocalNotifications.addListener(
+    "localNotificationActionPerformed",
+    (action) => {
+      const targetUrl = action?.notification?.extra?.url;
+      if (targetUrl) {
+        onNavigate(targetUrl);
+      }
+    },
+  )
+    .then((listener) => {
+      if (removed) {
+        listener?.remove?.();
+      } else {
+        handle = listener;
+      }
+    })
+    .catch(() => {});
+
+  return () => {
+    removed = true;
+    handle?.remove?.();
+  };
+};
+
+/* ══════════════════ Cross-Platform File Export (Web + Capacitor) ══════════════════ */
+
+/** Trigger a browser file download with deferred ObjectURL revocation so slow browsers don't abort. */
+export const downloadBlobWeb = (blob, fileName) => {
   const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = fileName;
-  a.style.display = "none";
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  setTimeout(() => {
-    try {
-      URL.revokeObjectURL(url);
-    } catch {
-      /* ignore */
-    }
-  }, 1000);
-  return true;
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fileName;
+  link.rel = "noopener";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+
+const base64ToBlob = (base64, mimeType) => {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return new Blob([bytes], { type: mimeType });
 };
 
 /**
- * Export a text or binary (base64) file reliably on BOTH Capacitor Android/iOS
- * (via Filesystem + native Share sheet) and Web/PWA (Web Share API or blob download).
- *
- * @returns {Promise<{ status: "shared" | "downloaded" | "saved" | "cancelled", uri?: string }>}
+ * Export text or base64 binary data cross-platform:
+ * - Native (Capacitor APK): writes to Cache (plus Data mirror for text backups) and opens native Share sheet.
+ * - Web / PWA: triggers standard Blob download.
  */
 export const exportFile = async ({
   fileName,
   data,
-  mimeType = "application/octet-stream",
   isBase64 = false,
+  mimeType = "application/octet-stream",
   title = fileName,
-  text,
   dialogTitle,
-  preferShareOnWeb = false,
 }) => {
   if (isNative()) {
-    const writeOpts = {
+    const written = await Filesystem.writeFile({
       path: fileName,
       data,
       directory: Directory.Cache,
-      recursive: true,
       ...(isBase64 ? {} : { encoding: Encoding.UTF8 }),
-    };
-    const { uri } = await Filesystem.writeFile(writeOpts);
+    });
 
-    // Also keep a persistent copy in app-owned Data/Backups for recovery
-    try {
-      await Filesystem.writeFile({
-        ...writeOpts,
-        path: `Backups/${fileName}`,
-        directory: Directory.Data,
-      });
-    } catch {
-      /* non-fatal — Cache uri is ready for Share */
+    if (!isBase64) {
+      try {
+        await Filesystem.writeFile({
+          path: fileName,
+          data,
+          directory: Directory.Data,
+          encoding: Encoding.UTF8,
+        });
+      } catch {
+        /* local Data mirror is best-effort */
+      }
     }
 
     try {
       await Share.share({
         title,
-        files: [uri],
         dialogTitle: dialogTitle || title,
+        files: [written.uri],
       });
-      return { status: "shared", uri };
-    } catch (shareErr) {
-      if (isShareCancelled(shareErr)) {
-        return { status: "cancelled", uri };
+      return { status: "shared", uri: written.uri };
+    } catch (err) {
+      const msg = String(err?.message || err || "");
+      if (/cancel/i.test(msg)) {
+        return { status: "cancelled", uri: written.uri };
       }
-      throw shareErr;
+      throw err;
     }
   }
 
-  // Web / PWA path
-  let blob;
-  if (isBase64) {
-    const byteString = atob(data);
-    const bytes = new Uint8Array(byteString.length);
-    for (let i = 0; i < byteString.length; i++) {
-      bytes[i] = byteString.charCodeAt(i);
-    }
-    blob = new Blob([bytes], { type: mimeType });
-  } else {
-    blob = new Blob([data], { type: mimeType });
-  }
-
-  if (
-    preferShareOnWeb &&
-    typeof navigator !== "undefined" &&
-    typeof File !== "undefined" &&
-    navigator.canShare
-  ) {
-    const file = new File([blob], fileName, { type: mimeType });
-    if (navigator.canShare({ files: [file] })) {
-      try {
-        await navigator.share({ title, text, files: [file] });
-        return { status: "shared" };
-      } catch (err) {
-        if (err?.name === "AbortError") {
-          return { status: "cancelled" };
-        }
-        /* fall through to direct blob download */
-      }
-    }
-  }
-
+  const blob = isBase64
+    ? base64ToBlob(data, mimeType)
+    : new Blob([data], { type: mimeType });
   downloadBlobWeb(blob, fileName);
   return { status: "downloaded" };
 };
-

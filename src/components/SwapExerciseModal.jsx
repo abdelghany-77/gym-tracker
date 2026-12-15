@@ -15,6 +15,7 @@ import { getAngleLabel } from "../utils/angleUtils";
 import { haptics } from "../utils/haptics";
 import { getSwapAlternatives } from "../data/exercises";
 import AngleBadge from "./AngleBadge";
+import { useOverlayBackHandler } from "../utils/navigationStack";
 
 export default function SwapExerciseModal({
   isOpen,
@@ -30,6 +31,8 @@ export default function SwapExerciseModal({
   const [permanent, setPermanent] = useState(false);
   const [showAllMuscle, setShowAllMuscle] = useState(false);
 
+  useOverlayBackHandler(isOpen, onClose);
+
   const currentExercise = useMemo(() => {
     return isOpen ? getExerciseById(currentExerciseId) : null;
   }, [isOpen, getExerciseById, currentExerciseId]);
@@ -40,13 +43,11 @@ export default function SwapExerciseModal({
     currentExercise?.muscle?.toLowerCase() ||
     "";
 
-  // Pre-linked same-angle equipment swaps (Barbell ↔ Dumbbell ↔ Machine/Cable)
   const linkedAlternatives = useMemo(
     () => (isOpen ? getSwapAlternatives(currentExerciseId) : []),
     [isOpen, currentExerciseId],
   );
 
-  // Filter: by default only same targetAngle when filterAngle is present, or same primaryMuscle + angle
   const alternatives = useMemo(() => {
     if (!isOpen) return [];
     return exercises.filter((ex) => {
@@ -95,62 +96,67 @@ export default function SwapExerciseModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-md transition-opacity duration-200"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm"
       onClick={onClose}
     >
       <div
-        className="bg-bg-surface w-full max-w-lg max-h-[85vh] sm:max-h-[80vh] flex flex-col rounded-t-3xl sm:rounded-2xl border-t sm:border border-border-slate shadow-2xl shadow-black/80 animate-slideUp overflow-hidden"
+        role="dialog"
+        aria-modal="true"
+        className="bg-surface-1 w-full max-w-lg max-h-[88dvh] sm:max-h-[82vh] flex flex-col rounded-t-sheet sm:rounded-card border-t sm:border border-edge-strong shadow-elevated animate-slideUp overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* ═══ Drawer Drag Handle (Mobile) ═══ */}
-        <div className="w-12 h-1.5 bg-slate-700/80 rounded-full mx-auto mt-3 mb-1 sm:hidden shrink-0" />
+        <div
+          className="w-10 h-1 bg-edge-strong rounded-chip mx-auto mt-3 mb-1 sm:hidden shrink-0"
+          aria-hidden="true"
+        />
 
-        {/* ═══ Header ═══ */}
-        <div className="flex items-center justify-between px-5 py-3 border-b border-border-slate">
+        <div className="flex items-center justify-between px-5 py-3 border-b border-edge">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-neon-cyan/10 border border-neon-cyan/20 flex items-center justify-center">
-              <ArrowLeftRight size={18} className="text-neon-cyan" />
+            <div className="w-10 h-10 rounded-input bg-brand/12 border border-brand/25 flex items-center justify-center shrink-0">
+              <ArrowLeftRight
+                size={18}
+                className="text-brand"
+                aria-hidden="true"
+              />
             </div>
             <div>
-              <h3 className="text-base font-bold text-white tracking-tight">
-                {filterAngle ? "Missing Angle Candidates" : "تبديل التمرين"}
+              <h3 className="type-section text-ink">
+                {filterAngle ? "Missing Angle Candidates" : "Swap Exercise"}
               </h3>
               <p
-                className={`text-[11px] font-medium ${filterAngle ? "text-amber-400" : "text-slate-400"}`}
+                className={`text-xs font-medium ${filterAngle ? "text-warning" : "text-ink-muted"}`}
               >
                 {filterAngle
                   ? `Targeting: ${angleLabel.en} (${angleLabel.ar})`
-                  : "Smart Angle-Matched Swap"}
+                  : "Smart angle-matched alternatives"}
               </p>
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-xl bg-slate-800/80 flex items-center justify-center hover:bg-slate-700 text-slate-400 hover:text-white transition-colors"
+            className="min-w-11 min-h-11 -me-2 rounded-input flex items-center justify-center hover:bg-surface-2 text-ink-muted hover:text-ink transition-colors"
             aria-label="Close"
           >
-            <X size={16} />
+            <X size={18} aria-hidden="true" />
           </button>
         </div>
 
-        {/* ═══ Current exercise info ═══ */}
         {currentExercise && (
-          <div className="px-5 pt-3 pb-2 bg-bg-deep/40">
-            <p className="text-[10px] text-slate-500 uppercase tracking-wider mb-1.5 font-semibold">
-              Replacing Current Exercise
-            </p>
-            <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-900/80 border border-border-slate">
+          <div className="px-5 pt-3 pb-2 bg-surface-2/40">
+            <p className="type-label text-ink-subtle mb-1.5">Replacing</p>
+            <div className="flex items-center gap-3 p-3 rounded-input bg-surface-1 border border-edge">
               <ExerciseImage
                 exercise={currentExercise}
-                className="w-11 h-11 rounded-lg object-contain bg-[#0B0F17] shrink-0 border border-[#1E293B] p-1"
+                className="w-11 h-11 rounded-lg object-contain bg-base shrink-0 border border-edge p-1"
                 compact
               />
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-white truncate">
+                <p className="text-sm font-bold text-ink truncate">
                   {currentExercise.name}
                 </p>
                 {currentExercise.nameAr && (
-                  <p className="text-[11px] text-slate-400 truncate" dir="rtl">
+                  <p className="text-xs text-ink-muted truncate" dir="rtl">
                     {currentExercise.nameAr}
                   </p>
                 )}
@@ -162,32 +168,32 @@ export default function SwapExerciseModal({
           </div>
         )}
 
-        {/* ═══ 1-Tap Linked Equipment Swaps ═══ */}
         {!filterAngle && linkedAlternatives.length > 0 && (
           <div className="px-5 pt-3">
-            <p className="text-[10px] text-slate-500 uppercase tracking-wider mb-1.5 font-semibold flex items-center gap-1.5">
-              <Zap size={11} className="text-amber-400" />
-              Quick swaps — same angle, different equipment
+            <p className="type-label text-ink-subtle mb-2 flex items-center gap-1.5">
+              <Zap size={12} className="text-warning" aria-hidden="true" />
+              Quick swaps · same angle
             </p>
-            <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
+            <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
               {linkedAlternatives.map((altId) => {
                 const alt = exercises.find((ex) => ex.id === altId);
                 if (!alt) return null;
                 return (
                   <button
                     key={altId}
+                    type="button"
                     onClick={() => handleSelect(altId)}
-                    className="shrink-0 w-28 flex flex-col items-center gap-1.5 p-2 rounded-xl bg-slate-900/80 border border-amber-400/20 hover:border-amber-400/60 active:scale-[0.97] transition-all"
+                    className="shrink-0 w-28 flex flex-col items-center gap-1.5 p-2.5 rounded-input bg-surface-2 border border-edge hover:border-brand/50 active:scale-[0.97] transition-all"
                   >
                     <ExerciseImage
                       exercise={alt}
-                      className="w-14 h-14 rounded-lg object-contain bg-[#0B0F17] border border-[#1E293B] p-1"
+                      className="w-14 h-14 rounded-lg object-contain bg-base border border-edge p-1"
                       compact
                     />
-                    <p className="text-[10px] font-semibold text-white text-center leading-tight line-clamp-2">
+                    <p className="text-[11px] font-semibold text-ink text-center leading-tight line-clamp-2">
                       {alt.name}
                     </p>
-                    <span className="text-[8px] uppercase tracking-wider text-amber-400/90 font-bold">
+                    <span className="text-[10px] uppercase tracking-wider text-brand font-bold">
                       {alt.equipment}
                     </span>
                   </button>
@@ -197,43 +203,44 @@ export default function SwapExerciseModal({
           </div>
         )}
 
-        {/* ═══ Search & Angle Filter Controls ═══ */}
-        <div className="px-5 py-2.5 space-y-2.5">
+        <div className="px-5 py-3 space-y-2.5">
           <div className="relative">
             <Search
               size={15}
-              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500"
+              className="absolute start-3.5 top-1/2 -translate-y-1/2 text-ink-subtle"
+              aria-hidden="true"
             />
             <input
               type="text"
-              placeholder="Search biomechanical alternatives..."
+              placeholder="Search alternatives..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full bg-bg-deep/80 border border-border-slate rounded-xl py-2.5 pl-10 pr-3 text-sm text-white focus:outline-none focus:ring-2 focus:ring-neon-cyan/40 focus:border-neon-cyan/30 placeholder:text-slate-500 transition-all"
+              className="w-full min-h-11 bg-surface-2 border border-edge-strong rounded-input ps-10 pe-3 text-sm text-ink placeholder:text-ink-subtle"
             />
           </div>
 
-          {/* Toggle: show all for muscle */}
           {!filterAngle && (
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <button
+                type="button"
                 onClick={() => setShowAllMuscle(!showAllMuscle)}
-                className={`flex items-center gap-2 text-xs font-semibold transition-all px-3 py-1.5 rounded-lg border ${
+                className={`min-h-9 flex items-center gap-2 text-xs font-semibold transition-colors px-3 py-1.5 rounded-chip border ${
                   showAllMuscle
-                    ? "text-neon-cyan bg-neon-cyan/10 border-neon-cyan/30"
-                    : "text-slate-400 bg-slate-800/60 border-slate-700/60 hover:text-white"
+                    ? "text-brand bg-brand/12 border-brand/35"
+                    : "text-ink-muted bg-surface-2 border-edge hover:text-ink"
                 }`}
               >
-                <Filter size={12} />
+                <Filter size={12} aria-hidden="true" />
                 {showAllMuscle
-                  ? `Showing all ${targetMuscle.toUpperCase()} exercises`
-                  : `Showing ${angleLabel.en} only`}
+                  ? `All ${targetMuscle} exercises`
+                  : `${angleLabel.en} only`}
                 <ChevronDown
                   size={12}
                   className={`transition-transform ${showAllMuscle ? "rotate-180" : ""}`}
+                  aria-hidden="true"
                 />
               </button>
-              <span className="text-[11px] text-slate-500 font-mono">
+              <span className="text-xs text-ink-subtle tabular-nums">
                 {alternatives.length} match
                 {alternatives.length === 1 ? "" : "es"}
               </span>
@@ -241,18 +248,22 @@ export default function SwapExerciseModal({
           )}
         </div>
 
-        {/* ═══ Alternatives list ═══ */}
-        <div className="flex-1 overflow-y-auto px-5 pb-3 space-y-2.5 custom-scrollbar min-h-[180px]">
+        <div className="flex-1 overflow-y-auto px-5 pb-3 space-y-2 custom-scrollbar min-h-[180px]">
           {alternatives.length === 0 ? (
             <div className="text-center py-10 space-y-2.5">
-              <Dumbbell size={32} className="mx-auto text-slate-700" />
-              <p className="text-sm text-slate-400 font-medium">
+              <Dumbbell
+                size={28}
+                className="mx-auto text-ink-subtle"
+                aria-hidden="true"
+              />
+              <p className="text-sm text-ink-muted font-medium">
                 No direct alternatives found for this angle
               </p>
               {!showAllMuscle && !filterAngle && (
                 <button
+                  type="button"
                   onClick={() => setShowAllMuscle(true)}
-                  className="text-xs text-neon-cyan hover:underline font-semibold"
+                  className="text-xs text-brand hover:underline font-bold"
                 >
                   Show all {targetMuscle} exercises →
                 </button>
@@ -262,37 +273,35 @@ export default function SwapExerciseModal({
             alternatives.map((ex) => (
               <button
                 key={ex.id}
+                type="button"
                 onClick={() => handleSelect(ex.id)}
-                className="w-full flex items-center gap-3.5 p-3 rounded-2xl glass-card glass-card-hover text-left active:scale-[0.98] transition-all group"
+                className="w-full flex items-center gap-3 p-3 rounded-card border border-edge bg-surface-2/60 hover:border-brand/50 hover:bg-surface-2 text-start active:scale-[0.98] transition-all group"
               >
                 <ExerciseImage
                   exercise={ex}
-                  className="w-12 h-12 rounded-xl object-contain bg-[#0B0F17] shrink-0 border border-[#1E293B] p-1 group-hover:scale-105 transition-transform"
+                  className="w-12 h-12 rounded-input object-contain bg-base shrink-0 border border-edge p-1"
                   compact
                 />
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-white truncate group-hover:text-neon-cyan transition-colors">
+                  <p className="text-sm font-bold text-ink truncate group-hover:text-brand transition-colors">
                     {ex.name}
                   </p>
                   {ex.nameAr && (
-                    <p
-                      className="text-[11px] text-slate-400 truncate"
-                      dir="rtl"
-                    >
+                    <p className="text-xs text-ink-muted truncate" dir="rtl">
                       {ex.nameAr}
                     </p>
                   )}
                   {ex.tips && (
-                    <p className="text-[10px] text-slate-500 truncate mt-0.5">
+                    <p className="text-[11px] text-ink-subtle truncate mt-0.5">
                       {ex.tips}
                     </p>
                   )}
                 </div>
-                <div className="flex flex-col items-end gap-1.5 shrink-0">
+                <div className="flex flex-col items-end gap-1 shrink-0">
                   {ex.targetAngle && (
                     <AngleBadge angle={ex.targetAngle} size="sm" />
                   )}
-                  <span className="text-[9px] text-slate-500 uppercase tracking-wider font-semibold">
+                  <span className="text-[10px] text-ink-subtle uppercase tracking-wider font-semibold">
                     {ex.category}
                   </span>
                 </div>
@@ -301,25 +310,30 @@ export default function SwapExerciseModal({
           )}
         </div>
 
-        {/* ═══ Footer with permanent toggle ═══ */}
-        <div className="p-4 border-t border-border-slate bg-bg-deep/80 backdrop-blur-md">
-          <label className="flex items-center gap-3 cursor-pointer select-none group">
-            <div
-              className={`w-5 h-5 rounded-md border flex items-center justify-center transition-all ${
+        <div className="p-4 border-t border-edge bg-surface-2/60">
+          <label className="flex items-center gap-3 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={permanent}
+              onChange={(e) => setPermanent(e.target.checked)}
+              className="sr-only"
+            />
+            <span
+              className={`w-5 h-5 rounded-md border flex items-center justify-center transition-colors shrink-0 ${
                 permanent
-                  ? "bg-neon-cyan border-neon-cyan text-bg-deep shadow-[0_0_8px_rgba(0,240,255,0.4)]"
-                  : "border-slate-600 bg-slate-800/80 group-hover:border-slate-400"
+                  ? "bg-brand border-brand text-brand-ink"
+                  : "border-edge-strong bg-surface-1"
               }`}
-              onClick={() => setPermanent(!permanent)}
+              aria-hidden="true"
             >
               {permanent && <Check size={14} strokeWidth={3} />}
-            </div>
+            </span>
             <div className="text-xs">
-              <span className="text-slate-300 font-medium">
+              <span className="text-ink font-semibold">
                 Save as permanent routine override
               </span>
-              <p className="text-[10px] text-slate-500">
-                Preserves default split while updating future sessions
+              <p className="text-[11px] text-ink-muted">
+                Updates future sessions while keeping default templates intact
               </p>
             </div>
           </label>

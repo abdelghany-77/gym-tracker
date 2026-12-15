@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" role="img" aria-label="Russian Twists anatomical illustration">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="45%" r="65%">
+      <stop offset="0%" stop-color="#141b29"/>
+      <stop offset="100%" stop-color="#0b0f17"/>
+    </radialGradient>
+    <linearGradient id="body" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#cbd5e1"/>
+      <stop offset="55%" stop-color="#94a3b8"/>
+      <stop offset="100%" stop-color="#64748b"/>
+    </linearGradient>
+    <linearGradient id="primary" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ef4444"/>
+      <stop offset="100%" stop-color="#b91c1c"/>
+    </linearGradient>
+    <linearGradient id="secondary" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#b45309"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="480" fill="url(#bg)"/>
+  <!-- Gym mat -->
+  <path d="M84 352 L556 352 L584 382 L56 382 Z" fill="#1e293b" stroke="#334155" stroke-width="2"/>
+  <!-- Rotation arc cue -->
+  <path d="M232 238 C262 214 338 214 368 238" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-dasharray="6 5" opacity="0.55"/>
+  <polygon points="366,230 378,242 362,244" fill="#38bdf8" opacity="0.7"/>
+  <polygon points="234,230 222,242 238,244" fill="#38bdf8" opacity="0.7"/>
+  <!-- Elevated bent legs -->
+  <path d="M312 316 L412 246 C422 240 432 248 438 258 L486 318 C494 328 482 340 470 332 L420 278 L342 338 Z" fill="url(#body)" stroke="#1e293b" stroke-width="2"/>
+  <!-- Hip flexors (secondary amber) -->
+  <path d="M314 300 L372 268 L384 292 L326 326 Z" fill="url(#secondary)" stroke="#78350f" stroke-width="1.5"/>
+  <!-- Torso leaning back ~45 deg -->
+  <path d="M206 196 L262 184 L334 308 L296 346 L252 336 Z" fill="url(#body)" stroke="#1e293b" stroke-width="2"/>
+  <!-- Head -->
+  <circle cx="212" cy="146" r="28" fill="url(#body)" stroke="#1e293b" stroke-width="2"/>
+  <path d="M222 172 L236 192 L214 198 L206 174 Z" fill="url(#body)"/>
+  <!-- Primary target: Obliques & Rectus Abdominis (crimson) -->
+  <path d="M244 226 L286 218 L322 292 L286 316 Z" fill="url(#primary)" stroke="#7f1d1d" stroke-width="1.5"/>
+  <path d="M254 244 L294 236 M264 268 L304 260 M274 292 L314 284" stroke="#fca5a5" stroke-width="1.5" opacity="0.55"/>
+  <!-- Arms rotated holding weight plate -->
+  <path d="M236 202 L292 248 L334 246 C342 246 344 258 334 262 L286 266 L220 216 Z" fill="url(#body)" stroke="#1e293b" stroke-width="2"/>
+  <!-- Weight plate -->
+  <ellipse cx="352" cy="252" rx="22" ry="30" transform="rotate(-15 352 252)" fill="#334155" stroke="#94a3b8" stroke-width="2.5"/>
+  <ellipse cx="352" cy="252" rx="7" ry="10" transform="rotate(-15 352 252)" fill="#0b0f17" stroke="#64748b" stroke-width="1.5"/>
+</svg>

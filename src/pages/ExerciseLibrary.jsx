@@ -8,11 +8,11 @@ import {
   ChevronRight,
   SlidersHorizontal,
   ArrowLeftRight,
-  Film,
+  Layers,
   User,
   Check,
 } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useParams, useNavigate } from "react-router-dom";
 import useWorkoutStore from "../store/workoutStore";
 import ExerciseImage from "../components/ExerciseImage";
 import ExerciseDetails from "../components/ExerciseDetails";
@@ -20,6 +20,7 @@ import AnatomyBodyMap from "../components/AnatomyBodyMap";
 import ExerciseCompareModal from "../components/ExerciseCompareModal";
 import { getExerciseMediaInfo } from "../utils/imageUtil";
 import { getAngleLabel } from "../utils/angleUtils";
+import { Button, Chip, EmptyState } from "../components/ui";
 
 const DIFFICULTY_OPTIONS = [
   { id: "All", label: "All levels" },
@@ -31,6 +32,8 @@ const DIFFICULTY_OPTIONS = [
 const PAGE_SIZE = 24;
 
 export default function ExerciseLibrary() {
+  const { exerciseId: routeExerciseId } = useParams();
+  const navigate = useNavigate();
   const exercises = useWorkoutStore((s) => s.exercises);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedMuscle, setSelectedMuscle] = useState("All");
@@ -42,7 +45,12 @@ export default function ExerciseLibrary() {
     typeof window !== "undefined" ? window.innerWidth >= 1024 : true,
   );
   const [viewMode, setViewMode] = useState("grid");
-  const [selectedId, setSelectedId] = useState(null);
+  const [selectedId, setSelectedId] = useState(() => routeExerciseId || null);
+  const [prevRouteExId, setPrevRouteExId] = useState(routeExerciseId);
+  if (routeExerciseId !== prevRouteExId) {
+    setPrevRouteExId(routeExerciseId);
+    setSelectedId(routeExerciseId || null);
+  }
   const [compareIds, setCompareIds] = useState([]);
   const [compareOpen, setCompareOpen] = useState(false);
   const [visibleLimit, setVisibleLimit] = useState(PAGE_SIZE);
@@ -52,6 +60,13 @@ export default function ExerciseLibrary() {
     setPrevFilterSig(filterSignature);
     setVisibleLimit(PAGE_SIZE);
   }
+
+  const closeExerciseDetail = () => {
+    setSelectedId(null);
+    if (routeExerciseId) {
+      navigate("/exercises", { replace: true });
+    }
+  };
 
   const selectedExercise = exercises.find(
     (exercise) => exercise.id === selectedId,
@@ -67,7 +82,7 @@ export default function ExerciseLibrary() {
 
   const verifiedCount = useMemo(
     () =>
-      exercises.filter((ex) => getExerciseMediaInfo(ex).hasVerifiedDualMedia)
+      exercises.filter((ex) => getExerciseMediaInfo(ex).hasVerifiedAnatomy)
         .length,
     [exercises],
   );
@@ -140,7 +155,7 @@ export default function ExerciseLibrary() {
           exercise.equipment === selectedEquipment) &&
         (selectedDifficulty === "All" ||
           (exercise.difficulty || "intermediate") === selectedDifficulty) &&
-        (!verifiedOnly || media.hasVerifiedDualMedia)
+        (!verifiedOnly || media.hasVerifiedAnatomy)
       );
     });
   }, [
@@ -245,22 +260,25 @@ export default function ExerciseLibrary() {
 
   return (
     <div
-      className={`mx-auto max-w-6xl p-4 sm:p-6 space-y-6 ${
-        compareIds.length > 0 ? "pb-24" : ""
+      className={`mx-auto max-w-6xl px-4 sm:px-5 lg:px-6 pt-5 pb-10 space-y-5 ${
+        compareIds.length > 0 ? "pb-28" : ""
       }`}
     >
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-xs font-medium uppercase tracking-wider text-slate-400 mb-1.5">
+          <p className="text-xs font-semibold uppercase tracking-[0.06em] text-text-subtle mb-1">
             Exercise Encyclopedia
           </p>
-          <h1 className="text-2xl sm:text-3xl font-bold text-white">
+          <h1 className="text-[22px] sm:text-[26px] font-extrabold text-text tracking-tight">
             Exercise Library
           </h1>
-          <p className="mt-1.5 text-sm text-slate-400">
-            Explore {exercises.length} exercises ({verifiedCount} with verified
-            movement video & anatomy). Open any exercise for setup, cues and
-            comparisons.
+          <p className="mt-1 text-sm text-text-muted">
+            Explore{" "}
+            <span className="font-semibold text-text tabular-nums">
+              {exercises.length}
+            </span>{" "}
+            exercises ({verifiedCount} with verified anatomy illustrations).
+            Open any movement for setup, cues, and comparisons.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -268,20 +286,20 @@ export default function ExerciseLibrary() {
             type="button"
             onClick={() => setShowBodyMap((v) => !v)}
             aria-pressed={showBodyMap}
-            className={`inline-flex min-h-11 items-center gap-2 rounded-xl border px-3.5 py-2 text-sm font-medium transition-colors ${
+            className={`inline-flex min-h-11 items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors ${
               showBodyMap
-                ? "border-slate-500 bg-slate-800 text-white"
-                : "border-slate-800 bg-bg-surface text-slate-300 hover:text-white"
+                ? "border-brand/40 bg-brand/15 text-brand"
+                : "border-border bg-surface-1 text-text-muted hover:text-text hover:border-border-strong"
             }`}
           >
-            <User size={16} aria-hidden="true" />
+            <User size={15} aria-hidden="true" />
             Body Map
           </button>
           <Link
             to="/exercises/manage"
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-700 bg-slate-800 px-4 py-2 text-sm text-slate-200 hover:text-white"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border bg-surface-1 px-3.5 py-2 text-xs font-semibold text-text hover:border-border-strong hover:bg-surface-2 transition-colors"
           >
-            <Settings size={16} aria-hidden="true" /> Manage
+            <Settings size={15} aria-hidden="true" /> Manage
           </Link>
         </div>
       </header>
@@ -302,14 +320,14 @@ export default function ExerciseLibrary() {
 
         <section
           aria-label="Exercise filters"
-          className="space-y-4 rounded-2xl border border-slate-800 bg-bg-surface p-4 flex flex-col justify-between"
+          className="space-y-4 rounded-2xl border border-border bg-surface-1 p-4 flex flex-col justify-between shadow-[var(--shadow-card)]"
         >
           <div className="space-y-3">
             {/* Search row */}
             <div className="relative">
               <Search
                 size={18}
-                className="pointer-events-none absolute left-3 top-3.5 text-slate-400"
+                className="pointer-events-none absolute start-3.5 top-3.5 text-text-subtle"
                 aria-hidden="true"
               />
               <label htmlFor="exercise-search" className="sr-only">
@@ -321,14 +339,14 @@ export default function ExerciseLibrary() {
                 value={searchTerm}
                 onChange={(event) => setSearchTerm(event.target.value)}
                 placeholder="Search by name (EN / AR), muscle angle, or equipment…"
-                className="min-h-11 w-full rounded-xl border border-slate-700 bg-slate-900 py-3 pl-10 pr-11 text-sm text-white placeholder:text-slate-400"
+                className="min-h-11 w-full rounded-xl border border-border bg-surface-2 py-2.5 ps-10 pe-11 text-sm text-text placeholder:text-text-subtle focus:border-brand focus:outline-none transition-colors"
               />
               {searchTerm && (
                 <button
                   type="button"
                   onClick={() => setSearchTerm("")}
                   aria-label="Clear search"
-                  className="absolute right-0 top-0 flex h-11 w-11 items-center justify-center text-slate-400 hover:text-white"
+                  className="absolute end-0 top-0 flex h-11 w-11 items-center justify-center text-text-subtle hover:text-text"
                 >
                   <X size={18} />
                 </button>
@@ -337,13 +355,13 @@ export default function ExerciseLibrary() {
 
             {/* Angle, Equipment, Difficulty Selects */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              <label className="flex flex-col gap-1 text-xs text-slate-400">
+              <label className="flex flex-col gap-1 text-xs font-medium text-text-muted">
                 <span>Muscle Angle / Emphasis</span>
                 <select
                   aria-label="Muscle Angle"
                   value={selectedAngle}
                   onChange={(event) => setSelectedAngle(event.target.value)}
-                  className="min-h-11 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white"
+                  className="min-h-11 rounded-xl border border-border bg-surface-2 px-3 py-2 text-sm text-text focus:border-brand focus:outline-none"
                 >
                   <option value="All">All angles</option>
                   {availableAngles.map((angle) => {
@@ -357,7 +375,7 @@ export default function ExerciseLibrary() {
                 </select>
               </label>
 
-              <label className="flex flex-col gap-1 text-xs text-slate-400">
+              <label className="flex flex-col gap-1 text-xs font-medium text-text-muted">
                 <span className="flex items-center gap-1">
                   <SlidersHorizontal size={12} aria-hidden="true" />
                   Equipment
@@ -366,7 +384,7 @@ export default function ExerciseLibrary() {
                   aria-label="Equipment"
                   value={selectedEquipment}
                   onChange={(event) => setSelectedEquipment(event.target.value)}
-                  className="min-h-11 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white capitalize"
+                  className="min-h-11 rounded-xl border border-border bg-surface-2 px-3 py-2 text-sm text-text capitalize focus:border-brand focus:outline-none"
                 >
                   <option value="All">All equipment</option>
                   {equipment.map((item) => (
@@ -377,7 +395,7 @@ export default function ExerciseLibrary() {
                 </select>
               </label>
 
-              <label className="flex flex-col gap-1 text-xs text-slate-400">
+              <label className="flex flex-col gap-1 text-xs font-medium text-text-muted">
                 <span>Difficulty</span>
                 <select
                   aria-label="Difficulty"
@@ -385,7 +403,7 @@ export default function ExerciseLibrary() {
                   onChange={(event) =>
                     setSelectedDifficulty(event.target.value)
                   }
-                  className="min-h-11 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white"
+                  className="min-h-11 rounded-xl border border-border bg-surface-2 px-3 py-2 text-sm text-text focus:border-brand focus:outline-none"
                 >
                   {DIFFICULTY_OPTIONS.map((opt) => (
                     <option key={opt.id} value={opt.id}>
@@ -397,45 +415,39 @@ export default function ExerciseLibrary() {
             </div>
           </div>
 
-          {/* Muscle Filter Buttons + Verified Dual-Media Toggle */}
+          {/* Muscle Filter Chips + Verified Dual-Media Toggle */}
           <div className="space-y-3 pt-1">
             <div
-              className="flex flex-wrap gap-2"
+              className="flex flex-wrap gap-1.5"
               role="group"
               aria-label="Muscle group"
             >
               {muscles.map((muscle) => (
-                <button
+                <Chip
                   key={muscle}
-                  type="button"
-                  aria-pressed={selectedMuscle === muscle}
+                  selected={selectedMuscle === muscle}
                   onClick={() => handleMuscleSelect(muscle)}
-                  className={`min-h-10 rounded-lg border px-3.5 py-2 text-xs font-medium transition-colors ${
-                    selectedMuscle === muscle
-                      ? "border-slate-200 bg-slate-100 text-slate-950"
-                      : "border-slate-800 bg-slate-900 text-slate-300 hover:border-slate-600 hover:text-white"
-                  }`}
                 >
                   {muscle}
-                </button>
+                </Chip>
               ))}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 pt-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
               <button
                 type="button"
                 aria-pressed={verifiedOnly}
                 onClick={() => setVerifiedOnly((v) => !v)}
-                className={`inline-flex min-h-10 items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+                className={`inline-flex min-h-10 items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                   verifiedOnly
-                    ? "border-slate-200 bg-slate-100 text-slate-950"
-                    : "border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500 hover:text-white"
+                    ? "border-brand bg-brand text-brand-ink"
+                    : "border-border bg-surface-2 text-text-muted hover:border-border-strong hover:text-text"
                 }`}
               >
-                <Film size={14} aria-hidden="true" />
-                Verified Video + Anatomy ({verifiedCount})
+                <Layers size={14} aria-hidden="true" />
+                Verified Anatomy ({verifiedCount})
               </button>
-              <span className="text-xs text-slate-400">
+              <span className="text-xs text-text-subtle">
                 Select up to 3 cards to compare side-by-side
               </span>
             </div>
@@ -445,23 +457,25 @@ export default function ExerciseLibrary() {
 
       {/* Results Count + View Switcher */}
       <div className="flex items-center justify-between gap-3">
-        <p role="status" className="text-sm text-slate-400">
-          {filteredExercises.length}{" "}
+        <p role="status" className="text-sm text-text-muted tabular-nums">
+          <span className="font-semibold text-text">
+            {filteredExercises.length}
+          </span>{" "}
           {filteredExercises.length === 1 ? "exercise" : "exercises"}
-          {hasFilters ? " found" : " to explore"}
+          {hasFilters ? " found" : " in catalog"}
         </p>
         <div className="flex items-center gap-3">
           {hasFilters && (
             <button
               type="button"
               onClick={clearFilters}
-              className="min-h-11 text-xs font-medium text-slate-200 underline underline-offset-4 hover:text-white"
+              className="min-h-11 px-2 text-xs font-semibold text-brand underline underline-offset-4 hover:opacity-85"
             >
               Reset filters
             </button>
           )}
           <div
-            className="inline-flex rounded-xl border border-slate-800 bg-slate-900 p-1"
+            className="inline-flex rounded-xl border border-border bg-surface-2 p-1"
             role="group"
             aria-label="View mode"
           >
@@ -475,13 +489,13 @@ export default function ExerciseLibrary() {
                 aria-label={`${id === "grid" ? "Grid" : "List"} view`}
                 aria-pressed={viewMode === id}
                 onClick={() => setViewMode(id)}
-                className={`flex h-10 w-10 items-center justify-center rounded-lg ${
+                className={`flex h-9 w-10 items-center justify-center rounded-lg transition-colors ${
                   viewMode === id
-                    ? "bg-slate-700 text-white"
-                    : "text-slate-400 hover:text-white"
+                    ? "bg-surface-1 text-text shadow-xs"
+                    : "text-text-subtle hover:text-text"
                 }`}
               >
-                <Icon size={18} />
+                <Icon size={17} />
               </button>
             ))}
           </div>
@@ -496,17 +510,18 @@ export default function ExerciseLibrary() {
             aria-label={`${muscle} exercises`}
             className="space-y-3"
           >
-            <h2 className="flex items-center gap-3 text-lg font-semibold text-white">
-              {muscle}
-              <span className="text-xs font-normal text-slate-400 tabular-nums">
+            <div className="flex items-center gap-3">
+              <h2 className="text-base font-bold text-text">{muscle}</h2>
+              <span className="text-xs font-medium text-text-subtle tabular-nums">
                 {group.length} {group.length === 1 ? "exercise" : "exercises"}
               </span>
-            </h2>
+              <div className="h-px bg-border flex-1" />
+            </div>
             <div
               className={
                 viewMode === "grid"
-                  ? "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3"
-                  : "grid gap-3"
+                  ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3"
+                  : "grid gap-2.5"
               }
             >
               {group.map((exercise) => {
@@ -524,10 +539,10 @@ export default function ExerciseLibrary() {
                 return (
                   <article
                     key={exercise.id}
-                    className={`group overflow-hidden rounded-2xl border bg-bg-surface transition-colors ${
+                    className={`group overflow-hidden rounded-2xl border bg-surface-1 transition-colors shadow-[var(--shadow-card)] ${
                       isCompared
-                        ? "border-slate-400"
-                        : "border-slate-800 hover:border-slate-600"
+                        ? "border-brand"
+                        : "border-border hover:border-border-strong"
                     } ${
                       viewMode === "list"
                         ? "flex items-center gap-3 p-3"
@@ -539,18 +554,18 @@ export default function ExerciseLibrary() {
                       onClick={() => setSelectedId(exercise.id)}
                       aria-label={`View ${exercise.name} details`}
                       aria-haspopup="dialog"
-                      className={`text-left focus:outline-none ${
+                      className={`text-start focus-visible:outline-none ${
                         viewMode === "list"
                           ? "flex min-w-0 flex-1 items-center gap-3"
                           : "flex flex-1 flex-col"
                       }`}
                     >
-                      {media.hasVerifiedDualMedia ? (
+                      {media.hasVerifiedAnatomy ? (
                         <div
-                          className={`relative overflow-hidden bg-[#0b0f17] ${
+                          className={`relative overflow-hidden bg-surface-2 ${
                             viewMode === "grid"
-                              ? "aspect-[16/10] w-full border-b border-slate-800"
-                              : "h-20 w-24 shrink-0 rounded-xl border border-slate-800"
+                              ? "aspect-[16/10] w-full border-b border-border"
+                              : "h-20 w-24 shrink-0 rounded-xl border border-border"
                           }`}
                         >
                           <img
@@ -567,8 +582,8 @@ export default function ExerciseLibrary() {
                           compact={viewMode === "list"}
                           className={
                             viewMode === "grid"
-                              ? "aspect-[16/10] w-full border-b border-slate-800 p-2 bg-[#0b0f17]"
-                              : "h-20 w-24 shrink-0 rounded-xl p-1 bg-[#0b0f17]"
+                              ? "aspect-[16/10] w-full border-b border-border p-2 bg-surface-2"
+                              : "h-20 w-24 shrink-0 rounded-xl p-1 bg-surface-2 border border-border"
                           }
                         />
                       )}
@@ -578,29 +593,25 @@ export default function ExerciseLibrary() {
                           viewMode === "grid" ? "p-3.5" : "py-1"
                         }`}
                       >
-                        <p className="font-semibold leading-snug text-white group-hover:text-slate-200 text-sm">
+                        <p className="font-bold leading-snug text-text group-hover:text-brand transition-colors text-sm">
                           {exercise.name}
                         </p>
                         {exercise.nameAr && (
                           <p
                             lang="ar"
                             dir="rtl"
-                            className="mt-1 text-xs leading-relaxed text-slate-400"
+                            className="mt-1 text-xs leading-relaxed text-text-muted"
                           >
                             {exercise.nameAr}
                           </p>
                         )}
-                        <p className="mt-2 text-xs text-slate-400 capitalize">
+                        <p className="mt-2 text-xs text-text-subtle capitalize">
                           {metaLine}
                         </p>
-                        {media.hasVerifiedDualMedia && (
-                          <p className="mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-200">
-                            <Film
-                              size={12}
-                              className="text-slate-400"
-                              aria-hidden="true"
-                            />
-                            Video + Anatomy
+                        {media.hasVerifiedAnatomy && (
+                          <p className="mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-semibold text-brand">
+                            <Layers size={12} aria-hidden="true" />
+                            Verified Anatomy
                           </p>
                         )}
                       </div>
@@ -610,8 +621,8 @@ export default function ExerciseLibrary() {
                     <div
                       className={
                         viewMode === "grid"
-                          ? "border-t border-slate-800/80 px-3 py-2 flex items-center justify-between"
-                          : "flex shrink-0 items-center gap-2"
+                          ? "border-t border-border px-3 py-2 flex items-center justify-between"
+                          : "flex shrink-0 items-center gap-1.5"
                       }
                     >
                       <button
@@ -623,10 +634,10 @@ export default function ExerciseLibrary() {
                             ? `Remove ${exercise.name} from comparison`
                             : `Add ${exercise.name} to comparison`
                         }
-                        className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                        className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
                           isCompared
-                            ? "border-slate-200 bg-slate-100 text-slate-950"
-                            : "border-slate-800 bg-slate-900/70 text-slate-300 hover:border-slate-600 hover:text-white"
+                            ? "border-brand bg-brand text-brand-ink"
+                            : "border-border bg-surface-2 text-text-muted hover:border-border-strong hover:text-text"
                         }`}
                       >
                         {isCompared ? (
@@ -642,7 +653,7 @@ export default function ExerciseLibrary() {
                           type="button"
                           onClick={() => setSelectedId(exercise.id)}
                           aria-label={`Open ${exercise.name}`}
-                          className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-400 hover:text-white"
+                          className="flex h-10 w-10 items-center justify-center rounded-lg text-text-subtle hover:text-text"
                         >
                           <ChevronRight size={18} aria-hidden="true" />
                         </button>
@@ -657,42 +668,34 @@ export default function ExerciseLibrary() {
 
         {filteredExercises.length > visibleLimit && (
           <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5 pt-2">
-            <button
-              type="button"
+            <Button
+              variant="primary"
+              className="w-full sm:w-auto"
               onClick={() => setVisibleLimit((n) => n + PAGE_SIZE)}
-              className="min-h-11 w-full sm:w-auto px-6 py-2.5 rounded-xl bg-slate-100 hover:bg-white text-slate-950 text-sm font-semibold transition-colors"
             >
               Show more ({visibleExercises.length} of {filteredExercises.length})
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="secondary"
+              className="w-full sm:w-auto"
               onClick={() => setVisibleLimit(filteredExercises.length)}
-              className="min-h-11 w-full sm:w-auto px-5 py-2.5 rounded-xl border border-slate-700 bg-bg-surface hover:border-slate-500 text-slate-300 hover:text-white text-sm font-medium transition-colors"
             >
               Show all ({filteredExercises.length})
-            </button>
+            </Button>
           </div>
         )}
 
         {filteredExercises.length === 0 && (
-          <div className="rounded-2xl border border-dashed border-slate-700 px-4 py-16 text-center">
-            <Search
-              size={28}
-              className="mx-auto mb-4 text-slate-400"
-              aria-hidden="true"
-            />
-            <h2 className="font-semibold text-white">No exercises found</h2>
-            <p className="mt-2 text-sm text-slate-400">
-              Try another name, muscle angle, difficulty, or equipment type.
-            </p>
-            <button
-              type="button"
-              onClick={clearFilters}
-              className="mt-5 min-h-11 rounded-xl border border-slate-700 bg-slate-800 px-5 py-2 text-sm text-white hover:bg-slate-700"
-            >
-              Clear filters
-            </button>
-          </div>
+          <EmptyState
+            icon={<Search size={24} />}
+            title="No exercises found"
+            description="Try another name, muscle angle, difficulty, or equipment type."
+            action={
+              <Button variant="secondary" onClick={clearFilters}>
+                Clear filters
+              </Button>
+            }
+          />
         )}
       </div>
 
@@ -701,30 +704,26 @@ export default function ExerciseLibrary() {
         <div
           role="region"
           aria-label="Selected exercises for comparison"
-          className="fixed bottom-[calc(4.5rem+var(--safe-bottom))] lg:bottom-4 left-4 right-4 z-40 mx-auto max-w-2xl rounded-2xl border border-slate-700 bg-slate-900/95 px-4 py-2.5 shadow-xl backdrop-blur-md flex items-center justify-between gap-3"
+          className="fixed bottom-20 lg:bottom-5 start-4 end-4 z-40 mx-auto max-w-xl rounded-2xl border border-border-strong bg-surface-1/95 px-4 py-2.5 shadow-[var(--shadow-sheet)] backdrop-blur-md flex items-center justify-between gap-3"
         >
-          <div className="min-w-0 text-xs text-slate-200">
-            <span className="font-semibold text-white tabular-nums">
+          <div className="min-w-0 text-xs text-text-muted">
+            <span className="font-bold text-text tabular-nums">
               {compareIds.length}/3
             </span>{" "}
             selected to compare
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={() => setCompareIds([])}
-              className="min-h-10 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-300 hover:text-white"
             >
               Clear
-            </button>
-            <button
-              type="button"
-              onClick={handleOpenCompareBar}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-slate-100 px-3.5 py-1.5 text-xs font-semibold text-slate-950 hover:bg-white"
-            >
+            </Button>
+            <Button variant="primary" size="sm" onClick={handleOpenCompareBar}>
               <ArrowLeftRight size={14} aria-hidden="true" />
               Compare now
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -732,7 +731,7 @@ export default function ExerciseLibrary() {
       <ExerciseDetails
         exercise={selectedExercise}
         isOpen={Boolean(selectedExercise)}
-        onClose={() => setSelectedId(null)}
+        onClose={closeExerciseDetail}
         onCompareAlternatives={openCompareForExercise}
       />
 

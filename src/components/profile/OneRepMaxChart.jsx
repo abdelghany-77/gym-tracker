@@ -11,8 +11,8 @@ import {
 import { Activity, Dumbbell } from "lucide-react";
 import useWorkoutStore from "../../store/workoutStore";
 import { parseLocalDate } from "../../utils/dateUtils";
+import { useWeightUnit, formatWeight } from "../../utils/uiPreferences";
 
-// Epley Formula
 const calculate1RM = (weight, reps) => {
   const load = Number(weight);
   const repetitions = Number(reps);
@@ -27,11 +27,24 @@ const calculate1RM = (weight, reps) => {
   return Math.round(load * (1 + repetitions / 30));
 };
 
+function CustomOrmTooltip({ active, payload, label, unit }) {
+  if (!active || !payload?.length) return null;
+  const val = payload[0]?.value;
+  return (
+    <div className="rounded-xl border border-border-strong bg-surface-1 px-3 py-2 text-xs shadow-[var(--shadow-card)]">
+      <p className="text-text-subtle font-medium mb-0.5">{label}</p>
+      <p className="font-extrabold text-brand tabular-nums">
+        {formatWeight(val, unit)} est. 1RM
+      </p>
+    </div>
+  );
+}
+
 export default function OneRepMaxChart() {
   const history = useWorkoutStore((s) => s.history);
   const globalExercises = useWorkoutStore((s) => s.exercises);
+  const [unit] = useWeightUnit();
 
-  // Group history by exercise to find which exercises have data
   const exercisesWithData = useMemo(() => {
     const exerciseSet = new Set();
     history.forEach((session) => {
@@ -60,7 +73,6 @@ export default function OneRepMaxChart() {
 
   const chartData = useMemo(() => {
     if (!selectedExercise) return [];
-
     const dataPoints = [];
 
     history.forEach((session) => {
@@ -68,7 +80,6 @@ export default function OneRepMaxChart() {
         (e) => e.exerciseId === selectedExercise,
       );
       if (exerciseInSession) {
-        // Find best 1RM in this session
         let best1RM = 0;
         exerciseInSession.sets.forEach((set) => {
           const current1RM = calculate1RM(set.weight, set.reps);
@@ -88,24 +99,29 @@ export default function OneRepMaxChart() {
       }
     });
 
-    // Sort by date ascending
     return dataPoints.sort((a, b) => a.rawDate - b.rawDate);
   }, [history, selectedExercise]);
 
   if (exercisesWithData.length === 0) return null;
 
+  const latestOrm = chartData[chartData.length - 1]?.orm;
+  const activeName =
+    exercisesWithData.find((e) => e.id === selectedExercise)?.name ||
+    "Exercise";
+
   return (
-    <div className="bg-slate-900 rounded-2xl p-5 border border-slate-800 space-y-4">
+    <div className="bg-surface-2 rounded-2xl p-4 border border-border space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <h2 className="text-sm font-semibold text-white flex items-center gap-2">
-          <Activity size={14} className="text-neon-blue" />
+        <h3 className="text-sm font-bold text-text flex items-center gap-2">
+          <Activity size={15} className="text-brand" aria-hidden="true" />
           1RM Progression
-        </h2>
+        </h3>
 
         <select
+          aria-label="Select exercise for 1RM progression"
           value={selectedExercise}
           onChange={(e) => setSelectedExercise(e.target.value)}
-          className="w-full sm:w-auto max-w-full bg-slate-800 text-sm text-slate-300 rounded-xl px-3 py-1.5 border border-slate-700 outline-none focus:border-neon-blue"
+          className="min-h-11 bg-surface-1 text-sm text-text rounded-xl px-3 py-1.5 border border-border outline-none focus:border-brand"
         >
           {exercisesWithData.map((e) => (
             <option key={e.id} value={e.id}>
@@ -117,64 +133,72 @@ export default function OneRepMaxChart() {
 
       {chartData.length < 2 ? (
         <div className="text-center py-6">
-          <Dumbbell size={24} className="mx-auto text-slate-700 mb-2" />
-          <p className="text-xs text-slate-500">
-            Perform this exercise in at least 2 sessions to see progression.
+          <Dumbbell
+            size={22}
+            className="mx-auto text-text-subtle mb-2"
+            aria-hidden="true"
+          />
+          <p className="text-xs text-text-muted">
+            Log this exercise in at least 2 sessions to view your 1RM trend.
           </p>
         </div>
       ) : (
-        <div className="w-full h-56 overflow-hidden">
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart
-              data={chartData}
-              margin={{ top: 10, right: 10, left: -14, bottom: 0 }}
-            >
-              <defs>
-                <linearGradient id="colorOrm" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#38bdf8" stopOpacity={0.3} />
-                  <stop offset="95%" stopColor="#38bdf8" stopOpacity={0} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid
-                strokeDasharray="3 3"
-                stroke="#1e293b"
-                vertical={false}
-              />
-              <XAxis
-                dataKey="date"
-                stroke="#64748b"
-                fontSize={10}
-                tickLine={false}
-                axisLine={false}
-              />
-              <YAxis
-                stroke="#64748b"
-                fontSize={10}
-                tickLine={false}
-                axisLine={false}
-              />
-              <Tooltip
-                contentStyle={{
-                  backgroundColor: "#0f172a",
-                  borderColor: "#1e293b",
-                  borderRadius: "12px",
-                  fontSize: "12px",
-                }}
-                itemStyle={{ color: "#38bdf8", fontWeight: "bold" }}
-                labelStyle={{ color: "#94a3b8", marginBottom: "4px" }}
-                formatter={(value) => [`${value} kg`, "Estimated 1RM"]}
-              />
-              <Area
-                type="monotone"
-                dataKey="orm"
-                stroke="#38bdf8"
-                strokeWidth={3}
-                fillOpacity={1}
-                fill="url(#colorOrm)"
-              />
-            </AreaChart>
-          </ResponsiveContainer>
-        </div>
+        <>
+          <p className="sr-only">
+            Estimated 1RM trend for {activeName}: {chartData.length} sessions,
+            latest estimated 1RM is {formatWeight(latestOrm, unit)}.
+          </p>
+          <div className="w-full h-56">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart
+                data={chartData}
+                margin={{ top: 10, right: 10, left: -16, bottom: 0 }}
+              >
+                <defs>
+                  <linearGradient id="colorOrmToken" x1="0" y1="0" x2="0" y2="1">
+                    <stop
+                      offset="5%"
+                      stopColor="var(--color-brand)"
+                      stopOpacity={0.28}
+                    />
+                    <stop
+                      offset="95%"
+                      stopColor="var(--color-brand)"
+                      stopOpacity={0}
+                    />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke="var(--color-chart-grid)"
+                  vertical={false}
+                />
+                <XAxis
+                  dataKey="date"
+                  stroke="var(--color-chart-axis)"
+                  fontSize={11}
+                  tickLine={false}
+                  axisLine={false}
+                />
+                <YAxis
+                  stroke="var(--color-chart-axis)"
+                  fontSize={11}
+                  tickLine={false}
+                  axisLine={false}
+                />
+                <Tooltip content={<CustomOrmTooltip unit={unit} />} />
+                <Area
+                  type="monotone"
+                  dataKey="orm"
+                  stroke="var(--color-brand)"
+                  strokeWidth={2.5}
+                  fillOpacity={1}
+                  fill="url(#colorOrmToken)"
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </>
       )}
     </div>
   );

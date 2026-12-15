@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" role="img" aria-label="Hollow Body Hold anatomical illustration">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="45%" r="65%">
+      <stop offset="0%" stop-color="#141b29"/>
+      <stop offset="100%" stop-color="#0b0f17"/>
+    </radialGradient>
+    <linearGradient id="body" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#cbd5e1"/>
+      <stop offset="55%" stop-color="#94a3b8"/>
+      <stop offset="100%" stop-color="#64748b"/>
+    </linearGradient>
+    <linearGradient id="primary" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ef4444"/>
+      <stop offset="100%" stop-color="#b91c1c"/>
+    </linearGradient>
+    <linearGradient id="secondary" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#b45309"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="480" fill="url(#bg)"/>
+  <!-- Gym mat -->
+  <path d="M64 344 L576 344 L604 374 L36 374 Z" fill="#1e293b" stroke="#334155" stroke-width="2"/>
+  <!-- Hollow dish posture curve -->
+  <path d="M98 242 Q316 376 544 252" fill="none" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="6 5" opacity="0.4"/>
+  <!-- Overhead extended arms -->
+  <path d="M198 282 L106 230 C96 226 102 212 114 218 L212 266 Z" fill="url(#body)" stroke="#1e293b" stroke-width="2"/>
+  <!-- Head curled off floor -->
+  <circle cx="176" cy="242" r="26" fill="url(#body)" stroke="#1e293b" stroke-width="2"/>
+  <!-- Curved torso (lower back pressed into mat) -->
+  <path d="M198 270 C248 296 312 316 374 306 L372 342 C308 352 242 338 190 298 Z" fill="url(#body)" stroke="#1e293b" stroke-width="2"/>
+  <!-- Primary target: Rectus abdominis & deep core (crimson) -->
+  <path d="M236 286 C276 300 320 308 356 304 L354 330 C314 336 270 326 230 308 Z" fill="url(#primary)" stroke="#7f1d1d" stroke-width="1.5"/>
+  <path d="M262 296 L258 318 M294 304 L290 326 M326 306 L322 328" stroke="#fca5a5" stroke-width="1.5" opacity="0.55"/>
+  <!-- Extended legs hovering off mat -->
+  <path d="M366 306 L534 252 C546 248 552 262 542 270 L372 340 Z" fill="url(#body)" stroke="#1e293b" stroke-width="2"/>
+  <!-- Secondary target: Hip flexors & quads (amber) -->
+  <path d="M366 304 L444 282 L450 302 L370 330 Z" fill="url(#secondary)" stroke="#78350f" stroke-width="1.5"/>
+</svg>

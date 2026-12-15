@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Dumbbell, ChevronRight, User, Droplets, Bell } from "lucide-react";
 import useWorkoutStore from "../store/workoutStore";
+import { Button } from "../components/ui";
 
 const steps = [
   { id: "welcome", title: "Welcome to GymTracker" },
@@ -38,19 +39,22 @@ export default function Onboarding({ onComplete }) {
   };
 
   return (
-    <div className="min-h-screen bg-bg-deep flex items-center justify-center p-6">
-      <div className="w-full max-w-sm rounded-3xl border border-slate-800 bg-bg-surface p-6 sm:p-7 space-y-7">
-        {/* Progress dots */}
-        <div className="flex justify-center gap-2">
+    <div className="min-h-screen bg-base flex items-center justify-center p-5 sm:p-6">
+      <div className="w-full max-w-sm rounded-3xl border border-border bg-surface-1 p-6 sm:p-7 space-y-7 shadow-[var(--shadow-card)]">
+        {/* Progress indicator */}
+        <div
+          className="flex justify-center gap-2"
+          aria-label={`Step ${step + 1} of ${steps.length}`}
+        >
           {steps.map((_, i) => (
             <div
               key={i}
               className={`h-1.5 rounded-full transition-all duration-300 ${
                 i === step
-                  ? "w-8 bg-slate-100"
+                  ? "w-8 bg-brand"
                   : i < step
-                    ? "w-4 bg-slate-400"
-                    : "w-4 bg-slate-700"
+                    ? "w-4 bg-brand/50"
+                    : "w-4 bg-surface-3"
               }`}
             />
           ))}
@@ -59,23 +63,26 @@ export default function Onboarding({ onComplete }) {
         {/* Step 0: Welcome */}
         {step === 0 && (
           <div className="text-center space-y-6 animate-fadeIn">
-            <div className="w-20 h-20 mx-auto rounded-2xl bg-slate-100 text-slate-950 flex items-center justify-center">
-              <Dumbbell size={36} />
+            <div className="w-20 h-20 mx-auto rounded-2xl bg-brand text-brand-ink flex items-center justify-center">
+              <Dumbbell size={36} strokeWidth={2.2} aria-hidden="true" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold text-white mb-2 tracking-tight">
+              <h1 className="text-[26px] font-extrabold text-text mb-2 tracking-tight leading-tight">
                 Welcome to GymTracker
               </h1>
-              <p className="text-sm text-slate-400 leading-relaxed">
-                Track your workouts, nutrition, and progress — all in one place.
+              <p className="text-sm text-text-muted leading-relaxed">
+                Track your training sessions, strength progression, and daily
+                recovery in one focused log.
               </p>
             </div>
-            <button
+            <Button
+              variant="primary"
+              size="lg"
+              fullWidth
               onClick={() => setStep(1)}
-              className="w-full min-h-12 bg-slate-100 text-slate-950 px-6 py-3.5 rounded-xl text-sm font-bold hover:bg-white active:scale-[0.98] transition-all flex items-center justify-center gap-2"
             >
               Get Started <ChevronRight size={16} strokeWidth={2.5} />
-            </button>
+            </Button>
           </div>
         )}
 
@@ -89,29 +96,38 @@ export default function Onboarding({ onComplete }) {
             className="space-y-6 animate-fadeIn"
           >
             <div className="text-center">
-              <div className="w-12 h-12 mx-auto rounded-2xl bg-bg-deep border border-slate-800 flex items-center justify-center mb-3">
-                <User size={22} className="text-slate-200" />
+              <div className="w-12 h-12 mx-auto rounded-2xl bg-surface-2 border border-border flex items-center justify-center mb-3">
+                <User size={22} className="text-brand" aria-hidden="true" />
               </div>
-              <h2 className="text-lg font-bold text-white">Your Profile</h2>
-              <p className="text-xs text-slate-400 mt-1">
-                Help us personalize your experience
+              <h2 className="text-lg font-bold text-text">Your Profile</h2>
+              <p className="text-xs text-text-muted mt-1">
+                Personalize your targets and nutrition calculations
               </p>
             </div>
 
             <div className="space-y-3">
-              <input
-                type="text"
-                placeholder="Your Name"
-                aria-label="Your Name"
-                value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
-                className="w-full min-h-11 bg-bg-deep text-white rounded-xl px-4 py-3 border border-slate-700 focus:border-slate-400 focus:outline-none transition-colors placeholder:text-slate-500"
-              />
+              <div>
+                <label
+                  htmlFor="onboarding-name"
+                  className="text-[11px] font-semibold uppercase tracking-[0.06em] text-text-subtle mb-1 block text-start"
+                >
+                  Your Name
+                </label>
+                <input
+                  id="onboarding-name"
+                  type="text"
+                  placeholder="Your Name"
+                  aria-label="Your Name"
+                  value={form.name}
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  className="w-full min-h-11 bg-surface-2 text-text rounded-xl px-4 py-3 border border-border focus:border-brand focus:outline-none transition-colors placeholder:text-text-subtle text-sm"
+                />
+              </div>
               <div className="grid grid-cols-3 gap-2">
                 <div>
                   <label
                     htmlFor="onboarding-weight"
-                    className="text-[11px] text-slate-400 mb-1 block"
+                    className="text-[11px] text-text-muted mb-1 block text-start"
                   >
                     Weight (kg)
                   </label>
@@ -126,13 +142,13 @@ export default function Onboarding({ onComplete }) {
                     onChange={(e) =>
                       setForm({ ...form, weight: e.target.value })
                     }
-                    className="w-full min-h-11 bg-bg-deep text-white font-mono tabular-nums rounded-xl px-3 py-2.5 border border-slate-700 focus:border-slate-400 focus:outline-none transition-colors"
+                    className="w-full min-h-11 bg-surface-2 text-text tabular-nums font-semibold rounded-xl px-3 py-2.5 border border-border focus:border-brand focus:outline-none transition-colors text-sm"
                   />
                 </div>
                 <div>
                   <label
                     htmlFor="onboarding-height"
-                    className="text-[11px] text-slate-400 mb-1 block"
+                    className="text-[11px] text-text-muted mb-1 block text-start"
                   >
                     Height (cm)
                   </label>
@@ -147,13 +163,13 @@ export default function Onboarding({ onComplete }) {
                     onChange={(e) =>
                       setForm({ ...form, height: e.target.value })
                     }
-                    className="w-full min-h-11 bg-bg-deep text-white font-mono tabular-nums rounded-xl px-3 py-2.5 border border-slate-700 focus:border-slate-400 focus:outline-none transition-colors"
+                    className="w-full min-h-11 bg-surface-2 text-text tabular-nums font-semibold rounded-xl px-3 py-2.5 border border-border focus:border-brand focus:outline-none transition-colors text-sm"
                   />
                 </div>
                 <div>
                   <label
                     htmlFor="onboarding-age"
-                    className="text-[11px] text-slate-400 mb-1 block"
+                    className="text-[11px] text-text-muted mb-1 block text-start"
                   >
                     Age
                   </label>
@@ -166,26 +182,24 @@ export default function Onboarding({ onComplete }) {
                     placeholder="24"
                     value={form.age}
                     onChange={(e) => setForm({ ...form, age: e.target.value })}
-                    className="w-full min-h-11 bg-bg-deep text-white font-mono tabular-nums rounded-xl px-3 py-2.5 border border-slate-700 focus:border-slate-400 focus:outline-none transition-colors"
+                    className="w-full min-h-11 bg-surface-2 text-text tabular-nums font-semibold rounded-xl px-3 py-2.5 border border-border focus:border-brand focus:outline-none transition-colors text-sm"
                   />
                 </div>
               </div>
             </div>
 
             <div className="flex gap-2">
-              <button
+              <Button
                 type="button"
+                variant="secondary"
+                className="flex-1"
                 onClick={() => setStep(0)}
-                className="flex-1 min-h-11 py-3 rounded-xl bg-bg-deep border border-slate-700 text-slate-300 font-medium hover:text-white transition-colors text-sm"
               >
                 Back
-              </button>
-              <button
-                type="submit"
-                className="flex-[2] min-h-11 bg-slate-100 text-slate-950 py-3 rounded-xl text-sm font-bold hover:bg-white active:scale-[0.98] transition-all flex items-center justify-center gap-2"
-              >
+              </Button>
+              <Button type="submit" variant="primary" className="flex-[2]">
                 Continue <ChevronRight size={14} strokeWidth={2.5} />
-              </button>
+              </Button>
             </div>
           </form>
         )}
@@ -194,115 +208,132 @@ export default function Onboarding({ onComplete }) {
         {step === 2 && (
           <div className="space-y-6 animate-fadeIn">
             <div className="text-center">
-              <div className="w-12 h-12 mx-auto rounded-2xl bg-bg-deep border border-slate-800 flex items-center justify-center mb-3">
-                <Bell size={22} className="text-amber-400" />
+              <div className="w-12 h-12 mx-auto rounded-2xl bg-surface-2 border border-border flex items-center justify-center mb-3">
+                <Bell size={22} className="text-warning" aria-hidden="true" />
               </div>
-              <h2 className="text-lg font-bold text-white">Preferences</h2>
-              <p className="text-xs text-slate-400 mt-1">
-                Set up your reminders
+              <h2 className="text-lg font-bold text-text">Preferences</h2>
+              <p className="text-xs text-text-muted mt-1">
+                Set up your hydration and alert reminders
               </p>
             </div>
 
             <div className="space-y-3">
               <button
+                type="button"
                 role="switch"
                 aria-label="Water Reminders"
                 aria-checked={prefs.reminders}
                 onClick={() =>
                   setPrefs((p) => ({ ...p, reminders: !p.reminders }))
                 }
-                className={`w-full flex items-center justify-between p-4 rounded-xl border transition-colors ${
+                className={`w-full min-h-14 flex items-center justify-between p-4 rounded-xl border transition-colors ${
                   prefs.reminders
-                    ? "bg-sky-500/10 border-sky-500/30"
-                    : "bg-bg-deep border-slate-800"
+                    ? "bg-brand/10 border-brand/35"
+                    : "bg-surface-2 border-border"
                 }`}
               >
                 <div className="flex items-center gap-3">
                   <Droplets
                     size={18}
                     className={
-                      prefs.reminders ? "text-sky-400" : "text-slate-500"
+                      prefs.reminders ? "text-brand" : "text-text-subtle"
                     }
+                    aria-hidden="true"
                   />
-                  <div className="text-left">
-                    <p className="text-sm font-medium text-white">
+                  <div className="text-start">
+                    <p className="text-sm font-semibold text-text">
                       Water Reminders
                     </p>
-                    <p className="text-[11px] text-slate-400">
+                    <p className="text-xs text-text-muted">
                       Stay hydrated throughout the day
                     </p>
                   </div>
                 </div>
-                <div
-                  className={`w-10 h-5 rounded-full transition-all shrink-0 ${prefs.reminders ? "bg-sky-500" : "bg-slate-700"}`}
+                <span
+                  aria-hidden="true"
+                  className={`relative w-11 h-6 rounded-full transition-colors shrink-0 ${
+                    prefs.reminders ? "bg-brand" : "bg-surface-3"
+                  }`}
                 >
-                  <div
-                    className={`w-4 h-4 rounded-full bg-white shadow-sm transition-all mt-0.5 ${prefs.reminders ? "ml-[22px]" : "ml-0.5"}`}
+                  <span
+                    className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow-sm transition-transform ${
+                      prefs.reminders ? "start-[22px]" : "start-0.5"
+                    }`}
                   />
-                </div>
+                </span>
               </button>
 
               <button
+                type="button"
                 role="switch"
                 aria-label="Notification Sounds"
                 aria-checked={prefs.sound}
                 onClick={() => setPrefs((p) => ({ ...p, sound: !p.sound }))}
-                className={`w-full flex items-center justify-between p-4 rounded-xl border transition-colors ${
+                className={`w-full min-h-14 flex items-center justify-between p-4 rounded-xl border transition-colors ${
                   prefs.sound
-                    ? "bg-violet-500/10 border-violet-500/30"
-                    : "bg-bg-deep border-slate-800"
+                    ? "bg-brand/10 border-brand/35"
+                    : "bg-surface-2 border-border"
                 }`}
               >
                 <div className="flex items-center gap-3">
                   <Bell
                     size={18}
-                    className={
-                      prefs.sound ? "text-violet-400" : "text-slate-500"
-                    }
+                    className={prefs.sound ? "text-brand" : "text-text-subtle"}
+                    aria-hidden="true"
                   />
-                  <div className="text-left">
-                    <p className="text-sm font-medium text-white">
+                  <div className="text-start">
+                    <p className="text-sm font-semibold text-text">
                       Notification Sounds
                     </p>
-                    <p className="text-[11px] text-slate-400">
-                      Play a chime for reminders
+                    <p className="text-xs text-text-muted">
+                      Play a chime for rest timers &amp; alerts
                     </p>
                   </div>
                 </div>
-                <div
-                  className={`w-10 h-5 rounded-full transition-all shrink-0 ${prefs.sound ? "bg-violet-500" : "bg-slate-700"}`}
+                <span
+                  aria-hidden="true"
+                  className={`relative w-11 h-6 rounded-full transition-colors shrink-0 ${
+                    prefs.sound ? "bg-brand" : "bg-surface-3"
+                  }`}
                 >
-                  <div
-                    className={`w-4 h-4 rounded-full bg-white shadow-sm transition-all mt-0.5 ${prefs.sound ? "ml-[22px]" : "ml-0.5"}`}
+                  <span
+                    className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow-sm transition-transform ${
+                      prefs.sound ? "start-[22px]" : "start-0.5"
+                    }`}
                   />
-                </div>
+                </span>
               </button>
             </div>
 
             <div className="flex gap-2">
-              <button
+              <Button
+                type="button"
+                variant="secondary"
+                className="flex-1"
                 onClick={() => setStep(1)}
-                className="flex-1 min-h-11 py-3 rounded-xl bg-bg-deep border border-slate-700 text-slate-300 font-medium hover:text-white transition-colors text-sm"
               >
                 Back
-              </button>
-              <button
+              </Button>
+              <Button
+                type="button"
+                variant="primary"
+                className="flex-[2]"
                 onClick={handleFinish}
-                className="flex-[2] min-h-11 bg-emerald-500 text-slate-950 py-3 rounded-xl text-sm font-bold hover:bg-emerald-400 active:scale-[0.98] transition-all flex items-center justify-center gap-2"
               >
                 Start Training
-              </button>
+              </Button>
             </div>
           </div>
         )}
 
         {/* Skip link */}
         <button
+          type="button"
           onClick={() => {
             completeOnboarding();
             onComplete?.();
           }}
-          className="block mx-auto min-h-9 px-3 text-xs text-slate-400 hover:text-white transition-colors"
+          className="block mx-auto min-h-11 px-4 text-xs font-medium text-text-muted hover:text-text transition-colors"
         >
           Skip Setup →
         </button>

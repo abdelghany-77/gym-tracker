@@ -59,32 +59,15 @@ export default defineConfig({
         navigateFallback: "index.html",
         runtimeCaching: [
           {
-            // Dedicated Range-request aware offline cache for verified movement MP4 videos
+            // Cache static images and fonts for offline resilience without caching stale HTML/JS chunks
             urlPattern: ({ url }) =>
               url.origin === self.location.origin &&
-              url.pathname.includes("/media/videos/"),
+              /\.(?:png|webp|svg|jpg|jpeg|ico|woff2?)$/i.test(url.pathname),
             handler: "CacheFirst",
             options: {
-              cacheName: "gym-videos-v1",
-              rangeRequests: true,
-              cacheableResponse: {
-                statuses: [0, 200, 206],
-              },
+              cacheName: "gym-media-v5",
               expiration: {
-                maxEntries: 60,
-                maxAgeSeconds: 60 * 60 * 24 * 30,
-              },
-            },
-          },
-          {
-            // Same-origin app assets cached for offline resilience
-            urlPattern: ({ url }) =>
-              url.origin === self.location.origin,
-            handler: "CacheFirst",
-            options: {
-              cacheName: "gym-cache-v4",
-              expiration: {
-                maxEntries: 200,
+                maxEntries: 250,
                 maxAgeSeconds: 60 * 60 * 24 * 30, // 30 Days
               },
             },

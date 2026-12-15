@@ -456,8 +456,56 @@ export const createWorkoutSlice = (set, get) => ({
     set((state) => {
       if (!state.activeWorkout) return state;
       const exercises = [...state.activeWorkout.exercises];
+      if (
+        fromIndex < 0 ||
+        toIndex < 0 ||
+        fromIndex >= exercises.length ||
+        toIndex >= exercises.length
+      ) {
+        return state;
+      }
       const [moved] = exercises.splice(fromIndex, 1);
       exercises.splice(toIndex, 0, moved);
+      return {
+        activeWorkout: { ...state.activeWorkout, exercises },
+      };
+    });
+  },
+
+  addExerciseToWorkout: (exerciseId) => {
+    set((state) => {
+      if (!state.activeWorkout) return state;
+      const target = state.exercises.find((e) => e.id === exerciseId);
+      if (!target) return state;
+      const sets = Array.from({ length: target.default_sets || 3 }, () => ({
+        weight: "",
+        reps: "",
+        done: false,
+        type: "N",
+      }));
+      return {
+        activeWorkout: {
+          ...state.activeWorkout,
+          exercises: [
+            ...state.activeWorkout.exercises,
+            {
+              exerciseId: target.id,
+              originalExerciseId: target.id,
+              sets,
+            },
+          ],
+        },
+      };
+    });
+  },
+
+  removeExerciseFromWorkout: (exerciseIndex) => {
+    set((state) => {
+      if (!state.activeWorkout) return state;
+      if (state.activeWorkout.exercises.length <= 1) return state;
+      const exercises = state.activeWorkout.exercises.filter(
+        (_, i) => i !== exerciseIndex,
+      );
       return {
         activeWorkout: { ...state.activeWorkout, exercises },
       };

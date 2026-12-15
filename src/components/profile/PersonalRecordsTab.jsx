@@ -1,10 +1,13 @@
 import { Trophy, Dumbbell } from "lucide-react";
 import useWorkoutStore from "../../store/workoutStore";
 import OneRepMaxChart from "./OneRepMaxChart";
+import { Badge, Card } from "../ui";
+import { useWeightUnit, formatWeight } from "../../utils/uiPreferences";
 
 export default function PersonalRecordsTab() {
   const personalRecords = useWorkoutStore((s) => s.personalRecords);
   const getExerciseById = useWorkoutStore((s) => s.getExerciseById);
+  const [unit] = useWeightUnit();
 
   const prEntries = Object.entries(personalRecords)
     .map(([exerciseId, weight]) => ({
@@ -15,38 +18,54 @@ export default function PersonalRecordsTab() {
     .sort((a, b) => b.weight - a.weight);
 
   return (
-    <div className="bg-slate-900 rounded-2xl p-5 border border-slate-800 space-y-3">
-      <h2 className="text-sm font-semibold text-white flex items-center gap-2">
-        <Trophy size={14} className="text-amber-400" />
-        Personal Records
-      </h2>
+    <Card className="p-5 space-y-4">
+      <div className="flex items-center justify-between">
+        <h2 className="text-sm font-bold text-text flex items-center gap-2">
+          <Trophy size={15} className="text-highlight" aria-hidden="true" />
+          Personal Records
+        </h2>
+        {prEntries.length > 0 && (
+          <Badge variant="pr" className="tabular-nums">
+            {prEntries.length} PRs
+          </Badge>
+        )}
+      </div>
+
       {prEntries.length > 0 ? (
-        <div className="space-y-2">
+        <div className="divide-y divide-border">
           {prEntries.map(({ exercise, weight }) => (
             <div
               key={exercise.id}
-              className="flex items-center justify-between py-2 border-b border-slate-800 last:border-0"
+              className="flex items-center justify-between py-2.5 gap-3"
             >
-              <div>
-                <p className="text-sm text-white">{exercise.name}</p>
-                <p className="text-[11px] text-slate-500">{exercise.muscle}</p>
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-text truncate">
+                  {exercise.name}
+                </p>
+                <p className="text-xs text-text-muted">{exercise.muscle}</p>
               </div>
-              <span className="text-sm font-bold text-amber-400">
-                {weight} kg
+              <span className="text-sm font-extrabold text-highlight tabular-nums shrink-0">
+                {formatWeight(weight, unit)}
               </span>
             </div>
           ))}
         </div>
       ) : (
-        <div className="text-center py-6">
-          <Dumbbell size={20} className="mx-auto text-slate-600 mb-2" />
-          <p className="text-xs text-slate-500">Complete workouts to track PRs</p>
+        <div className="text-center py-8 rounded-xl bg-surface-2 border border-dashed border-border">
+          <Dumbbell
+            size={22}
+            className="mx-auto text-text-subtle mb-2"
+            aria-hidden="true"
+          />
+          <p className="text-xs text-text-muted">
+            Complete workouts to log your top personal records
+          </p>
         </div>
       )}
-      
-      <div className="pt-4">
+
+      <div className="pt-2">
         <OneRepMaxChart />
       </div>
-    </div>
+    </Card>
   );
 }

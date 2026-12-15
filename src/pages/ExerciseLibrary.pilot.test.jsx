@@ -5,12 +5,12 @@ import ExerciseLibrary from "./ExerciseLibrary";
 import useWorkoutStore from "../store/workoutStore";
 import exercisesDatabase from "../data/exercises";
 
-describe("ExerciseLibrary Dual-Asset Pilot UX", () => {
+describe("ExerciseLibrary Verified Anatomy UX", () => {
   beforeEach(() => {
     useWorkoutStore.setState({ exercises: exercisesDatabase });
   });
 
-  it("filters to the 41 verified dual-asset exercises and opens both video and anatomy together", () => {
+  it("filters to the 41 verified anatomy exercises and opens anatomy without video", () => {
     render(
       <MemoryRouter>
         <ExerciseLibrary />
@@ -18,7 +18,7 @@ describe("ExerciseLibrary Dual-Asset Pilot UX", () => {
     );
 
     const verifiedBtn = screen.getByRole("button", {
-      name: /Verified Video \+ Anatomy \(41\)/i,
+      name: /Verified Anatomy \(41\)/i,
     });
     fireEvent.click(verifiedBtn);
 
@@ -29,14 +29,8 @@ describe("ExerciseLibrary Dual-Asset Pilot UX", () => {
       screen.getByRole("button", { name: /View Barbell Bench Press details/i }),
     );
 
-    // Both continuous movement video AND exercise-specific anatomical plate must render together
-    expect(screen.getByText("Movement Video")).toBeInTheDocument();
     expect(screen.getByText("Targeted Anatomy")).toBeInTheDocument();
-    const video = document.querySelector("video");
-    expect(video).not.toBeNull();
-    expect(video.getAttribute("src")).toContain(
-      "/media/videos/chest_bb_flat_bench.mp4",
-    );
+    expect(document.querySelector("video")).toBeNull();
     expect(
       screen.getByAltText(/Barbell Bench Press anatomical illustration/i),
     ).toBeInTheDocument();
@@ -44,7 +38,7 @@ describe("ExerciseLibrary Dual-Asset Pilot UX", () => {
     expect(screen.getByText("Secondary:")).toBeInTheDocument();
   });
 
-  it("shows transparent static fallback label for non-pilot exercises", () => {
+  it("shows static reference preview for non-verified exercises without video", () => {
     render(
       <MemoryRouter>
         <ExerciseLibrary />
@@ -58,9 +52,7 @@ describe("ExerciseLibrary Dual-Asset Pilot UX", () => {
     );
 
     expect(document.querySelector("video")).toBeNull();
-    expect(
-      screen.getByText(/Static reference preview — verified movement video/i),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/Static reference preview/i)).toBeInTheDocument();
   });
 
   it("filters via interactive body map and opens side-by-side comparison modal", () => {
@@ -70,19 +62,19 @@ describe("ExerciseLibrary Dual-Asset Pilot UX", () => {
       </MemoryRouter>,
     );
 
-    // Switch body map to Back view and tap Glutes
     const orientationGroup = screen.getByRole("group", {
       name: "Body map orientation",
     });
-    fireEvent.click(within(orientationGroup).getByRole("button", { name: "Back" }));
+    fireEvent.click(
+      within(orientationGroup).getByRole("button", { name: "Back" }),
+    );
 
     const gluteButtons = screen.getAllByRole("button", { name: /Glutes/i });
     fireEvent.click(gluteButtons[0]);
 
-    expect(screen.getByRole("status")).toHaveTextContent("1 exercise found");
+    expect(screen.getByRole("status")).toHaveTextContent("8 exercises found");
     expect(screen.getByText("Barbell Hip Thrust")).toBeInTheDocument();
 
-    // Reset and compare two Chest exercises
     fireEvent.click(screen.getByRole("button", { name: /Reset filters/i }));
     fireEvent.click(
       screen.getByRole("button", {

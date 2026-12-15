@@ -22,16 +22,16 @@ const byId = new Map(
 );
 
 describe("exercise image audit integrity", () => {
-  it("covers all 94 exercises once, including explicit unavailable decisions", () => {
-    expect(exercisesDatabase).toHaveLength(94);
+  it("covers all 140 exercises once, including explicit unavailable decisions", () => {
+    expect(exercisesDatabase).toHaveLength(140);
     expect(manifest.schemaVersion).toBe(1);
-    expect(manifest.images).toHaveLength(94);
-    expect(new Set(manifest.images.map((entry) => entry.id)).size).toBe(94);
+    expect(manifest.images).toHaveLength(140);
+    expect(new Set(manifest.images.map((entry) => entry.id)).size).toBe(140);
     expect(manifest.images.map((entry) => entry.id).sort()).toEqual(
       [...byId.keys()].sort(),
     );
     expect(available).toHaveLength(77);
-    expect(unavailable).toHaveLength(17);
+    expect(unavailable).toHaveLength(63);
     for (const entry of manifest.images) {
       const exercise = byId.get(entry.id);
       expect(entry.name).toBe(exercise.name);

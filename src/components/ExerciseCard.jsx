@@ -1,5 +1,4 @@
 import { memo, useState, useMemo } from "react";
-
 import {
   Check,
   Plus,
@@ -14,6 +13,7 @@ import {
   AlertTriangle,
   Disc3,
   StickyNote,
+  Trophy,
 } from "lucide-react";
 import useWorkoutStore from "../store/workoutStore";
 import ActiveExerciseMediaPanel from "./ActiveExerciseMediaPanel";
@@ -22,31 +22,31 @@ import SwapExerciseModal from "./SwapExerciseModal";
 import PlateCalculatorModal from "./PlateCalculatorModal";
 import AngleBadge from "./AngleBadge";
 import { haptics } from "../utils/haptics";
+import { Badge, Card, IconButton } from "./ui";
 
-// Set-type tag styles: W = warm-up (excluded from volume/PRs), N = normal, F = failure
 const SET_TYPE_META = {
   W: {
     label: "W",
     nameAr: "إحماء",
     nameEn: "Warm-up",
-    badge: "bg-amber-500/10 text-amber-400 border-amber-500/30",
+    badge: "bg-warning/12 text-warning border-warning/35",
   },
   N: {
     label: "N",
     nameAr: "عادية",
     nameEn: "Normal",
-    badge: "bg-slate-800 text-slate-300 border-slate-600/70",
+    badge: "bg-surface-2 text-ink-muted border-edge-strong",
   },
   F: {
     label: "F",
     nameAr: "فشل عضلي",
     nameEn: "Failure",
-    badge: "bg-rose-600/15 text-rose-400 border-rose-600/40",
+    badge: "bg-highlight/12 text-highlight border-highlight/40",
   },
 };
 
 const SET_GRID =
-  "grid grid-cols-[1.5rem_2.25rem_minmax(0,1fr)_minmax(0,1fr)_2.75rem] gap-1.5 sm:gap-2 items-center";
+  "grid grid-cols-[1.75rem_2.25rem_minmax(0,1fr)_minmax(0,1fr)_2.75rem] gap-1.5 sm:gap-2 items-center";
 
 function ExerciseCard({ exerciseIndex, exerciseData, onAllSetsComplete }) {
   const { exerciseId, sets } = exerciseData;
@@ -59,8 +59,12 @@ function ExerciseCard({ exerciseIndex, exerciseData, onAllSetsComplete }) {
   const removeSet = useWorkoutStore((s) => s.removeSet);
   const history = useWorkoutStore((s) => s.history);
   const exercises = useWorkoutStore((s) => s.exercises);
+  const personalRecord = useWorkoutStore(
+    (s) => Number(s.personalRecords?.[exerciseId]) || 0,
+  );
   const savedNote = useWorkoutStore((s) => s.exerciseNotes?.[exerciseId] || "");
   const setExerciseNote = useWorkoutStore((s) => s.setExerciseNote);
+
   const [showSwap, setShowSwap] = useState(false);
   const [showTechniqueModal, setShowTechniqueModal] = useState(false);
   const [showQuickCues, setShowQuickCues] = useState(false);
@@ -74,7 +78,6 @@ function ExerciseCard({ exerciseIndex, exerciseData, onAllSetsComplete }) {
     [getExerciseById, exerciseId, exercises],
   );
 
-  // Working sets only — warm-up sets are excluded from previous-performance baselines.
   const ghostData = useMemo(() => {
     if (!history.length) return null;
     const ghost = getGhostData(exerciseId);
@@ -84,10 +87,10 @@ function ExerciseCard({ exerciseIndex, exerciseData, onAllSetsComplete }) {
     return { ...ghost, sets: workingSets };
   }, [getGhostData, exerciseId, history]);
 
-  // Live working volume & best estimated 1RM (Epley) for this exercise
   const liveStats = useMemo(() => {
     let workingVolume = 0;
     let bestE1rm = 0;
+    let beatPR = false;
     for (const set of sets) {
       if (!set.done || set.type === "W") continue;
       const w = Number(set.weight) || 0;
@@ -96,10 +99,11 @@ function ExerciseCard({ exerciseIndex, exerciseData, onAllSetsComplete }) {
         workingVolume += w * r;
         const e1rm = r === 1 ? w : Math.round(w * (1 + r / 30));
         if (e1rm > bestE1rm) bestE1rm = e1rm;
+        if (personalRecord > 0 && w > personalRecord) beatPR = true;
       }
     }
-    return { workingVolume: Math.round(workingVolume), bestE1rm };
-  }, [sets]);
+    return { workingVolume: Math.round(workingVolume), bestE1rm, beatPR };
+  }, [sets, personalRecord]);
 
   const activeSetIdx = useMemo(() => sets.findIndex((s) => !s.done), [sets]);
 
@@ -127,7 +131,11 @@ function ExerciseCard({ exerciseIndex, exerciseData, onAllSetsComplete }) {
             10,
         );
       }
-      navigator.vibrate?.(50);
+      try {
+        navigator.vibrate?.(10);
+      } catch {
+        /* unsupported */
+      }
       haptics.light();
     }
     toggleSetDone(exerciseIndex, si);
@@ -177,6 +185,19 @@ function ExerciseCard({ exerciseIndex, exerciseData, onAllSetsComplete }) {
     haptics.light();
   };
 
+  const handleNudgeActiveReps = (delta) => {
+    if (activeSetIdx < 0) return;
+    const set = sets[activeSetIdx];
+    const base =
+      Number(set.reps) ||
+      Number(ghostData?.sets[activeSetIdx]?.reps) ||
+      Number(exercise.default_reps) ||
+      10;
+    const next = Math.max(1, Math.round(base + delta));
+    updateSet(exerciseIndex, activeSetIdx, "reps", String(next));
+    haptics.light();
+  };
+
   const hasQuickCues = Boolean(
     exercise.setupAlignment ||
       exercise.executionCues?.length > 0 ||
@@ -185,23 +206,29 @@ function ExerciseCard({ exerciseIndex, exerciseData, onAllSetsComplete }) {
 
   return (
     <>
-      <div className="rounded-2xl overflow-hidden border border-slate-800 bg-bg-surface">
-        <div className="grid grid-cols-1 lg:grid-cols-12 lg:divide-x lg:divide-slate-800">
-          {/* ── LEFT COLUMN (Mobile top / Desktop 5 cols): Identity, Side-by-Side Media & Form Cues ── */}
-          <div className="lg:col-span-5 p-3 space-y-2.5 border-b lg:border-b-0 border-slate-800">
-            {/* Title + Swap */}
+      <Card padding="none" className="overflow-hidden">
+        <div className="grid grid-cols-1 lg:grid-cols-12 lg:divide-x lg:divide-edge">
+          {/* ── LEFT COLUMN: Identity, Side-by-Side Media & Form Cues ── */}
+          <div className="lg:col-span-5 p-3.5 space-y-3 border-b lg:border-b-0 border-edge">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0 flex-1">
-                <h2 className="text-sm sm:text-base font-bold text-white leading-snug truncate">
-                  {exercise.name}
-                </h2>
-                <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-slate-400">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h2 className="type-section text-ink leading-snug truncate">
+                    {exercise.name}
+                  </h2>
+                  {liveStats.beatPR && (
+                    <Badge tone="highlight" className="animate-prFlash">
+                      <Trophy size={11} aria-hidden="true" /> PR
+                    </Badge>
+                  )}
+                </div>
+                <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-ink-muted">
                   {exercise.nameAr && (
-                    <span dir="rtl" lang="ar" className="text-slate-300">
+                    <span dir="rtl" lang="ar" className="text-ink-muted">
                       {exercise.nameAr}
                     </span>
                   )}
-                  <span>·</span>
+                  <span aria-hidden="true">·</span>
                   <span>{exercise.muscle}</span>
                   {exercise.equipment && (
                     <span className="capitalize">· {exercise.equipment}</span>
@@ -211,34 +238,31 @@ function ExerciseCard({ exerciseIndex, exerciseData, onAllSetsComplete }) {
                   )}
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setShowSwap(true)}
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-700 bg-bg-deep text-slate-300 hover:text-white hover:border-slate-500 transition-colors"
-                aria-label={`Swap ${exercise.name} for another exercise`}
+              <IconButton
+                icon={ArrowLeftRight}
+                label={`Swap ${exercise.name} for another exercise`}
                 title="Swap for same-angle alternative"
-              >
-                <ArrowLeftRight size={15} />
-              </button>
+                variant="secondary"
+                size="sm"
+                onClick={() => setShowSwap(true)}
+              />
             </div>
 
-            {/* Side-by-Side Image Slider + Continuous Video */}
             <ActiveExerciseMediaPanel exercise={exercise} />
 
-            {/* Compact Single-Row Form Helpers */}
+            {/* Form helper buttons */}
             <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => setShowNoteEditor((v) => !v)}
                 aria-expanded={showNoteEditor}
-                className={`inline-flex min-h-8 items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                className={`inline-flex min-h-9 items-center gap-1.5 rounded-input border px-3 py-1 text-xs font-semibold transition-colors ${
                   savedNote
-                    ? "border-amber-500/40 bg-amber-500/10 text-amber-200 hover:bg-amber-500/15"
-                    : "border-slate-700/80 bg-bg-deep text-slate-300 hover:text-white"
+                    ? "border-warning/40 bg-warning/10 text-warning"
+                    : "border-edge bg-surface-2 text-ink-muted hover:text-ink"
                 }`}
-                title="Persistent personal note for this exercise"
               >
-                <StickyNote size={12} aria-hidden="true" />
+                <StickyNote size={13} aria-hidden="true" />
                 {savedNote ? "Note" : "Add note"}
               </button>
               {hasQuickCues && (
@@ -246,35 +270,34 @@ function ExerciseCard({ exerciseIndex, exerciseData, onAllSetsComplete }) {
                   type="button"
                   onClick={() => setShowQuickCues((v) => !v)}
                   aria-expanded={showQuickCues}
-                  className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-slate-700/80 bg-bg-deep px-2.5 py-1 text-[11px] font-medium text-slate-300 hover:text-white transition-colors"
+                  className="inline-flex min-h-9 items-center gap-1 rounded-input border border-edge bg-surface-2 px-3 py-1 text-xs font-semibold text-ink-muted hover:text-ink transition-colors"
                 >
                   Quick cues
                   {showQuickCues ? (
-                    <ChevronUp size={12} aria-hidden="true" />
+                    <ChevronUp size={13} aria-hidden="true" />
                   ) : (
-                    <ChevronDown size={12} aria-hidden="true" />
+                    <ChevronDown size={13} aria-hidden="true" />
                   )}
                 </button>
               )}
               <button
                 type="button"
                 onClick={() => setShowTechniqueModal(true)}
-                className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-slate-700/80 bg-bg-deep px-2.5 py-1 text-[11px] font-medium text-slate-300 hover:text-white transition-colors"
+                className="inline-flex min-h-9 items-center gap-1 rounded-input border border-edge bg-surface-2 px-3 py-1 text-xs font-semibold text-ink-muted hover:text-ink transition-colors"
               >
-                <Info size={12} aria-hidden="true" /> Full guide
+                <Info size={13} aria-hidden="true" /> Full guide
               </button>
             </div>
 
-            {/* Persistent Exercise Note preview or editor */}
             {savedNote && !showNoteEditor && (
               <button
                 type="button"
                 onClick={() => setShowNoteEditor(true)}
-                className="w-full text-left rounded-xl border border-amber-500/25 bg-amber-950/15 px-2.5 py-1.5 text-xs text-amber-100/90 hover:border-amber-500/40 transition-colors flex items-start gap-2"
+                className="w-full text-start rounded-input border border-warning/30 bg-warning/8 px-3 py-2 text-xs text-ink hover:border-warning/50 transition-colors flex items-start gap-2"
               >
                 <StickyNote
-                  size={12}
-                  className="text-amber-400 shrink-0 mt-0.5"
+                  size={13}
+                  className="text-warning shrink-0 mt-0.5"
                   aria-hidden="true"
                 />
                 <span className="leading-snug">{savedNote}</span>
@@ -282,10 +305,10 @@ function ExerciseCard({ exerciseIndex, exerciseData, onAllSetsComplete }) {
             )}
 
             {showNoteEditor && (
-              <div className="rounded-xl border border-slate-700 bg-bg-deep p-2.5 space-y-1.5">
+              <div className="rounded-input border border-edge-strong bg-surface-2 p-2.5 space-y-1.5">
                 <label
                   htmlFor={`note-${exerciseId}`}
-                  className="block text-[11px] font-medium text-slate-400"
+                  className="block text-[11px] font-semibold text-ink-muted"
                 >
                   Saved cue / seat setting (persists for future sessions)
                 </label>
@@ -295,36 +318,35 @@ function ExerciseCard({ exerciseIndex, exerciseData, onAllSetsComplete }) {
                   value={savedNote}
                   onChange={(e) => setExerciseNote(exerciseId, e.target.value)}
                   placeholder="e.g., Bench notch 3 · Pause 1s at bottom · Wide grip"
-                  className="w-full rounded-lg border border-slate-700 bg-bg-surface px-2.5 py-1.5 text-xs text-white placeholder:text-slate-500 focus:border-slate-400 focus:outline-none resize-none"
+                  className="w-full rounded-lg border border-edge bg-surface-1 px-2.5 py-2 text-xs text-ink placeholder:text-ink-subtle resize-none"
                 />
               </div>
             )}
 
-            {/* Inline Collapsible Quick Cues Drawer */}
             {showQuickCues && hasQuickCues && (
-              <div className="rounded-xl border border-slate-800 bg-bg-deep p-2.5 space-y-1.5 text-xs">
+              <div className="rounded-input border border-edge bg-surface-2/80 p-3 space-y-1.5 text-xs">
                 {exercise.setupAlignment && (
-                  <p className="text-slate-300 leading-relaxed">
-                    <span className="font-semibold text-white">Setup: </span>
+                  <p className="text-ink-muted leading-relaxed">
+                    <span className="font-bold text-ink">Setup: </span>
                     {exercise.setupAlignment}
                   </p>
                 )}
                 {exercise.executionCues?.length > 0 && (
-                  <ol className="list-decimal pl-4 space-y-0.5 text-slate-300 leading-relaxed">
+                  <ol className="list-decimal ps-4 space-y-0.5 text-ink-muted leading-relaxed">
                     {exercise.executionCues.map((cue, idx) => (
                       <li key={idx}>{cue}</li>
                     ))}
                   </ol>
                 )}
                 {exercise.commonMistakes?.length > 0 && (
-                  <div className="pt-1 border-t border-slate-800 flex items-start gap-1.5 text-slate-400">
+                  <div className="pt-1.5 border-t border-edge flex items-start gap-1.5 text-ink-muted">
                     <AlertTriangle
-                      size={12}
-                      className="text-amber-500 shrink-0 mt-0.5"
+                      size={13}
+                      className="text-warning shrink-0 mt-0.5"
                       aria-hidden="true"
                     />
                     <span>
-                      <strong className="text-slate-200">Avoid: </strong>
+                      <strong className="text-ink">Avoid: </strong>
                       {exercise.commonMistakes[0]}
                     </span>
                   </div>
@@ -333,14 +355,14 @@ function ExerciseCard({ exerciseIndex, exerciseData, onAllSetsComplete }) {
             )}
           </div>
 
-          {/* ── RIGHT COLUMN (Mobile bottom / Desktop 7 cols): Sets Logger ── */}
+          {/* ── RIGHT COLUMN: Set Logger Table ── */}
           <div className="lg:col-span-7 flex flex-col">
-            {/* Compact Previous + Active Set Micro-Adjust Strip */}
-            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 px-3 py-2 border-b border-slate-800/80 bg-bg-deep/50 text-[11px]">
+            {/* Previous Baseline + Utility Actions */}
+            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-2 px-3.5 py-2.5 border-b border-edge bg-surface-2/40 text-xs">
               <div className="min-w-0 flex items-center gap-2 flex-wrap">
-                <span className="text-slate-400">
+                <span className="text-ink-muted">
                   Prev:{" "}
-                  <span className="text-slate-200 font-mono tabular-nums">
+                  <span className="text-ink font-semibold tabular-nums">
                     {ghostData
                       ? ghostData.sets
                           .map((s) => `${s.weight || 0}×${s.reps || 0}`)
@@ -349,12 +371,14 @@ function ExerciseCard({ exerciseIndex, exerciseData, onAllSetsComplete }) {
                   </span>
                 </span>
                 {liveStats.workingVolume > 0 && (
-                  <span className="text-slate-400 font-mono tabular-nums">
+                  <span className="text-ink-muted tabular-nums">
                     ·{" "}
-                    <strong className="text-slate-200">
+                    <strong className="text-ink">
                       {liveStats.workingVolume.toLocaleString()} kg
                     </strong>
-                    {liveStats.bestE1rm > 0 ? ` (e1RM ${liveStats.bestE1rm})` : ""}
+                    {liveStats.bestE1rm > 0
+                      ? ` (e1RM ${liveStats.bestE1rm})`
+                      : ""}
                   </span>
                 )}
               </div>
@@ -365,61 +389,79 @@ function ExerciseCard({ exerciseIndex, exerciseData, onAllSetsComplete }) {
                     <button
                       type="button"
                       onClick={handleQuickFill}
-                      className="inline-flex min-h-7 items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-2 text-[11px] font-medium text-slate-200 hover:bg-slate-700 transition-colors"
+                      className="inline-flex min-h-9 items-center gap-1 rounded-input border border-edge bg-surface-2 px-2.5 text-xs font-semibold text-ink hover:bg-surface-3 transition-colors"
                       title="Auto-fill remaining sets from previous log or first set"
                     >
-                      <Copy size={11} aria-hidden="true" /> Fill
+                      <Copy size={12} aria-hidden="true" /> Fill
                     </button>
                   )}
                 {activeSetIdx >= 0 && (
                   <button
                     type="button"
                     onClick={() => setShowPlateCalc(true)}
-                    className="inline-flex min-h-7 items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-2 text-[11px] font-medium text-slate-200 hover:bg-slate-700 transition-colors"
+                    className="inline-flex min-h-9 items-center gap-1 rounded-input border border-edge bg-surface-2 px-2.5 text-xs font-semibold text-ink hover:bg-surface-3 transition-colors"
                     aria-label="Open plate calculator"
                     title="Calculate barbell plates per side"
                   >
-                    <Disc3 size={11} aria-hidden="true" /> Plates
+                    <Disc3 size={12} aria-hidden="true" /> Plates
                   </button>
                 )}
               </div>
             </div>
 
-            {/* Sets Table Area */}
-            <div className="p-2.5 sm:p-3 space-y-1.5 flex-1">
-              {/* Compact Active Set Weight Nudge Row */}
+            {/* Active Set Thumb-Friendly Stepper Strip */}
+            <div className="p-3 sm:p-4 space-y-2 flex-1">
               {activeSetIdx >= 0 && (
-                <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
-                  <span className="text-[11px] text-slate-400">
-                    Set{" "}
-                    <strong className="text-white tabular-nums">
-                      {activeSetIdx + 1}
-                    </strong>{" "}
-                    weight
-                  </span>
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-1.5">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-xs font-semibold text-ink-muted">
+                      Set{" "}
+                      <strong className="text-ink tabular-nums">
+                        {activeSetIdx + 1}
+                      </strong>
+                    </span>
+                    <div className="flex items-center gap-1">
+                      {[-5, -2.5, +2.5, +5].map((delta) => (
+                        <button
+                          key={delta}
+                          type="button"
+                          onClick={() => handleNudgeActiveWeight(delta)}
+                          aria-label={`Adjust set ${activeSetIdx + 1} weight by ${delta > 0 ? `+${delta}` : delta} kg`}
+                          className="min-h-9 min-w-10 rounded-input border border-edge-strong bg-surface-2 px-2 text-xs font-bold text-ink hover:bg-surface-3 active:scale-[0.96] transition-all tabular-nums"
+                        >
+                          {delta > 0 ? `+${delta}` : delta}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                   <div className="flex items-center gap-1">
-                    {[-5, -2.5, +2.5, +5].map((delta) => (
-                      <button
-                        key={delta}
-                        type="button"
-                        onClick={() => handleNudgeActiveWeight(delta)}
-                        aria-label={`Adjust set ${activeSetIdx + 1} weight by ${delta > 0 ? `+${delta}` : delta} kg`}
-                        className="min-h-7 min-w-8 sm:min-w-9 rounded-lg border border-slate-700/80 bg-bg-deep px-1.5 text-[11px] font-mono font-medium text-slate-200 hover:bg-slate-800 active:scale-95 transition-all tabular-nums"
-                      >
-                        {delta > 0 ? `+${delta}` : delta}
-                      </button>
-                    ))}
+                    <button
+                      type="button"
+                      onClick={() => handleNudgeActiveReps(-1)}
+                      aria-label={`Decrease set ${activeSetIdx + 1} reps by 1`}
+                      className="min-h-9 min-w-9 rounded-input border border-edge bg-surface-2 px-2 text-xs font-bold text-ink-muted hover:text-ink active:scale-[0.96] tabular-nums"
+                    >
+                      -1 rep
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleNudgeActiveReps(1)}
+                      aria-label={`Increase set ${activeSetIdx + 1} reps by 1`}
+                      className="min-h-9 min-w-9 rounded-input border border-edge bg-surface-2 px-2 text-xs font-bold text-ink-muted hover:text-ink active:scale-[0.96] tabular-nums"
+                    >
+                      +1 rep
+                    </button>
                   </div>
                 </div>
               )}
 
-              {/* Table header */}
+              {/* Table Header */}
               <div
-                className={`${SET_GRID} text-[10px] text-slate-400 uppercase tracking-wider font-semibold px-1 pb-1 border-b border-slate-800/70`}
+                className={`${SET_GRID} type-label text-ink-subtle px-1.5 pb-1.5 border-b border-edge`}
               >
-                <span className="text-center">#</span>
+                <span className="text-center">Set</span>
                 <span className="text-center">Type</span>
-                <span className="text-center">Weight (kg)</span>
+                <span className="text-center">kg</span>
                 <span className="text-center">Reps</span>
                 <span className="text-center">Done</span>
               </div>
@@ -428,48 +470,57 @@ function ExerciseCard({ exerciseIndex, exerciseData, onAllSetsComplete }) {
               {sets.map((set, si) => {
                 const typeMeta = SET_TYPE_META[set.type || "N"];
                 const isActiveRow = si === activeSetIdx;
+                const isNewPRRow =
+                  set.done &&
+                  set.type !== "W" &&
+                  personalRecord > 0 &&
+                  Number(set.weight) > personalRecord;
+
                 return (
                   <div
                     key={si}
-                    className={`${SET_GRID} px-1.5 py-1.5 rounded-xl relative transition-colors ${
-                      set.type === "F"
-                        ? "border border-rose-600/35 bg-rose-600/[0.04]"
+                    className={`${SET_GRID} px-1.5 py-2 rounded-input relative transition-colors duration-150 border ${
+                      isNewPRRow
+                        ? "border-highlight/50 bg-highlight/10 animate-prFlash"
                         : set.done
-                          ? "bg-emerald-500/[0.07] border border-emerald-500/25"
-                          : isActiveRow
-                            ? "bg-slate-800/55 border border-slate-600/80"
-                            : "bg-bg-deep/60 border border-slate-800/90"
+                          ? "bg-brand/10 border-brand/35"
+                          : set.type === "F"
+                            ? "border-highlight/35 bg-highlight/5"
+                            : isActiveRow
+                              ? "bg-surface-2 border-edge-strong"
+                              : "bg-surface-2/40 border-edge"
                     }`}
                   >
                     {/* Set Number */}
                     <div className="flex items-center justify-center">
                       <span
-                        className={`w-6 h-6 rounded-md flex items-center justify-center text-xs font-bold font-mono transition-colors ${
+                        className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold tabular-nums transition-colors ${
                           set.done
-                            ? "text-emerald-400 bg-emerald-500/15"
+                            ? "text-brand-ink bg-brand"
                             : isActiveRow
-                              ? "text-slate-950 bg-slate-200"
-                              : "text-slate-400 bg-slate-800"
+                              ? "text-ink bg-surface-3 border border-edge-strong"
+                              : "text-ink-muted bg-surface-2"
                         }`}
                       >
                         {si + 1}
                       </span>
                     </div>
 
-                    {/* Set Type Tag */}
+                    {/* Set Type Button */}
                     <button
                       type="button"
                       onClick={() => {
                         cycleSetType(exerciseIndex, si);
                         haptics.light();
                       }}
-                      className={`w-9 h-9 rounded-lg flex items-center justify-center text-xs font-black border transition-all active:scale-90 ${typeMeta.badge}`}
+                      className={`w-9 h-10 rounded-lg flex items-center justify-center text-xs font-extrabold border transition-all active:scale-[0.94] ${typeMeta.badge}`}
                       aria-label={`Set ${si + 1} type: ${typeMeta.nameEn}. Tap to change`}
                       title={`${typeMeta.nameEn} / ${typeMeta.nameAr}`}
                     >
                       {typeMeta.label}
                     </button>
 
+                    {/* Weight Input */}
                     <input
                       type="text"
                       inputMode="decimal"
@@ -479,11 +530,18 @@ function ExerciseCard({ exerciseIndex, exerciseData, onAllSetsComplete }) {
                       value={set.weight}
                       disabled={set.done}
                       onChange={(event) =>
-                        updateSet(exerciseIndex, si, "weight", event.target.value)
+                        updateSet(
+                          exerciseIndex,
+                          si,
+                          "weight",
+                          event.target.value,
+                        )
                       }
-                      className="h-10 min-w-0 w-full rounded-lg border border-slate-700/70 bg-bg-deep px-2 text-center text-sm sm:text-base font-semibold tabular-nums text-white placeholder:text-slate-500 focus:border-slate-400 focus:outline-none disabled:text-slate-400"
+                      className="h-11 min-w-0 w-full rounded-input border border-edge-strong bg-base/70 px-2 text-center text-base font-bold tabular-nums text-ink placeholder:text-ink-subtle disabled:opacity-75 disabled:border-transparent disabled:bg-transparent"
                       aria-label={`Set ${si + 1} weight in kg`}
                     />
+
+                    {/* Reps Input */}
                     <input
                       type="text"
                       inputMode="numeric"
@@ -497,22 +555,22 @@ function ExerciseCard({ exerciseIndex, exerciseData, onAllSetsComplete }) {
                       onChange={(event) =>
                         updateSet(exerciseIndex, si, "reps", event.target.value)
                       }
-                      className="h-10 min-w-0 w-full rounded-lg border border-slate-700/70 bg-bg-deep px-2 text-center text-sm sm:text-base font-semibold tabular-nums text-white placeholder:text-slate-500 focus:border-slate-400 focus:outline-none disabled:text-slate-400"
+                      className="h-11 min-w-0 w-full rounded-input border border-edge-strong bg-base/70 px-2 text-center text-base font-bold tabular-nums text-ink placeholder:text-ink-subtle disabled:opacity-75 disabled:border-transparent disabled:bg-transparent"
                       aria-label={`Set ${si + 1} reps`}
                     />
 
-                    {/* Done Check Button */}
+                    {/* Done Toggle Button (44x44) */}
                     <button
                       type="button"
                       onClick={() => handleToggleDone(si)}
-                      className={`w-11 h-10 rounded-lg flex items-center justify-center transition-all btn-press focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none ${
+                      className={`w-11 h-11 rounded-input flex items-center justify-center transition-all duration-150 active:scale-[0.95] ${
                         set.done ? "animate-set-complete " : ""
                       }${
                         set.done
-                          ? "bg-emerald-500 text-slate-950 font-bold"
+                          ? "bg-brand text-brand-ink font-bold"
                           : set.type === "F"
-                            ? "bg-rose-950/60 text-rose-300 border border-rose-600/40"
-                            : "bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700"
+                            ? "bg-highlight/15 text-highlight border border-highlight/40 hover:bg-highlight/25"
+                            : "bg-surface-2 text-ink-muted border border-edge-strong hover:text-ink hover:bg-surface-3"
                       }`}
                       aria-label={
                         set.done
@@ -520,7 +578,11 @@ function ExerciseCard({ exerciseIndex, exerciseData, onAllSetsComplete }) {
                           : `Mark set ${si + 1} as complete`
                       }
                     >
-                      <Check size={17} strokeWidth={set.done ? 3 : 2} />
+                      <Check
+                        size={18}
+                        strokeWidth={set.done ? 3 : 2.2}
+                        aria-hidden="true"
+                      />
                     </button>
 
                     {/* Progressive Overload Delta */}
@@ -536,16 +598,16 @@ function ExerciseCard({ exerciseIndex, exerciseData, onAllSetsComplete }) {
                         const rDiff = curR - prevR;
                         if (curW > 0 && wDiff > 0) {
                           return (
-                            <div className="col-span-5 flex items-center justify-end gap-1 text-[10px] font-mono tabular-nums text-emerald-400 pr-1">
-                              <TrendingUp size={10} aria-hidden="true" />
+                            <div className="col-span-5 flex items-center justify-end gap-1 text-[11px] font-semibold tabular-nums text-brand pe-1">
+                              <TrendingUp size={11} aria-hidden="true" />
                               <span>+{wDiff} kg vs last</span>
                             </div>
                           );
                         }
                         if (curW > 0 && wDiff === 0 && curR > 0 && rDiff > 0) {
                           return (
-                            <div className="col-span-5 flex items-center justify-end gap-1 text-[10px] font-mono tabular-nums text-emerald-400 pr-1">
-                              <TrendingUp size={10} aria-hidden="true" />
+                            <div className="col-span-5 flex items-center justify-end gap-1 text-[11px] font-semibold tabular-nums text-brand pe-1">
+                              <TrendingUp size={11} aria-hidden="true" />
                               <span>
                                 +{rDiff} rep{rDiff > 1 ? "s" : ""} vs last
                               </span>
@@ -554,10 +616,10 @@ function ExerciseCard({ exerciseIndex, exerciseData, onAllSetsComplete }) {
                         }
                         if (curW > 0 && wDiff < 0) {
                           return (
-                            <div className="col-span-5 flex items-center justify-end gap-1 text-[10px] font-mono tabular-nums text-slate-400 pr-1">
+                            <div className="col-span-5 flex items-center justify-end gap-1 text-[11px] font-medium tabular-nums text-ink-muted pe-1">
                               <TrendingDown
-                                size={10}
-                                className="text-rose-400"
+                                size={11}
+                                className="text-highlight"
                                 aria-hidden="true"
                               />
                               <span>{wDiff} kg vs last</span>
@@ -570,37 +632,37 @@ function ExerciseCard({ exerciseIndex, exerciseData, onAllSetsComplete }) {
                 );
               })}
 
-              {/* Add/Remove Set + Compact Type Key */}
-              <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-800/70">
-                <div className="flex items-center gap-1.5">
+              {/* Add / Remove Set Footer */}
+              <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-edge">
+                <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => removeSet(exerciseIndex, sets.length - 1)}
-                    className="min-h-8 text-xs text-slate-400 hover:text-rose-400 flex items-center gap-1 transition-colors disabled:opacity-30 px-2 py-1 rounded-lg"
+                    className="min-h-10 text-xs font-semibold text-ink-muted hover:text-danger flex items-center gap-1 transition-colors disabled:opacity-35 px-2.5 rounded-input"
                     disabled={sets.length <= 1}
                     aria-label="Remove last set"
                   >
-                    <Minus size={13} /> Remove
+                    <Minus size={14} aria-hidden="true" /> Remove
                   </button>
-                  <span className="hidden sm:inline text-[10px] text-slate-500">
-                    <strong className="text-amber-400">W</strong> Warm-up ·{" "}
-                    <strong className="text-slate-300">N</strong> Normal ·{" "}
-                    <strong className="text-rose-400">F</strong> Failure
+                  <span className="hidden sm:inline text-[11px] text-ink-subtle">
+                    <strong className="text-warning">W</strong> Warm-up ·{" "}
+                    <strong className="text-ink-muted">N</strong> Normal ·{" "}
+                    <strong className="text-highlight">F</strong> Failure
                   </span>
                 </div>
                 <button
                   type="button"
                   onClick={() => addSet(exerciseIndex)}
-                  className="min-h-8 text-xs text-slate-950 font-semibold bg-slate-200 hover:bg-white flex items-center gap-1 transition-colors px-3 py-1 rounded-lg"
+                  className="min-h-10 text-xs font-bold text-ink bg-surface-2 border border-edge-strong hover:bg-surface-3 flex items-center gap-1 transition-colors px-3.5 rounded-input active:scale-[0.98]"
                   aria-label="Add a set"
                 >
-                  <Plus size={13} /> Add Set
+                  <Plus size={14} aria-hidden="true" /> Add Set
                 </button>
               </div>
             </div>
           </div>
         </div>
-      </div>
+      </Card>
 
       <ExerciseDetails
         exercise={exercise}

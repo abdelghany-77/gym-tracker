@@ -11,6 +11,12 @@ import {
   Layers,
   Droplets,
   CheckCircle2,
+  Plus,
+  ArrowUp,
+  ArrowDown,
+  Trash2,
+  ListOrdered,
+  Search,
 } from "lucide-react";
 import useWorkoutStore from "../store/workoutStore";
 import ExerciseCard from "../components/ExerciseCard";
@@ -32,12 +38,14 @@ import {
   requestNotificationPermission,
 } from "../utils/notificationService";
 import { useState, useMemo, useEffect, useRef, useCallback } from "react";
+import { Button, EmptyState, IconButton } from "../components/ui";
+import { formatVolume, useWeightUnit } from "../utils/uiPreferences";
 
-// Hydration quick-pick options (0 = Off) + custom minute input
 const HYDRATION_PRESETS = [0, 10, 15, 20, 30];
 
 export default function ActiveWorkout() {
   const navigate = useNavigate();
+  const [unit] = useWeightUnit();
   const activeWorkout = useWorkoutStore((s) => s.activeWorkout);
   const finishWorkout = useWorkoutStore((s) => s.finishWorkout);
   const cancelWorkout = useWorkoutStore((s) => s.cancelWorkout);
@@ -47,10 +55,19 @@ export default function ActiveWorkout() {
     (s) => s.hydrationIntervalMinutes,
   );
   const setHydrationInterval = useWorkoutStore((s) => s.setHydrationInterval);
+  const reorderExerciseInWorkout = useWorkoutStore(
+    (s) => s.reorderExerciseInWorkout,
+  );
+  const addExerciseToWorkout = useWorkoutStore((s) => s.addExerciseToWorkout);
+  const removeExerciseFromWorkout = useWorkoutStore(
+    (s) => s.removeExerciseFromWorkout,
+  );
 
   const [showConfirmFinish, setShowConfirmFinish] = useState(false);
   const [showConfirmCancel, setShowConfirmCancel] = useState(false);
   const [showCoverage, setShowCoverage] = useState(false);
+  const [showSessionPlan, setShowSessionPlan] = useState(false);
+  const [addSearch, setAddSearch] = useState("");
   const [completedSession, setCompletedSession] = useState(null);
   const [previousPRsSnapshot, setPreviousPRsSnapshot] = useState({});
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -65,19 +82,17 @@ export default function ActiveWorkout() {
   const advanceTimeoutRef = useRef(null);
   const nextHydrationAtRef = useRef(null);
 
-  // Live elapsed timer
   useEffect(() => {
     if (!activeWorkout) return;
     const start = new Date(activeWorkout.startedAt).getTime();
     const tick = () => {
-      setElapsed(Math.floor((Date.now() - start) / 1000));
+      setElapsed(Math.max(0, Math.floor((Date.now() - start) / 1000)));
     };
     tick();
     timerRef.current = setInterval(tick, 1000);
     return () => clearInterval(timerRef.current);
   }, [activeWorkout]);
 
-  // ── Auto-advance: brief confirmation, then move to the next exercise ──
   const totalExercises = activeWorkout?.exercises?.length || 0;
 
   const goNextExercise = useCallback(() => {
@@ -85,7 +100,6 @@ export default function ActiveWorkout() {
   }, [totalExercises]);
 
   const handleAllSetsComplete = useCallback(() => {
-    // Nothing to advance to on the last exercise.
     if (totalExercises < 2) return;
     if (currentIndex >= totalExercises - 1) return;
     setAdvanceNotice(true);
@@ -100,12 +114,10 @@ export default function ActiveWorkout() {
     return () => clearTimeout(advanceTimeoutRef.current);
   }, []);
 
-  // Unlock the shared AudioContext early (web gesture policy; no-op on native)
   useEffect(() => {
     primeAudio();
   }, []);
 
-  // ── Keep the screen awake for the whole session; release on finish/close ──
   useEffect(() => {
     if (!activeWorkout) return undefined;
     void keepAwake();
@@ -114,8 +126,6 @@ export default function ActiveWorkout() {
     };
   }, [activeWorkout]);
 
-  // ── Native: request notification permission at first workout start so the
-  // rest timer / hydration alerts are cleared for background delivery ──
   useEffect(() => {
     if (!activeWorkout || !isNative()) return;
     void (async () => {
@@ -123,7 +133,7 @@ export default function ActiveWorkout() {
         const permission = await getNotificationPermission();
         if (permission === "default") await requestNotificationPermission();
       } catch {
-        /* surfaced later by the in-app permission UI */
+        /* surfaced later */
       }
     })();
   }, [activeWorkout]);
@@ -133,13 +143,11 @@ export default function ActiveWorkout() {
     setAdvanceNotice(false);
   }, []);
 
-  // ── Configurable hydration reminder during active workouts ──
   useEffect(() => {
     if (!activeWorkout || !hydrationIntervalMinutes) {
       nextHydrationAtRef.current = null;
       return undefined;
     }
-    // Arm the next reminder relative to now (wall-clock, background-safe)
     if (
       nextHydrationAtRef.current === null ||
       nextHydrationAtRef.current < Date.now()
@@ -162,17 +170,11 @@ export default function ActiveWorkout() {
       }
     };
     const interval = setInterval(check, 10_000);
-    // Wall-clock timestamps survive backgrounding; re-check immediately when
-    // the app resumes so a due reminder fires right away (never late/drifted).
     const onVisible = () => {
       if (document.visibilityState === "visible") check();
     };
     document.addEventListener("visibilitychange", onVisible);
     check();
-    // Native: pre-schedule a batch of spaced reminders so hydration alerts
-    // also fire while the WebView is backgrounded or the screen is locked
-    // (foreground JS timers are throttled). Cancelled on interval change /
-    // workout end and re-scheduled at the current interval.
     void scheduleHydrationNotifications(hydrationIntervalMinutes);
     return () => {
       clearInterval(interval);
@@ -210,7 +212,6 @@ export default function ActiveWorkout() {
     };
   }, [activeWorkout]);
 
-  // Map active exercises to full catalog objects for biomechanical validation
   const activeWorkoutExerciseObjs = useMemo(() => {
     if (!activeWorkout?.exercises) return [];
     const map = new Map(exercises.map((e) => [e.id, e]));
@@ -225,11 +226,10 @@ export default function ActiveWorkout() {
     return `${m}:${sec.toString().padStart(2, "0")}`;
   };
 
-  // Redirect if no active workout
   if (!activeWorkout) {
     if (completedSession) {
       return (
-        <div className="min-h-screen bg-bg-deep">
+        <div className="min-h-dvh bg-base">
           <WorkoutReceiptModal
             isOpen={true}
             session={completedSession}
@@ -244,17 +244,17 @@ export default function ActiveWorkout() {
     }
 
     return (
-      <div className="px-4 pt-20 text-center max-w-lg mx-auto space-y-4">
-        <div className="w-16 h-16 mx-auto rounded-2xl bg-slate-800 flex items-center justify-center">
-          <Dumbbell size={28} className="text-slate-600" />
-        </div>
-        <p className="text-slate-400 font-medium">No active workout session.</p>
-        <button
-          onClick={() => navigate("/workout")}
-          className="text-neon-blue hover:underline text-sm font-medium"
-        >
-          Start a workout →
-        </button>
+      <div className="px-4 pt-16 max-w-md mx-auto">
+        <EmptyState
+          icon={Dumbbell}
+          title="No active workout session."
+          description="Pick a program day to start logging sets, rest timers, and progressive overload."
+          action={
+            <Button variant="primary" onClick={() => navigate("/workout")}>
+              Start a workout →
+            </Button>
+          }
+        />
       </div>
     );
   }
@@ -278,102 +278,99 @@ export default function ActiveWorkout() {
   };
 
   return (
-    <div className="max-w-6xl mx-auto min-w-0 bg-bg-deep">
-      {/* ═══ COMPACT STICKY WORKOUT HEADER ═══ */}
-      <header
-        className="sticky z-30 bg-bg-deep/95 backdrop-blur-md border-b border-slate-800/80 px-2.5 sm:px-6 pt-2 pb-2 space-y-1.5"
-        style={{ top: "var(--safe-top)" }}
-      >
-        {/* Row 1: Back, Program + Progress, Timer, Utilities */}
-        <div className="flex items-center gap-1 sm:gap-2">
-          <button
-            type="button"
-            onClick={() => navigate("/workout")}
-            className="w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-xl bg-bg-surface border border-slate-800 flex items-center justify-center hover:bg-slate-800 transition-colors text-slate-300"
-            aria-label="Go back"
-          >
-            <ArrowLeft size={16} />
-          </button>
+    <div className="max-w-6xl mx-auto min-w-0 bg-base pb-24 lg:pb-12">
+      {/* ═══ STICKY BLURRED SESSION HEADER ═══ */}
+      <header className="sticky top-0 z-30 bg-base/90 backdrop-blur-xl border-b border-edge px-3 sm:px-5 lg:px-8 pt-2.5 pb-2.5 space-y-2">
+        {/* Row 1: Back, Session Title + Hero Elapsed Timer, Actions */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <IconButton
+              icon={ArrowLeft}
+              label="Go back"
+              variant="secondary"
+              size="sm"
+              onClick={() => navigate("/workout")}
+            />
 
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
-              <h1 className="text-xs sm:text-sm font-semibold tracking-tight text-white truncate">
+            <div className="flex-1 min-w-0">
+              <h1 className="text-sm sm:text-base font-bold tracking-tight text-ink truncate leading-tight">
                 {activeWorkout.programName || "Active Routine"}
               </h1>
-              <span className="text-[11px] text-slate-400 font-mono tabular-nums shrink-0">
-                {progress.doneSets}/{progress.totalSets}
+              <p className="text-[11px] font-medium text-ink-muted tabular-nums truncate">
+                {progress.doneSets}/{progress.totalSets} sets
                 {progress.workingVolume > 0 && (
-                  <span className="hidden sm:inline">
-                    {" "}
-                    · {progress.workingVolume.toLocaleString()}kg
-                  </span>
+                  <span> · {formatVolume(progress.workingVolume, unit)}</span>
                 )}
-              </span>
+              </p>
             </div>
           </div>
 
-          <div
-            className="flex items-center gap-1 text-[11px] sm:text-xs font-mono font-semibold tabular-nums text-sky-400 shrink-0"
-            aria-label="Workout elapsed time"
-          >
-            <Clock size={12} aria-hidden="true" />
-            <span>{formatTime(elapsed)}</span>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setShowHydrationMenu((open) => !open)}
-            aria-label="Hydration reminder settings"
-            title={`Hydration reminder: ${hydrationIntervalMinutes ? `every ${hydrationIntervalMinutes} min` : "Off"}`}
-            className={`flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl transition-colors ${
-              hydrationIntervalMinutes
-                ? "text-sky-400 hover:bg-sky-500/10"
-                : "text-slate-400 hover:bg-slate-800 hover:text-sky-400"
-            }`}
-          >
-            <Droplets size={15} aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowCoverage(true)}
-            aria-label="Training coverage"
-            title="Training coverage"
-            className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-800 hover:text-white transition-colors"
-          >
-            <Layers size={15} aria-hidden="true" />
-          </button>
-          {totalExercises > 0 && currentIndex < totalExercises - 1 && (
-            <button
-              type="button"
-              onClick={() => setShowConfirmFinish(true)}
-              aria-label="Finish session early"
-              title="Finish and save workout"
-              className="h-8 sm:h-9 px-2 sm:px-2.5 shrink-0 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/25 transition-colors flex items-center gap-1 text-xs font-semibold"
+          <div className="flex items-center gap-1 shrink-0 w-full sm:w-auto justify-between sm:justify-end">
+            <div
+              className="flex items-center gap-1.5 rounded-input border border-brand/30 bg-brand/10 px-2.5 py-1.5 text-brand shrink-0"
+              aria-label="Workout elapsed time"
             >
-              <Flag size={13} aria-hidden="true" />
-              <span className="hidden sm:inline">Finish</span>
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => setShowConfirmCancel(true)}
-            className="w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-xl flex items-center justify-center hover:bg-rose-500/10 hover:text-rose-400 transition-colors text-slate-400"
-            aria-label="Cancel workout"
-          >
-            <X size={16} />
-          </button>
+              <Clock size={14} aria-hidden="true" />
+              <span className="text-sm sm:text-base font-extrabold tabular-nums leading-none">
+                {formatTime(elapsed)}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-1 shrink-0">
+              <IconButton
+                icon={Droplets}
+                label="Hydration reminder settings"
+                title={`Hydration reminder: ${hydrationIntervalMinutes ? `every ${hydrationIntervalMinutes} min` : "Off"}`}
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowHydrationMenu((open) => !open)}
+                className={hydrationIntervalMinutes ? "text-info" : ""}
+              />
+
+              <IconButton
+                icon={Layers}
+                label="Training coverage"
+                title="Training coverage"
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowCoverage(true)}
+              />
+
+              {totalExercises > 0 && currentIndex < totalExercises - 1 && (
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmFinish(true)}
+                  aria-label="Finish session early"
+                  title="Finish and save workout"
+                  className="min-h-11 px-3 shrink-0 rounded-input bg-brand/12 border border-brand/35 text-brand hover:bg-brand/20 transition-colors flex items-center gap-1.5 text-xs font-bold"
+                >
+                  <Flag size={13} aria-hidden="true" />
+                  <span>Finish</span>
+                </button>
+              )}
+
+              <IconButton
+                icon={X}
+                label="Cancel workout"
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowConfirmCancel(true)}
+                className="hover:text-danger hover:bg-danger/10"
+              />
+            </div>
+          </div>
         </div>
 
-        {/* Row 2: Compact Exercise Navigation Switcher */}
-        <div className="flex items-center gap-1.5 rounded-xl bg-bg-surface border border-slate-800 p-0.5">
+        {/* Row 2: Exercise Switcher */}
+        <div className="flex items-center gap-1.5 rounded-input bg-surface-1 border border-edge p-1">
           <button
             type="button"
             onClick={() => setCurrentIndex((index) => Math.max(0, index - 1))}
             disabled={currentIndex === 0}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-300 hover:bg-slate-800 transition-colors disabled:cursor-not-allowed disabled:opacity-25"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-2 hover:text-ink transition-colors disabled:cursor-not-allowed disabled:opacity-25"
             aria-label="Previous exercise"
           >
-            <ArrowLeft size={15} />
+            <ArrowLeft size={16} aria-hidden="true" />
           </button>
 
           <div className="relative min-w-0 flex-1">
@@ -385,14 +382,14 @@ export default function ActiveWorkout() {
               value={currentIndex}
               onChange={(event) => setCurrentIndex(Number(event.target.value))}
               disabled={!totalExercises}
-              className="w-full h-8 cursor-pointer appearance-none rounded-lg border-0 bg-transparent pl-2 pr-7 text-xs font-medium text-white truncate focus-visible:ring-1 focus-visible:ring-slate-400"
+              className="w-full h-9 cursor-pointer appearance-none rounded-lg border-0 bg-transparent ps-2 pe-7 text-xs font-semibold text-ink truncate"
             >
               {!totalExercises && <option value={0}>No exercises</option>}
               {(activeWorkout.exercises || []).map((entry, index) => (
                 <option
                   key={`${entry.exerciseId}-${index}`}
                   value={index}
-                  className="bg-bg-surface text-white"
+                  className="bg-surface-1 text-ink"
                 >
                   {index + 1}/{totalExercises} ·{" "}
                   {exercises.find(
@@ -407,10 +404,20 @@ export default function ActiveWorkout() {
             </select>
             <ChevronDown
               size={14}
-              className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-slate-400"
+              className="pointer-events-none absolute end-2 top-1/2 -translate-y-1/2 text-ink-muted"
               aria-hidden="true"
             />
           </div>
+
+          <button
+            type="button"
+            onClick={() => setShowSessionPlan(true)}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-2 hover:text-ink transition-colors"
+            aria-label="Manage session exercises"
+            title="Reorder or add exercises"
+          >
+            <ListOrdered size={16} aria-hidden="true" />
+          </button>
 
           <button
             type="button"
@@ -420,16 +427,16 @@ export default function ActiveWorkout() {
               )
             }
             disabled={currentIndex >= totalExercises - 1}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-800 text-white hover:bg-slate-700 transition-colors disabled:cursor-not-allowed disabled:opacity-25"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-ink hover:bg-surface-3 transition-colors disabled:cursor-not-allowed disabled:opacity-25"
             aria-label="Next exercise"
           >
-            <ArrowRight size={15} />
+            <ArrowRight size={16} aria-hidden="true" />
           </button>
         </div>
 
         {/* Slim Session Progress Bar */}
         <div
-          className="h-1 overflow-hidden rounded-full bg-slate-800"
+          className="h-1.5 overflow-hidden rounded-chip bg-surface-2"
           role="progressbar"
           aria-label="Workout progress"
           aria-valuemin={0}
@@ -437,17 +444,17 @@ export default function ActiveWorkout() {
           aria-valuenow={progress.percent}
         >
           <div
-            className="h-full rounded-full bg-emerald-400 transition-[width] duration-300"
+            className="h-full rounded-chip bg-brand transition-[width] duration-250"
             style={{ width: `${progress.percent}%` }}
           />
         </div>
 
-        {/* Hydration reminder quick settings */}
+        {/* Hydration Quick Settings */}
         {showHydrationMenu && (
-          <div className="rounded-xl bg-bg-surface border border-slate-700 p-2.5 space-y-2">
-            <p className="text-[11px] text-slate-400 font-medium flex items-center gap-1.5">
-              <Droplets size={12} className="text-sky-400" /> Remind me to drink
-              water every
+          <div className="rounded-input bg-surface-1 border border-edge-strong p-3 space-y-2 animate-fadeIn">
+            <p className="text-xs text-ink-muted font-medium flex items-center gap-1.5">
+              <Droplets size={13} className="text-info" aria-hidden="true" />
+              Hydration alert interval
             </p>
             <div className="flex items-center gap-1.5 flex-wrap">
               {HYDRATION_PRESETS.map((minutes) => (
@@ -455,10 +462,10 @@ export default function ActiveWorkout() {
                   key={minutes}
                   type="button"
                   onClick={() => setHydrationInterval(minutes)}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors border ${
+                  className={`min-h-9 px-3 rounded-chip text-xs font-semibold transition-colors border ${
                     hydrationIntervalMinutes === minutes
-                      ? "bg-slate-100 text-slate-950 border-slate-100"
-                      : "bg-bg-deep text-slate-300 border-slate-700 hover:text-white"
+                      ? "bg-brand text-brand-ink border-brand"
+                      : "bg-surface-2 text-ink-muted border-edge hover:text-ink"
                   }`}
                 >
                   {minutes === 0 ? "Off" : `${minutes}m`}
@@ -481,11 +488,12 @@ export default function ActiveWorkout() {
                     }
                   }
                 }}
-                className="w-14 bg-bg-deep text-white rounded-lg px-2 py-1 border border-slate-700 focus:border-slate-400 focus:outline-none text-xs text-center tabular-nums"
+                className="w-16 h-9 bg-surface-2 text-ink rounded-input px-2 border border-edge-strong text-xs text-center tabular-nums"
                 aria-label="Custom hydration interval in minutes"
               />
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={() => {
                   const value = Number(customHydration);
                   if (Number.isFinite(value) && value > 0) {
@@ -493,43 +501,46 @@ export default function ActiveWorkout() {
                     setCustomHydration("");
                   }
                 }}
-                className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 text-white border border-slate-700 hover:bg-slate-700"
               >
                 Set
-              </button>
+              </Button>
             </div>
           </div>
         )}
       </header>
 
-      {/* ═══ MAIN WORKOUT EXECUTION AREA ═══ */}
-      <div className="px-3 sm:px-6 py-3 space-y-3">
-        {/* Auto-advance confirmation (brief, cancellable) */}
+      {/* ═══ MAIN EXECUTION AREA ═══ */}
+      <div className="px-3 sm:px-5 lg:px-8 py-3.5 space-y-3.5">
         {advanceNotice && (
-          <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30">
+          <div className="flex items-center justify-between gap-2 p-3 rounded-card bg-brand/10 border border-brand/35 animate-fadeIn">
             <div className="flex items-center gap-2 text-xs min-w-0">
-              <CheckCircle2 size={15} className="text-emerald-400 shrink-0" />
-              <span className="text-white font-semibold">Exercise complete!</span>
-              <span className="text-slate-400 truncate">Advancing…</span>
+              <CheckCircle2
+                size={16}
+                className="text-brand shrink-0"
+                aria-hidden="true"
+              />
+              <span className="text-ink font-bold">Exercise complete!</span>
+              <span className="text-ink-muted truncate">Advancing…</span>
             </div>
             <div className="flex gap-1.5 shrink-0">
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={dismissAdvanceNotice}
-                className="text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 hover:text-white"
               >
                 Stay
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                iconRight={ChevronRight}
                 onClick={() => {
                   dismissAdvanceNotice();
                   goNextExercise();
                 }}
-                className="text-[11px] px-2.5 py-1 rounded-lg bg-slate-100 text-slate-950 font-semibold flex items-center gap-0.5"
               >
-                Next <ChevronRight size={11} />
-              </button>
+                Next
+              </Button>
             </div>
           </div>
         )}
@@ -544,47 +555,206 @@ export default function ActiveWorkout() {
           </div>
         )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-center">
-          <section
-            aria-label="Rest timer"
-            className={
-              totalExercises === 0 || currentIndex === totalExercises - 1
-                ? "lg:col-span-7"
-                : "lg:col-span-12"
-            }
-          >
-            <RestTimer inline />
-          </section>
-
-          {(totalExercises === 0 || currentIndex === totalExercises - 1) && (
-            <div className="lg:col-span-5">
-              <button
-                type="button"
-                onClick={() => setShowConfirmFinish(true)}
-                className="flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-emerald-500 hover:bg-emerald-400 transition-colors px-4 py-3 text-sm font-bold text-slate-950"
-              >
-                <Flag size={16} /> Finish workout
-              </button>
-            </div>
-          )}
-        </div>
+        {(totalExercises === 0 || currentIndex === totalExercises - 1) && (
+          <div className="pt-1">
+            <Button
+              variant="primary"
+              size="lg"
+              fullWidth
+              iconLeft={Flag}
+              onClick={() => setShowConfirmFinish(true)}
+            >
+              Finish workout
+            </Button>
+          </div>
+        )}
       </div>
 
-      {/* ═══ DIALOGS & MODALS ═══ */}
-      {/* Hydration toast (subtle, non-intrusive) */}
+      {/* ═══ FLOATING REST TIMER PILL → BOTTOM SHEET ═══ */}
+      <RestTimer />
+
+      {/* ═══ HYDRATION TOAST ═══ */}
       {hydrationToast && (
         <div
-          className="fixed left-1/2 -translate-x-1/2 z-50 animate-slideUp pointer-events-none px-4 w-full max-w-sm"
-          style={{ bottom: "calc(5.5rem + var(--safe-bottom))" }}
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 animate-slideUp pointer-events-none px-4"
         >
-          <div className="flex items-center gap-2.5 rounded-2xl bg-slate-900/95 backdrop-blur-md border border-cyan-500/30 px-4 py-2.5 shadow-2xl shadow-black/50">
-            <Droplets size={16} className="text-cyan-400 shrink-0" aria-hidden="true" />
-            <p className="text-xs text-white font-medium">
-              Time to hydrate 💧 Take a few sips of water.
+          <div className="flex items-center gap-2.5 rounded-chip bg-surface-2/95 backdrop-blur-md border border-info/40 px-4 py-2.5 shadow-elevated">
+            <Droplets
+              size={16}
+              className="text-info shrink-0"
+              aria-hidden="true"
+            />
+            <p className="text-xs text-ink font-semibold">
+              Hydration check — take a few sips of water.
             </p>
           </div>
         </div>
       )}
+
+      {/* ═══ SESSION PLAN SHEET ═══ */}
+      <Modal
+        isOpen={showSessionPlan}
+        onClose={() => {
+          setShowSessionPlan(false);
+          setAddSearch("");
+        }}
+        title="Session Exercises"
+        maxWidth="max-w-lg"
+        position="bottom"
+      >
+        <div className="p-4 space-y-4">
+          <div className="space-y-2">
+            <p className="type-label text-ink-muted">
+              Current order ({totalExercises})
+            </p>
+            <div className="space-y-1.5 max-h-56 overflow-y-auto pe-1">
+              {(activeWorkout.exercises || []).map((entry, idx) => {
+                const exObj = exercises.find((e) => e.id === entry.exerciseId);
+                const doneSets = (entry.sets || []).filter((s) => s.done).length;
+                const totalSets = (entry.sets || []).length;
+                const isCurrent = idx === currentIndex;
+                return (
+                  <div
+                    key={`${entry.exerciseId}-${idx}`}
+                    className={`flex items-center gap-2 rounded-input border px-3 py-2 ${
+                      isCurrent
+                        ? "border-brand/50 bg-brand/10"
+                        : "border-edge bg-surface-2/70"
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCurrentIndex(idx);
+                        setShowSessionPlan(false);
+                      }}
+                      className="flex-1 min-w-0 text-start"
+                    >
+                      <p className="text-xs font-bold text-ink truncate">
+                        {idx + 1}. {exObj?.name || entry.exerciseId}
+                      </p>
+                      <p className="text-[11px] text-ink-muted tabular-nums">
+                        {doneSets}/{totalSets} sets
+                        {exObj?.muscle ? ` · ${exObj.muscle}` : ""}
+                      </p>
+                    </button>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        disabled={idx === 0}
+                        onClick={() => {
+                          reorderExerciseInWorkout(idx, idx - 1);
+                          if (currentIndex === idx) setCurrentIndex(idx - 1);
+                          else if (currentIndex === idx - 1)
+                            setCurrentIndex(idx);
+                        }}
+                        aria-label={`Move ${exObj?.name || "exercise"} up`}
+                        className="flex h-9 w-9 items-center justify-center rounded-lg border border-edge bg-surface-1 text-ink-muted hover:text-ink disabled:opacity-25"
+                      >
+                        <ArrowUp size={14} aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={idx === totalExercises - 1}
+                        onClick={() => {
+                          reorderExerciseInWorkout(idx, idx + 1);
+                          if (currentIndex === idx) setCurrentIndex(idx + 1);
+                          else if (currentIndex === idx + 1)
+                            setCurrentIndex(idx);
+                        }}
+                        aria-label={`Move ${exObj?.name || "exercise"} down`}
+                        className="flex h-9 w-9 items-center justify-center rounded-lg border border-edge bg-surface-1 text-ink-muted hover:text-ink disabled:opacity-25"
+                      >
+                        <ArrowDown size={14} aria-hidden="true" />
+                      </button>
+                      {totalExercises > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            removeExerciseFromWorkout(idx);
+                            if (currentIndex >= totalExercises - 1) {
+                              setCurrentIndex(Math.max(0, totalExercises - 2));
+                            } else if (idx < currentIndex) {
+                              setCurrentIndex((c) => Math.max(0, c - 1));
+                            }
+                          }}
+                          aria-label={`Remove ${exObj?.name || "exercise"}`}
+                          className="flex h-9 w-9 items-center justify-center rounded-lg border border-edge text-ink-muted hover:border-danger/40 hover:text-danger"
+                        >
+                          <Trash2 size={14} aria-hidden="true" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="border-t border-edge pt-3 space-y-2.5">
+            <p className="type-label text-ink-muted flex items-center gap-1.5">
+              <Plus size={13} className="text-brand" aria-hidden="true" /> Add
+              exercise to session
+            </p>
+            <div className="relative">
+              <Search
+                size={15}
+                className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-ink-subtle"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                value={addSearch}
+                onChange={(e) => setAddSearch(e.target.value)}
+                placeholder="Search by name, muscle, or Arabic..."
+                aria-label="Search exercises to add"
+                className="w-full min-h-11 rounded-input border border-edge-strong bg-surface-2 ps-9 pe-3 text-xs text-ink placeholder:text-ink-subtle"
+              />
+            </div>
+            <div className="space-y-1.5 max-h-48 overflow-y-auto pe-1">
+              {exercises
+                .filter((ex) => {
+                  const q = addSearch.trim().toLowerCase();
+                  if (!q) return true;
+                  return (
+                    ex.name.toLowerCase().includes(q) ||
+                    (ex.nameAr && ex.nameAr.includes(addSearch.trim())) ||
+                    (ex.muscle && ex.muscle.toLowerCase().includes(q))
+                  );
+                })
+                .slice(0, 12)
+                .map((ex) => (
+                  <button
+                    key={ex.id}
+                    type="button"
+                    onClick={() => {
+                      addExerciseToWorkout(ex.id);
+                      setCurrentIndex(totalExercises);
+                      setShowSessionPlan(false);
+                      setAddSearch("");
+                    }}
+                    className="w-full min-h-11 flex items-center justify-between gap-2 rounded-input border border-edge bg-surface-2/60 hover:border-brand/50 px-3 py-2 text-start transition-colors"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-ink truncate">
+                        {ex.name}
+                      </p>
+                      <p className="text-[11px] text-ink-muted truncate">
+                        {ex.muscle}
+                        {ex.nameAr ? ` · ${ex.nameAr}` : ""}
+                      </p>
+                    </div>
+                    <span className="inline-flex items-center gap-1 rounded-chip bg-brand/15 border border-brand/30 px-2.5 py-1 text-[11px] font-bold text-brand shrink-0">
+                      <Plus size={12} aria-hidden="true" /> Add
+                    </span>
+                  </button>
+                ))}
+            </div>
+          </div>
+        </div>
+      </Modal>
 
       <Modal
         isOpen={showCoverage}
@@ -606,6 +776,7 @@ export default function ActiveWorkout() {
           />
         </div>
       </Modal>
+
       <ConfirmDialog
         isOpen={showConfirmFinish}
         onClose={() => setShowConfirmFinish(false)}
@@ -628,7 +799,6 @@ export default function ActiveWorkout() {
         variant="danger"
       />
 
-      {/* Missing Angle Swap Modal */}
       {showAngleSwapModal && currentExercise && (
         <SwapExerciseModal
           isOpen={showAngleSwapModal}
@@ -642,7 +812,6 @@ export default function ActiveWorkout() {
         />
       )}
 
-      {/* Shareable Workout Receipt Modal */}
       {completedSession && (
         <WorkoutReceiptModal
           isOpen={Boolean(completedSession)}
