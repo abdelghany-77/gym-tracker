@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" role="img" aria-label="Pendulum Squat Machine anatomical illustration">
+  <defs>
+    <radialGradient id="bg" cx="45%" cy="45%" r="70%">
+      <stop offset="0%" stop-color="#161f31"/>
+      <stop offset="100%" stop-color="#0b0f17"/>
+    </radialGradient>
+    <linearGradient id="body" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#334155"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+    <linearGradient id="primary" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f43f5e"/>
+      <stop offset="100%" stop-color="#be123c"/>
+    </linearGradient>
+    <linearGradient id="secondary" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#b45309"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="480" fill="url(#bg)"/>
+  <g stroke="#1e293b" stroke-width="1" opacity="0.55">
+    <line x1="0" y1="96" x2="640" y2="96"/>
+    <line x1="0" y1="240" x2="640" y2="240"/>
+    <line x1="0" y1="384" x2="640" y2="384"/>
+    <line x1="320" y1="0" x2="320" y2="480"/>
+  </g>
+  <!-- Anatomical Silhouette -->
+  <g>
+    <circle cx="160" cy="64" r="24" fill="url(#body)" stroke="#475569" stroke-width="2"/>
+    <rect x="148" y="88" width="24" height="18" rx="6" fill="url(#body)"/>
+    <path d="M 114 114 L 206 114 L 236 154 L 248 282 L 222 284 L 208 190 L 198 256 L 200 452 L 166 452 L 162 298 L 158 298 L 154 452 L 120 452 L 122 256 L 112 190 L 98 284 L 72 282 L 84 154 Z" fill="url(#body)" stroke="#475569" stroke-width="2"/>
+    <path d="M 122 248 Q 140 244 156 254 L 156 272 Q 134 274 120 264 Z" fill="url(#secondary)" stroke="#92400e" stroke-width="1.5" opacity="0.92"/>
+    <path d="M 198 248 Q 180 244 164 254 L 164 272 Q 186 274 200 264 Z" fill="url(#secondary)" stroke="#92400e" stroke-width="1.5" opacity="0.92"/>
+    <path d="M 124 258 L 156 262 L 152 364 L 122 360 Z" fill="url(#primary)" stroke="#991b1b" stroke-width="1.8"/>
+    <path d="M 196 258 L 164 262 L 168 364 L 198 360 Z" fill="url(#primary)" stroke="#991b1b" stroke-width="1.8"/>
+  </g>
+  <!-- Right Info Panel -->
+  <g font-family="Inter, system-ui, -apple-system, sans-serif">
+    <rect x="342" y="34" width="268" height="412" rx="20" fill="#131a28" stroke="#1e293b" stroke-width="1.5"/>
+    <rect x="362" y="54" width="120" height="24" rx="12" fill="#1a2233" stroke="#334155"/>
+    <text x="422" y="70" text-anchor="middle" fill="#94a3b8" font-size="10" font-weight="700" letter-spacing="1">ANTERIOR VIEW</text>
+    <text x="362" y="112" fill="#ffffff" font-size="18" font-weight="800">Pendulum Squat Machine</text>
+    <text x="362" y="136" fill="#34d399" font-size="12" font-weight="700">LEGS · MACHINE</text>
+    <!-- Movement Vector Box -->
+    <rect x="362" y="160" width="228" height="140" rx="16" fill="#0b0f17" stroke="#1e293b"/>
+    <text x="476" y="178" text-anchor="middle" fill="#7c8ea6" font-size="10" font-weight="700" letter-spacing="1">FORCE VECTOR</text>
+    <path d="M 480 185 L 480 275 M 462 257 L 480 277 L 498 257" stroke="#34d399" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <text x="476" y="290" text-anchor="middle" fill="#94a3b8" font-size="11" font-weight="600">4 SETS × 10 REPS</text>
+    <!-- Legend -->
+    <circle cx="372" cy="336" r="6" fill="#f43f5e"/>
+    <text x="386" y="332" fill="#7c8ea6" font-size="10" font-weight="700" letter-spacing="0.8">PRIMARY TARGET</text>
+    <text x="386" y="350" fill="#ffffff" font-size="12" font-weight="700">Quadriceps (Full-ROM Knee Flexion)</text>
+    <circle cx="372" cy="390" r="6" fill="#f59e0b"/>
+    <text x="386" y="386" fill="#7c8ea6" font-size="10" font-weight="700" letter-spacing="0.8">SYNERGISTS</text>
+    <text x="386" y="404" fill="#cbd5e1" font-size="12" font-weight="600">Gluteus Maximus, Adductors</text>
+  </g>
+</svg>

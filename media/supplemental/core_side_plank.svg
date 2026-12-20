@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" role="img" aria-label="Side Plank anatomical illustration">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="45%" r="65%">
+      <stop offset="0%" stop-color="#141b29"/>
+      <stop offset="100%" stop-color="#0b0f17"/>
+    </radialGradient>
+    <linearGradient id="body" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#cbd5e1"/>
+      <stop offset="55%" stop-color="#94a3b8"/>
+      <stop offset="100%" stop-color="#64748b"/>
+    </linearGradient>
+    <linearGradient id="primary" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ef4444"/>
+      <stop offset="100%" stop-color="#b91c1c"/>
+    </linearGradient>
+    <linearGradient id="secondary" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#b45309"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="480" fill="url(#bg)"/>
+  <!-- Gym mat -->
+  <path d="M72 346 L568 346 L596 376 L44 376 Z" fill="#1e293b" stroke="#334155" stroke-width="2"/>
+  <line x1="72" y1="346" x2="568" y2="346" stroke="#475569" stroke-width="1.5"/>
+  <!-- Alignment guide line -->
+  <line x1="154" y1="210" x2="518" y2="344" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="5 5" opacity="0.35"/>
+  <!-- Support forearm on mat -->
+  <path d="M188 260 L182 342 L116 346 C108 346 108 358 118 358 L194 358 C204 358 208 350 208 340 L214 266 Z" fill="url(#body)" stroke="#1e293b" stroke-width="2"/>
+  <!-- Support shoulder (secondary amber) -->
+  <ellipse cx="204" cy="244" rx="22" ry="18" transform="rotate(-18 204 244)" fill="url(#secondary)" stroke="#78350f" stroke-width="1.5"/>
+  <!-- Head -->
+  <circle cx="152" cy="198" r="28" fill="url(#body)" stroke="#1e293b" stroke-width="2"/>
+  <path d="M174 214 L196 226 L186 244 L166 228 Z" fill="url(#body)"/>
+  <!-- Stacked legs -->
+  <path d="M342 276 L516 334 C526 338 524 354 512 356 L496 356 L332 308 Z" fill="url(#body)" stroke="#1e293b" stroke-width="2"/>
+  <path d="M348 262 L516 322 C526 326 524 340 512 342 L338 292 Z" fill="url(#body)" stroke="#1e293b" stroke-width="2"/>
+  <!-- Torso base -->
+  <path d="M196 220 L356 260 L344 312 L192 272 Z" fill="url(#body)" stroke="#1e293b" stroke-width="2"/>
+  <!-- Primary target: Obliques & lateral core (crimson) -->
+  <path d="M236 248 L334 274 L326 306 L228 280 Z" fill="url(#primary)" stroke="#7f1d1d" stroke-width="1.5"/>
+  <path d="M258 256 L252 284 M284 262 L278 290 M310 268 L304 298" stroke="#fca5a5" stroke-width="1.5" opacity="0.55"/>
+  <!-- Secondary target: Gluteus medius (amber) -->
+  <path d="M332 256 C356 254 374 266 372 286 C366 296 346 298 332 288 Z" fill="url(#secondary)" stroke="#78350f" stroke-width="1.5"/>
+  <!-- Top arm resting along hip -->
+  <path d="M222 222 L286 232 L332 254 C338 258 334 268 324 266 L278 248 L216 238 Z" fill="url(#body)" stroke="#1e293b" stroke-width="2"/>
+</svg>
