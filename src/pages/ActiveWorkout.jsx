@@ -322,9 +322,9 @@ export default function ActiveWorkout() {
   };
 
   return (
-    <div className="max-w-6xl mx-auto min-w-0 bg-base pb-24 lg:pb-12">
-      {/* ═══ STICKY BLURRED SESSION HEADER ═══ */}
-      <header className="sticky top-0 z-30 bg-base/90 backdrop-blur-xl border-b border-edge px-3 sm:px-5 lg:px-8 pt-2.5 pb-2.5 space-y-2">
+    <div className="max-w-6xl mx-auto min-w-0 bg-base pb-24 lg:pb-10">
+      {/* ═══ COMPACT STICKY SESSION HEADER ═══ */}
+      <header className="sticky top-0 z-30 bg-base/92 backdrop-blur-xl border-b border-edge px-2.5 sm:px-5 lg:px-8 pt-2 pb-1.5 space-y-1.5">
         {/* Row 1: Back, Session Title + Hero Elapsed Timer, Actions */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0 flex-1">
@@ -552,7 +552,7 @@ export default function ActiveWorkout() {
       </header>
 
       {/* ═══ MAIN EXECUTION AREA ═══ */}
-      <div className="px-3 sm:px-5 lg:px-8 py-3.5 space-y-3.5">
+      <div className="px-2.5 sm:px-5 lg:px-8 py-2.5 space-y-2.5">
         {advanceNotice && (
           <div className="flex items-center justify-between gap-2 p-3 rounded-card bg-brand/10 border border-brand/35 animate-fadeIn">
             <div className="flex items-center gap-2 text-xs min-w-0">

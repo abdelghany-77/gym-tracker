@@ -5,7 +5,7 @@ import ExerciseCard from "./ExerciseCard";
 import useWorkoutStore from "../store/workoutStore";
 import exercisesDatabase from "../data/exercises";
 
-describe("Active Workout ExerciseCard 3D Motion, Anatomy Slider & UX Helpers", () => {
+describe("Active Workout ExerciseCard Hero 3D Video & Minimalist Logger", () => {
   beforeEach(() => {
     useWorkoutStore.setState({
       exercises: exercisesDatabase,
@@ -41,7 +41,7 @@ describe("Active Workout ExerciseCard 3D Motion, Anatomy Slider & UX Helpers", (
     });
   });
 
-  it("renders 3-slide media panel (3D Motion + Targeted Anatomy + Form slides)", () => {
+  it("renders full-bleed 3D Motion video by default and switches cleanly to Anatomy and Form pills", () => {
     const active = useWorkoutStore.getState().activeWorkout;
     render(
       <MemoryRouter>
@@ -52,17 +52,25 @@ describe("Active Workout ExerciseCard 3D Motion, Anatomy Slider & UX Helpers", (
       </MemoryRouter>,
     );
 
-    expect(screen.getByText(/1\/3 · 3D Motion/i)).toBeInTheDocument();
     expect(screen.getByTestId("exercise-motion-video")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Next image slide" }));
-    expect(screen.getByText(/2\/3 · Targeted Anatomy/i)).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Show Targeted Anatomy slide" }),
+    );
+    expect(screen.queryByTestId("exercise-motion-video")).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Zoom Targeted Anatomy" }),
+    ).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Next image slide" }));
-    expect(screen.getByText(/3\/3 · Start \/ Peak Form/i)).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Show Start / Peak Form slide" }),
+    );
+    expect(
+      screen.getByRole("button", { name: "Zoom Start / Peak Form" }),
+    ).toBeInTheDocument();
   });
 
-  it("toggles inline Quick Cues, nudges active weight, adds warm-up ramp, and cycles RPE", () => {
+  it("opens Full guide modal, nudges active weight, cycles active RPE, and adds warm-up ramp", () => {
     const active = useWorkoutStore.getState().activeWorkout;
     render(
       <MemoryRouter>
@@ -73,8 +81,10 @@ describe("Active Workout ExerciseCard 3D Motion, Anatomy Slider & UX Helpers", (
       </MemoryRouter>,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /Quick cues/i }));
-    expect(screen.getByText(/Setup:/i)).toBeInTheDocument();
+    // Open full guide via compact header icon button
+    fireEvent.click(screen.getByRole("button", { name: "Full guide" }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: "Escape" });
 
     fireEvent.click(
       screen.getByRole("button", { name: /Adjust set 1 weight by \+2\.5 kg/i }),
@@ -83,7 +93,7 @@ describe("Active Workout ExerciseCard 3D Motion, Anatomy Slider & UX Helpers", (
       useWorkoutStore.getState().activeWorkout.exercises[0].sets[0].weight,
     ).toBe("82.5");
 
-    // Cycle RPE on set 1
+    // Cycle RPE on active set from compact stepper bar
     fireEvent.click(
       screen.getByRole("button", { name: /Set 1 RPE unset/i }),
     );

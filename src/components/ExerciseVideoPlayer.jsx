@@ -16,6 +16,7 @@ export default function ExerciseVideoPlayer({
   license,
   durationSec,
   compact = false,
+  bgClass = "bg-[#f4f4f1]",
   className = "",
 }) {
   const videoRef = useRef(null);
@@ -150,7 +151,7 @@ export default function ExerciseVideoPlayer({
   if (compact) {
     return (
       <div
-        className={`relative h-full w-full overflow-hidden bg-base ${className}`}
+        className={`relative h-full w-full overflow-hidden ${bgClass} ${className}`}
       >
         <video
           ref={videoRef}
@@ -175,12 +176,12 @@ export default function ExerciseVideoPlayer({
           onError={() => setFailed(true)}
         />
 
-        <div className="absolute bottom-1.5 end-1.5 flex items-center gap-1.5">
+        <div className="absolute bottom-2 end-2 flex items-center gap-1">
           <button
             type="button"
             onClick={cycleSpeed}
             aria-label={`Playback speed ${speed}x, tap to change`}
-            className="flex h-8 min-w-9 items-center justify-center rounded-lg border border-edge-strong bg-surface-1/90 px-2 text-[11px] font-bold text-ink hover:bg-surface-2 transition-colors tabular-nums backdrop-blur-sm"
+            className="flex h-7 min-w-8 items-center justify-center rounded-full border border-black/15 bg-black/65 px-2 text-[11px] font-bold text-white hover:bg-black/80 transition-colors tabular-nums backdrop-blur-sm"
           >
             {speed}x
           </button>
@@ -190,9 +191,9 @@ export default function ExerciseVideoPlayer({
             aria-label={
               isPlaying ? "Pause movement video" : "Play movement video"
             }
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-edge-strong bg-surface-1/90 text-ink hover:bg-surface-2 transition-colors backdrop-blur-sm"
+            className="flex h-7 w-7 items-center justify-center rounded-full border border-black/15 bg-black/65 text-white hover:bg-black/80 transition-colors backdrop-blur-sm"
           >
-            {isPlaying ? <Pause size={13} /> : <Play size={13} />}
+            {isPlaying ? <Pause size={12} /> : <Play size={12} />}
           </button>
         </div>
       </div>

@@ -7,10 +7,7 @@ import {
   ArrowLeftRight,
   TrendingUp,
   TrendingDown,
-  ChevronDown,
-  ChevronUp,
   Copy,
-  AlertTriangle,
   Disc3,
   StickyNote,
   Trophy,
@@ -21,10 +18,9 @@ import ActiveExerciseMediaPanel from "./ActiveExerciseMediaPanel";
 import ExerciseDetails from "./ExerciseDetails";
 import SwapExerciseModal from "./SwapExerciseModal";
 import PlateCalculatorModal from "./PlateCalculatorModal";
-import AngleBadge from "./AngleBadge";
 import { haptics } from "../utils/haptics";
 import { enrichExercise } from "../data/exerciseCatalog";
-import { Badge, Card, IconButton } from "./ui";
+import { Badge, Card } from "./ui";
 
 const SET_TYPE_META = {
   W: {
@@ -78,7 +74,6 @@ function ExerciseCard({ exerciseIndex, exerciseData, onAllSetsComplete }) {
 
   const [showSwap, setShowSwap] = useState(false);
   const [showTechniqueModal, setShowTechniqueModal] = useState(false);
-  const [showQuickCues, setShowQuickCues] = useState(false);
   const [showPlateCalc, setShowPlateCalc] = useState(false);
   const [showNoteEditor, setShowNoteEditor] = useState(false);
 
@@ -209,207 +204,175 @@ function ExerciseCard({ exerciseIndex, exerciseData, onAllSetsComplete }) {
     haptics.light();
   };
 
-  const hasQuickCues = Boolean(
-    exercise.setupAlignment ||
-      exercise.executionCues?.length > 0 ||
-      exercise.commonMistakes?.length > 0,
-  );
+  const activeSet = activeSetIdx >= 0 ? sets[activeSetIdx] : null;
+  const canFill =
+    activeSetIdx >= 0 && (Boolean(ghostData) || sets.some((s) => s.weight));
+  const canWarmup =
+    activeSetIdx >= 0 &&
+    !sets.some((s) => s.type === "W") &&
+    (Number(ghostData?.sets[0]?.weight) >= 20 || Number(sets[0]?.weight) >= 20);
+  const showUtilityBar =
+    Boolean(ghostData) || liveStats.workingVolume > 0 || canFill || canWarmup;
+
+  const handleCycleActiveRpe = () => {
+    if (activeSetIdx < 0 || !activeSet) return;
+    const currentRpe =
+      activeSet.rpe === undefined || activeSet.rpe === null
+        ? ""
+        : activeSet.rpe;
+    const idx = RPE_CYCLE.indexOf(currentRpe);
+    const next = RPE_CYCLE[(idx + 1) % RPE_CYCLE.length];
+    updateSet(exerciseIndex, activeSetIdx, "rpe", next);
+    haptics.light();
+  };
 
   return (
     <>
       <Card padding="none" className="overflow-hidden">
         <div className="grid grid-cols-1 lg:grid-cols-12 lg:divide-x lg:divide-edge">
-          {/* ── LEFT COLUMN: Identity, Side-by-Side Media & Form Cues ── */}
-          <div className="lg:col-span-5 p-3.5 space-y-3 border-b lg:border-b-0 border-edge">
-            <div className="flex items-start justify-between gap-2">
+          {/* ── HERO COLUMN: Minimal Header + Edge-to-Edge 3D Video ── */}
+          <div className="lg:col-span-6 flex flex-col">
+            <div className="flex items-center justify-between gap-2 px-3 py-2">
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h2 className="type-section text-ink leading-snug truncate">
+                <div className="flex items-center gap-1.5">
+                  <h2 className="text-[15px] sm:text-base font-extrabold text-ink leading-tight truncate">
                     {exercise.name}
                   </h2>
                   {liveStats.beatPR && (
-                    <Badge tone="highlight" className="animate-prFlash">
-                      <Trophy size={11} aria-hidden="true" /> PR
+                    <Badge tone="highlight" className="animate-prFlash shrink-0">
+                      <Trophy size={10} aria-hidden="true" /> PR
                     </Badge>
                   )}
                 </div>
-                <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-ink-muted">
-                  {exercise.nameAr && (
-                    <span dir="rtl" lang="ar" className="text-ink-muted">
+                <p className="text-[11px] text-ink-muted truncate mt-0.5">
+                  {exercise.nameAr ? (
+                    <span dir="rtl" lang="ar">
                       {exercise.nameAr}
                     </span>
+                  ) : (
+                    exercise.muscle
                   )}
-                  <span aria-hidden="true">·</span>
-                  <span>{exercise.muscle}</span>
-                  {exercise.equipment && (
-                    <span className="capitalize">· {exercise.equipment}</span>
-                  )}
-                  {exercise.targetAngle && (
-                    <AngleBadge angle={exercise.targetAngle} size="xs" />
-                  )}
-                </div>
+                </p>
               </div>
-              <IconButton
-                icon={ArrowLeftRight}
-                label={`Swap ${exercise.name} for another exercise`}
-                title="Swap for same-angle alternative"
-                variant="secondary"
-                size="sm"
-                onClick={() => setShowSwap(true)}
-              />
-            </div>
 
-            <ActiveExerciseMediaPanel exercise={exercise} />
-
-            {/* Form helper buttons */}
-            <div className="flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setShowNoteEditor((v) => !v)}
-                aria-expanded={showNoteEditor}
-                className={`inline-flex min-h-9 items-center gap-1.5 rounded-input border px-3 py-1 text-xs font-semibold transition-colors ${
-                  savedNote
-                    ? "border-warning/40 bg-warning/10 text-warning"
-                    : "border-edge bg-surface-2 text-ink-muted hover:text-ink"
-                }`}
-              >
-                <StickyNote size={13} aria-hidden="true" />
-                {savedNote ? "Note" : "Add note"}
-              </button>
-              {hasQuickCues && (
+              {/* Ultra-compact icon toolbar */}
+              <div className="flex items-center gap-1 shrink-0">
                 <button
                   type="button"
-                  onClick={() => setShowQuickCues((v) => !v)}
-                  aria-expanded={showQuickCues}
-                  className="inline-flex min-h-9 items-center gap-1 rounded-input border border-edge bg-surface-2 px-3 py-1 text-xs font-semibold text-ink-muted hover:text-ink transition-colors"
+                  onClick={() => setShowTechniqueModal(true)}
+                  aria-label="Full guide"
+                  title="Full guide & anatomy"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-edge bg-surface-2 text-ink-muted hover:text-ink transition-colors"
                 >
-                  Quick cues
-                  {showQuickCues ? (
-                    <ChevronUp size={13} aria-hidden="true" />
-                  ) : (
-                    <ChevronDown size={13} aria-hidden="true" />
-                  )}
+                  <Info size={14} aria-hidden="true" />
                 </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setShowTechniqueModal(true)}
-                className="inline-flex min-h-9 items-center gap-1 rounded-input border border-edge bg-surface-2 px-3 py-1 text-xs font-semibold text-ink-muted hover:text-ink transition-colors"
-              >
-                <Info size={13} aria-hidden="true" /> Full guide
-              </button>
+                <button
+                  type="button"
+                  onClick={() => setShowNoteEditor((v) => !v)}
+                  aria-label="Exercise note"
+                  aria-expanded={showNoteEditor}
+                  title="Saved note"
+                  className={`relative flex h-8 w-8 items-center justify-center rounded-lg border transition-colors ${
+                    savedNote
+                      ? "border-warning/40 bg-warning/10 text-warning"
+                      : "border-edge bg-surface-2 text-ink-muted hover:text-ink"
+                  }`}
+                >
+                  <StickyNote size={14} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowPlateCalc(true)}
+                  aria-label="Open plate calculator"
+                  title="Plate calculator"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-edge bg-surface-2 text-ink-muted hover:text-ink transition-colors"
+                >
+                  <Disc3 size={14} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowSwap(true)}
+                  aria-label={`Swap ${exercise.name} for another exercise`}
+                  title="Swap exercise"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-edge bg-surface-2 text-ink-muted hover:text-ink transition-colors"
+                >
+                  <ArrowLeftRight size={14} aria-hidden="true" />
+                </button>
+              </div>
             </div>
+
+            {/* Full-bleed Hero 3D Video / Anatomy Stage */}
+            <ActiveExerciseMediaPanel exercise={exercise} />
 
             {savedNote && !showNoteEditor && (
               <button
                 type="button"
                 onClick={() => setShowNoteEditor(true)}
-                className="w-full text-start rounded-input border border-warning/30 bg-warning/8 px-3 py-2 text-xs text-ink hover:border-warning/50 transition-colors flex items-start gap-2"
+                className="mx-3 my-2 text-start rounded-lg border border-warning/30 bg-warning/8 px-2.5 py-1.5 text-[11px] text-ink hover:border-warning/50 transition-colors flex items-center gap-1.5"
               >
                 <StickyNote
-                  size={13}
-                  className="text-warning shrink-0 mt-0.5"
+                  size={12}
+                  className="text-warning shrink-0"
                   aria-hidden="true"
                 />
-                <span className="leading-snug">{savedNote}</span>
+                <span className="truncate">{savedNote}</span>
               </button>
             )}
 
             {showNoteEditor && (
-              <div className="rounded-input border border-edge-strong bg-surface-2 p-2.5 space-y-1.5">
-                <label
-                  htmlFor={`note-${exerciseId}`}
-                  className="block text-[11px] font-semibold text-ink-muted"
-                >
-                  Saved cue / seat setting (persists for future sessions)
+              <div className="mx-3 my-2 rounded-lg border border-edge-strong bg-surface-2 p-2">
+                <label htmlFor={`note-${exerciseId}`} className="sr-only">
+                  Exercise note
                 </label>
                 <textarea
                   id={`note-${exerciseId}`}
                   rows={2}
                   value={savedNote}
                   onChange={(e) => setExerciseNote(exerciseId, e.target.value)}
-                  placeholder="e.g., Bench notch 3 · Pause 1s at bottom · Wide grip"
-                  className="w-full rounded-lg border border-edge bg-surface-1 px-2.5 py-2 text-xs text-ink placeholder:text-ink-subtle resize-none"
+                  placeholder="Seat notch, grip width, cue…"
+                  className="w-full rounded-md border border-edge bg-surface-1 px-2.5 py-1.5 text-xs text-ink placeholder:text-ink-subtle resize-none"
                 />
-              </div>
-            )}
-
-            {showQuickCues && hasQuickCues && (
-              <div className="rounded-input border border-edge bg-surface-2/80 p-3 space-y-1.5 text-xs">
-                {exercise.setupAlignment && (
-                  <p className="text-ink-muted leading-relaxed">
-                    <span className="font-bold text-ink">Setup: </span>
-                    {exercise.setupAlignment}
-                  </p>
-                )}
-                {exercise.executionCues?.length > 0 && (
-                  <ol className="list-decimal ps-4 space-y-0.5 text-ink-muted leading-relaxed">
-                    {exercise.executionCues.map((cue, idx) => (
-                      <li key={idx}>{cue}</li>
-                    ))}
-                  </ol>
-                )}
-                {exercise.commonMistakes?.length > 0 && (
-                  <div className="pt-1.5 border-t border-edge flex items-start gap-1.5 text-ink-muted">
-                    <AlertTriangle
-                      size={13}
-                      className="text-warning shrink-0 mt-0.5"
-                      aria-hidden="true"
-                    />
-                    <span>
-                      <strong className="text-ink">Avoid: </strong>
-                      {exercise.commonMistakes[0]}
-                    </span>
-                  </div>
-                )}
               </div>
             )}
           </div>
 
-          {/* ── RIGHT COLUMN: Set Logger Table ── */}
-          <div className="lg:col-span-7 flex flex-col">
-            {/* Previous Baseline + Utility Actions */}
-            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-2 px-3.5 py-2.5 border-b border-edge bg-surface-2/40 text-xs">
-              <div className="min-w-0 flex items-center gap-2 flex-wrap">
-                <span className="text-ink-muted">
-                  Prev:{" "}
-                  <span className="text-ink font-semibold tabular-nums">
-                    {ghostData
-                      ? ghostData.sets
+          {/* ── SET LOGGER COLUMN: Clean & Distraction-Free ── */}
+          <div className="lg:col-span-6 flex flex-col">
+            {showUtilityBar && (
+              <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 border-b border-edge bg-surface-2/40 text-[11px]">
+                <div className="min-w-0 flex items-center gap-2 truncate">
+                  {ghostData && (
+                    <span className="text-ink-muted truncate">
+                      Last:{" "}
+                      <span className="text-ink font-semibold tabular-nums">
+                        {ghostData.sets
                           .map((s) => `${s.weight || 0}×${s.reps || 0}`)
-                          .join(" · ")
-                      : "None"}
-                  </span>
-                </span>
-                {liveStats.workingVolume > 0 && (
-                  <span className="text-ink-muted tabular-nums">
-                    ·{" "}
-                    <strong className="text-ink">
-                      {liveStats.workingVolume.toLocaleString()} kg
-                    </strong>
-                    {liveStats.bestE1rm > 0
-                      ? ` (e1RM ${liveStats.bestE1rm})`
-                      : ""}
-                  </span>
-                )}
-              </div>
+                          .join(" · ")}
+                      </span>
+                    </span>
+                  )}
+                  {liveStats.workingVolume > 0 && (
+                    <span className="text-ink-muted tabular-nums shrink-0">
+                      {ghostData ? "· " : ""}
+                      <strong className="text-ink">
+                        {liveStats.workingVolume.toLocaleString()} kg
+                      </strong>
+                    </span>
+                  )}
+                </div>
 
-              <div className="flex items-center gap-1.5 shrink-0">
-                {activeSetIdx >= 0 &&
-                  (ghostData || sets.some((s) => s.weight)) && (
+                <div className="flex items-center gap-1 shrink-0">
+                  {canFill && (
                     <button
                       type="button"
                       onClick={handleQuickFill}
-                      className="inline-flex min-h-9 items-center gap-1 rounded-input border border-edge bg-surface-2 px-2.5 text-xs font-semibold text-ink hover:bg-surface-3 transition-colors"
-                      title="Auto-fill remaining sets from previous log or first set"
+                      className="inline-flex h-7 items-center gap-1 rounded-lg border border-edge bg-surface-2 px-2 text-[11px] font-semibold text-ink hover:bg-surface-3 transition-colors"
+                      title="Auto-fill remaining sets"
                     >
-                      <Copy size={12} aria-hidden="true" /> Fill
+                      <Copy size={11} aria-hidden="true" /> Fill
                     </button>
                   )}
-                {activeSetIdx >= 0 &&
-                  !sets.some((s) => s.type === "W") &&
-                  (Number(ghostData?.sets[0]?.weight) >= 20 ||
-                    Number(sets[0]?.weight) >= 20) && (
+                  {canWarmup && (
                     <button
                       type="button"
                       onClick={() => {
@@ -420,67 +383,61 @@ function ExerciseCard({ exerciseIndex, exerciseData, onAllSetsComplete }) {
                         addWarmupSets?.(exerciseIndex, base);
                         haptics.light();
                       }}
-                      className="inline-flex min-h-9 items-center gap-1 rounded-input border border-warning/35 bg-warning/10 px-2.5 text-xs font-semibold text-warning hover:bg-warning/15 transition-colors"
-                      title="Prepend 3 smart warm-up ramp sets (50%, 70%, 85%)"
+                      className="inline-flex h-7 items-center gap-1 rounded-lg border border-warning/35 bg-warning/10 px-2 text-[11px] font-semibold text-warning hover:bg-warning/15 transition-colors"
+                      title="Prepend 3 smart warm-up sets"
                     >
-                      <Flame size={12} aria-hidden="true" /> Warm-up
+                      <Flame size={11} aria-hidden="true" /> Warm-up
                     </button>
                   )}
-                {activeSetIdx >= 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setShowPlateCalc(true)}
-                    className="inline-flex min-h-9 items-center gap-1 rounded-input border border-edge bg-surface-2 px-2.5 text-xs font-semibold text-ink hover:bg-surface-3 transition-colors"
-                    aria-label="Open plate calculator"
-                    title="Calculate barbell plates per side"
-                  >
-                    <Disc3 size={12} aria-hidden="true" /> Plates
-                  </button>
-                )}
+                </div>
               </div>
-            </div>
+            )}
 
-            {/* Active Set Thumb-Friendly Stepper Strip */}
-            <div className="p-3 sm:p-4 space-y-2 flex-1">
+            <div className="p-2.5 sm:p-3 space-y-1.5 flex-1">
+              {/* Compact Active Set Stepper Strip */}
               {activeSetIdx >= 0 && (
-                <div className="flex flex-wrap items-center justify-between gap-2 pb-1.5">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-xs font-semibold text-ink-muted">
-                      Set{" "}
-                      <strong className="text-ink tabular-nums">
-                        {activeSetIdx + 1}
-                      </strong>
-                    </span>
-                    <div className="flex items-center gap-1">
-                      {[-5, -2.5, +2.5, +5].map((delta) => (
-                        <button
-                          key={delta}
-                          type="button"
-                          onClick={() => handleNudgeActiveWeight(delta)}
-                          aria-label={`Adjust set ${activeSetIdx + 1} weight by ${delta > 0 ? `+${delta}` : delta} kg`}
-                          className="min-h-9 min-w-10 rounded-input border border-edge-strong bg-surface-2 px-2 text-xs font-bold text-ink hover:bg-surface-3 active:scale-[0.96] transition-all tabular-nums"
-                        >
-                          {delta > 0 ? `+${delta}` : delta}
-                        </button>
-                      ))}
-                    </div>
+                <div className="flex items-center justify-between gap-1.5 pb-1 overflow-x-auto no-scrollbar">
+                  <div className="flex items-center gap-1 shrink-0">
+                    {[-5, -2.5, +2.5, +5].map((delta) => (
+                      <button
+                        key={delta}
+                        type="button"
+                        onClick={() => handleNudgeActiveWeight(delta)}
+                        aria-label={`Adjust set ${activeSetIdx + 1} weight by ${delta > 0 ? `+${delta}` : delta} kg`}
+                        className="h-8 min-w-9 rounded-lg border border-edge-strong bg-surface-2 px-2 text-[11px] font-bold text-ink hover:bg-surface-3 active:scale-[0.96] transition-all tabular-nums"
+                      >
+                        {delta > 0 ? `+${delta}` : delta}
+                      </button>
+                    ))}
                   </div>
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={handleCycleActiveRpe}
+                      aria-label={`Set ${activeSetIdx + 1} RPE ${activeSet?.rpe || "unset"}. Tap to cycle`}
+                      className={`h-8 rounded-lg border px-2 text-[11px] font-bold tabular-nums transition-colors ${
+                        activeSet?.rpe
+                          ? "border-brand/40 bg-brand/12 text-brand"
+                          : "border-edge bg-surface-2 text-ink-muted hover:text-ink"
+                      }`}
+                    >
+                      {activeSet?.rpe ? `RPE ${activeSet.rpe}` : "RPE"}
+                    </button>
                     <button
                       type="button"
                       onClick={() => handleNudgeActiveReps(-1)}
                       aria-label={`Decrease set ${activeSetIdx + 1} reps by 1`}
-                      className="min-h-9 min-w-9 rounded-input border border-edge bg-surface-2 px-2 text-xs font-bold text-ink-muted hover:text-ink active:scale-[0.96] tabular-nums"
+                      className="h-8 min-w-7 rounded-lg border border-edge bg-surface-2 px-1.5 text-[11px] font-bold text-ink-muted hover:text-ink active:scale-[0.96] tabular-nums"
                     >
-                      -1 rep
+                      -1
                     </button>
                     <button
                       type="button"
                       onClick={() => handleNudgeActiveReps(1)}
                       aria-label={`Increase set ${activeSetIdx + 1} reps by 1`}
-                      className="min-h-9 min-w-9 rounded-input border border-edge bg-surface-2 px-2 text-xs font-bold text-ink-muted hover:text-ink active:scale-[0.96] tabular-nums"
+                      className="h-8 min-w-7 rounded-lg border border-edge bg-surface-2 px-1.5 text-[11px] font-bold text-ink-muted hover:text-ink active:scale-[0.96] tabular-nums"
                     >
-                      +1 rep
+                      +1
                     </button>
                   </div>
                 </div>
@@ -488,16 +445,16 @@ function ExerciseCard({ exerciseIndex, exerciseData, onAllSetsComplete }) {
 
               {/* Table Header */}
               <div
-                className={`${SET_GRID} type-label text-ink-subtle px-1.5 pb-1.5 border-b border-edge`}
+                className={`${SET_GRID} text-[10px] font-bold uppercase tracking-[0.06em] text-ink-subtle px-1 pb-1 border-b border-edge`}
               >
-                <span className="text-center">Set</span>
+                <span className="text-center">#</span>
                 <span className="text-center">Type</span>
                 <span className="text-center">kg</span>
                 <span className="text-center">Reps</span>
                 <span className="text-center">Done</span>
               </div>
 
-              {/* Set Rows */}
+              {/* Clean Set Rows */}
               {sets.map((set, si) => {
                 const typeMeta = SET_TYPE_META[set.type || "N"];
                 const isActiveRow = si === activeSetIdx;
@@ -507,10 +464,34 @@ function ExerciseCard({ exerciseIndex, exerciseData, onAllSetsComplete }) {
                   personalRecord > 0 &&
                   Number(set.weight) > personalRecord;
 
+                const deltaInfo =
+                  ghostData?.sets[si] &&
+                  (set.weight || set.reps) &&
+                  (set.type || "N") !== "W"
+                    ? (() => {
+                        const prevW = Number(ghostData.sets[si].weight) || 0;
+                        const prevR = Number(ghostData.sets[si].reps) || 0;
+                        const curW = Number(set.weight) || 0;
+                        const curR = Number(set.reps) || 0;
+                        const wDiff = Math.round((curW - prevW) * 10) / 10;
+                        const rDiff = curR - prevR;
+                        if (curW > 0 && wDiff > 0)
+                          return { type: "up", text: `+${wDiff} kg` };
+                        if (curW > 0 && wDiff === 0 && curR > 0 && rDiff > 0)
+                          return {
+                            type: "up",
+                            text: `+${rDiff} rep${rDiff > 1 ? "s" : ""}`,
+                          };
+                        if (curW > 0 && wDiff < 0)
+                          return { type: "down", text: `${wDiff} kg` };
+                        return null;
+                      })()
+                    : null;
+
                 return (
                   <div
                     key={si}
-                    className={`${SET_GRID} px-1.5 py-2 rounded-input relative transition-colors duration-150 border ${
+                    className={`${SET_GRID} px-1 py-1.5 rounded-input relative transition-colors duration-150 border ${
                       isNewPRRow
                         ? "border-highlight/50 bg-highlight/10 animate-prFlash"
                         : set.done
@@ -525,7 +506,7 @@ function ExerciseCard({ exerciseIndex, exerciseData, onAllSetsComplete }) {
                     {/* Set Number */}
                     <div className="flex items-center justify-center">
                       <span
-                        className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold tabular-nums transition-colors ${
+                        className={`w-6 h-6 rounded-md flex items-center justify-center text-xs font-bold tabular-nums transition-colors ${
                           set.done
                             ? "text-brand-ink bg-brand"
                             : isActiveRow
@@ -544,7 +525,7 @@ function ExerciseCard({ exerciseIndex, exerciseData, onAllSetsComplete }) {
                         cycleSetType(exerciseIndex, si);
                         haptics.light();
                       }}
-                      className={`w-9 h-10 rounded-lg flex items-center justify-center text-xs font-extrabold border transition-all active:scale-[0.94] ${typeMeta.badge}`}
+                      className={`w-9 h-9 rounded-lg flex items-center justify-center text-xs font-extrabold border transition-all active:scale-[0.94] ${typeMeta.badge}`}
                       aria-label={`Set ${si + 1} type: ${typeMeta.nameEn}. Tap to change`}
                       title={`${typeMeta.nameEn} / ${typeMeta.nameAr}`}
                     >
@@ -568,7 +549,7 @@ function ExerciseCard({ exerciseIndex, exerciseData, onAllSetsComplete }) {
                           event.target.value,
                         )
                       }
-                      className="h-11 min-w-0 w-full rounded-input border border-edge-strong bg-base/70 px-2 text-center text-base font-bold tabular-nums text-ink placeholder:text-ink-subtle disabled:opacity-75 disabled:border-transparent disabled:bg-transparent"
+                      className="h-10 min-w-0 w-full rounded-lg border border-edge-strong bg-base/70 px-2 text-center text-base font-bold tabular-nums text-ink placeholder:text-ink-subtle disabled:opacity-75 disabled:border-transparent disabled:bg-transparent"
                       aria-label={`Set ${si + 1} weight in kg`}
                     />
 
@@ -586,15 +567,15 @@ function ExerciseCard({ exerciseIndex, exerciseData, onAllSetsComplete }) {
                       onChange={(event) =>
                         updateSet(exerciseIndex, si, "reps", event.target.value)
                       }
-                      className="h-11 min-w-0 w-full rounded-input border border-edge-strong bg-base/70 px-2 text-center text-base font-bold tabular-nums text-ink placeholder:text-ink-subtle disabled:opacity-75 disabled:border-transparent disabled:bg-transparent"
+                      className="h-10 min-w-0 w-full rounded-lg border border-edge-strong bg-base/70 px-2 text-center text-base font-bold tabular-nums text-ink placeholder:text-ink-subtle disabled:opacity-75 disabled:border-transparent disabled:bg-transparent"
                       aria-label={`Set ${si + 1} reps`}
                     />
 
-                    {/* Done Toggle Button (44x44) */}
+                    {/* Done Toggle Button */}
                     <button
                       type="button"
                       onClick={() => handleToggleDone(si)}
-                      className={`w-11 h-11 rounded-input flex items-center justify-center transition-all duration-150 active:scale-[0.95] ${
+                      className={`w-10 h-10 rounded-lg flex items-center justify-center transition-all duration-150 active:scale-[0.95] ${
                         set.done ? "animate-set-complete " : ""
                       }${
                         set.done
@@ -610,119 +591,64 @@ function ExerciseCard({ exerciseIndex, exerciseData, onAllSetsComplete }) {
                       }
                     >
                       <Check
-                        size={18}
+                        size={17}
                         strokeWidth={set.done ? 3 : 2.2}
                         aria-hidden="true"
                       />
                     </button>
 
-                    {/* Optional RPE + Progressive Overload Delta row */}
-                    {((set.type || "N") !== "W" ||
-                      (set.rpe !== undefined && set.rpe !== "")) && (
-                      <div className="col-span-5 flex items-center justify-between gap-2 px-1 pt-0.5">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const currentRpe =
-                              set.rpe === undefined || set.rpe === null
-                                ? ""
-                                : set.rpe;
-                            const idx = RPE_CYCLE.indexOf(currentRpe);
-                            const next =
-                              RPE_CYCLE[(idx + 1) % RPE_CYCLE.length];
-                            updateSet(exerciseIndex, si, "rpe", next);
-                            haptics.light();
-                          }}
-                          aria-label={`Set ${si + 1} RPE ${set.rpe || "unset"}. Tap to cycle`}
-                          className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-bold tabular-nums transition-colors ${
-                            set.rpe
-                              ? "border-brand/40 bg-brand/12 text-brand"
-                              : "border-edge bg-surface-1/60 text-ink-subtle hover:text-ink"
-                          }`}
-                        >
-                          {set.rpe ? `RPE ${set.rpe}` : "+ RPE"}
-                        </button>
-
-                        {ghostData?.sets[si] &&
-                          (set.weight || set.reps) &&
-                          (set.type || "N") !== "W" &&
-                          (() => {
-                            const prevW =
-                              Number(ghostData.sets[si].weight) || 0;
-                            const prevR = Number(ghostData.sets[si].reps) || 0;
-                            const curW = Number(set.weight) || 0;
-                            const curR = Number(set.reps) || 0;
-                            const wDiff = Math.round((curW - prevW) * 10) / 10;
-                            const rDiff = curR - prevR;
-                            if (curW > 0 && wDiff > 0) {
-                              return (
-                                <div className="flex items-center justify-end gap-1 text-[11px] font-semibold tabular-nums text-brand">
-                                  <TrendingUp size={11} aria-hidden="true" />
-                                  <span>+{wDiff} kg vs last</span>
-                                </div>
-                              );
-                            }
-                            if (
-                              curW > 0 &&
-                              wDiff === 0 &&
-                              curR > 0 &&
-                              rDiff > 0
-                            ) {
-                              return (
-                                <div className="flex items-center justify-end gap-1 text-[11px] font-semibold tabular-nums text-brand">
-                                  <TrendingUp size={11} aria-hidden="true" />
-                                  <span>
-                                    +{rDiff} rep{rDiff > 1 ? "s" : ""} vs last
-                                  </span>
-                                </div>
-                              );
-                            }
-                            if (curW > 0 && wDiff < 0) {
-                              return (
-                                <div className="flex items-center justify-end gap-1 text-[11px] font-medium tabular-nums text-ink-muted">
-                                  <TrendingDown
-                                    size={11}
-                                    className="text-highlight"
-                                    aria-hidden="true"
-                                  />
-                                  <span>{wDiff} kg vs last</span>
-                                </div>
-                              );
-                            }
-                            return null;
-                          })()}
+                    {/* Only render extra micro-row when RPE is set or PR delta exists */}
+                    {(Boolean(set.rpe) || deltaInfo) && (
+                      <div className="col-span-5 flex items-center justify-between px-1 text-[10px] font-semibold tabular-nums">
+                        {set.rpe ? (
+                          <span className="text-brand">RPE {set.rpe}</span>
+                        ) : (
+                          <span />
+                        )}
+                        {deltaInfo && (
+                          <span
+                            className={`inline-flex items-center gap-0.5 ${
+                              deltaInfo.type === "up"
+                                ? "text-brand"
+                                : "text-ink-muted"
+                            }`}
+                          >
+                            {deltaInfo.type === "up" ? (
+                              <TrendingUp size={10} aria-hidden="true" />
+                            ) : (
+                              <TrendingDown
+                                size={10}
+                                className="text-highlight"
+                                aria-hidden="true"
+                              />
+                            )}
+                            {deltaInfo.text}
+                          </span>
+                        )}
                       </div>
                     )}
                   </div>
                 );
               })}
 
-              {/* Add / Remove Set Footer */}
-              <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-edge">
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => removeSet(exerciseIndex, sets.length - 1)}
-                    className="min-h-10 text-xs font-semibold text-ink-muted hover:text-danger flex items-center gap-1 transition-colors disabled:opacity-35 px-2.5 rounded-input"
-                    disabled={sets.length <= 1}
-                    aria-label="Remove last set"
-                  >
-                    <Minus size={14} aria-hidden="true" /> Remove
-                  </button>
-                  <span className="hidden sm:inline text-[11px] text-ink-subtle">
-                    <strong className="text-warning">W</strong> Warm-up ·{" "}
-                    <strong className="text-ink-muted">N</strong> Normal ·{" "}
-                    <strong className="text-info">D</strong> Drop ·{" "}
-                    <strong className="text-highlight">F</strong> Failure
-                  </span>
-                </div>
+              {/* Compact Add / Remove Set Footer */}
+              <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-edge">
+                <button
+                  type="button"
+                  onClick={() => removeSet(exerciseIndex, sets.length - 1)}
+                  className="min-h-9 text-xs font-semibold text-ink-muted hover:text-danger flex items-center gap-1 transition-colors disabled:opacity-35 px-2 rounded-lg"
+                  disabled={sets.length <= 1}
+                  aria-label="Remove last set"
+                >
+                  <Minus size={13} aria-hidden="true" /> Remove
+                </button>
                 <button
                   type="button"
                   onClick={() => addSet(exerciseIndex)}
-                  className="min-h-10 text-xs font-bold text-ink bg-surface-2 border border-edge-strong hover:bg-surface-3 flex items-center gap-1 transition-colors px-3.5 rounded-input active:scale-[0.98]"
+                  className="min-h-9 text-xs font-bold text-ink bg-surface-2 border border-edge-strong hover:bg-surface-3 flex items-center gap-1 transition-colors px-3 rounded-lg active:scale-[0.98]"
                   aria-label="Add a set"
                 >
-                  <Plus size={14} aria-hidden="true" /> Add Set
+                  <Plus size={13} aria-hidden="true" /> Add Set
                 </button>
               </div>
             </div>
