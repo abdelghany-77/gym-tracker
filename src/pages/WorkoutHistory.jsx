@@ -20,6 +20,7 @@ import WorkoutReceiptModal from "../components/WorkoutReceiptModal";
 import AngleRadarChart from "../components/AngleRadarChart";
 import ExerciseProgressionChart from "../components/ExerciseProgressionChart";
 import { parseLocalDate } from "../utils/dateUtils";
+import { getCatalogExerciseById } from "../data/exerciseCatalog";
 import {
   useSafeTabParam,
   useOverlayBackHandler,
@@ -82,7 +83,9 @@ export default function WorkoutHistory() {
 
   const getExerciseName = (id) =>
     exerciseById.get(id)?.name ||
+    getCatalogExerciseById(id)?.name ||
     String(id || "")
+      .replace(/^mk_/, "")
       .replace(/[-_]+/g, " ")
       .replace(/\b\w/g, (c) => c.toUpperCase());
 

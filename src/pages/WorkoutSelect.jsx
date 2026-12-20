@@ -9,12 +9,14 @@ import {
   Dumbbell,
   Library,
   Calendar,
+  Zap,
 } from "lucide-react";
 import useWorkoutStore from "../store/workoutStore";
 import ExerciseImage from "../components/ExerciseImage";
 import MuscleRecoveryWidget from "../components/MuscleRecoveryWidget";
 import { ConfirmDialog } from "../components/Modal";
 import { trainingPlans } from "../data/exercises";
+import { getCatalogExerciseById } from "../data/exerciseCatalog";
 import { parseLocalDate } from "../utils/dateUtils";
 import {
   Badge,
@@ -36,6 +38,7 @@ const FILTER_OPTIONS = [
 export default function WorkoutSelect() {
   const navigate = useNavigate();
   const startWorkout = useWorkoutStore((s) => s.startWorkout);
+  const startQuickWorkout = useWorkoutStore((s) => s.startQuickWorkout);
   const activeWorkout = useWorkoutStore((s) => s.activeWorkout);
   const programs = useWorkoutStore((s) => s.programs);
   const exercises = useWorkoutStore((s) => s.exercises);
@@ -124,7 +127,9 @@ export default function WorkoutSelect() {
       useWorkoutStore.getState().getResolvedExercises?.(program.id) ||
       program.exercises ||
       [];
-    return resolvedIds.map((id) => exerciseById.get(id)).filter(Boolean);
+    return resolvedIds
+      .map((id) => exerciseById.get(id) || getCatalogExerciseById(id))
+      .filter(Boolean);
   };
 
   const handleStartWorkout = (programId) => {
@@ -165,28 +170,48 @@ export default function WorkoutSelect() {
               Choose today&apos;s session or preview exercises before lifting
             </p>
           </div>
-          <Button
-            variant="secondary"
-            size="md"
-            iconLeft={Library}
-            onClick={() => navigate("/exercises")}
-            aria-label="Exercise Library"
-          >
-            <span className="hidden sm:inline">Library</span>
-          </Button>
+          <div className="flex items-center gap-2 shrink-0">
+            {!activeWorkout && (
+              <Button
+                variant="primary"
+                size="md"
+                iconLeft={Zap}
+                onClick={() => {
+                  startQuickWorkout({ name: "Freestyle Workout" });
+                  navigate("/workout/active");
+                }}
+                aria-label="Start empty freestyle workout"
+              >
+                <span className="hidden sm:inline">Quick Workout</span>
+                <span className="sm:hidden">Quick</span>
+              </Button>
+            )}
+            <Button
+              variant="secondary"
+              size="md"
+              iconLeft={Library}
+              onClick={() => navigate("/exercises")}
+              aria-label="Exercise Library"
+            >
+              <span className="hidden sm:inline">Library</span>
+            </Button>
+          </div>
         </div>
 
         {/* Plan Architecture Segmented Switcher */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <SegmentedControl
-            label="Training plan switcher"
-            value={activeProgram}
-            onChange={(nextPlan) => {
-              if (nextPlan !== activeProgram) setPendingPlanSwitch(nextPlan);
-            }}
-            options={planOptions}
-            className="w-full sm:w-auto"
-          />
+          <div className="overflow-x-auto no-scrollbar pb-0.5">
+            <SegmentedControl
+              label="Training plan switcher"
+              value={activeProgram}
+              onChange={(nextPlan) => {
+                if (nextPlan !== activeProgram) setPendingPlanSwitch(nextPlan);
+              }}
+              options={planOptions}
+              fullWidth={false}
+              className="min-w-max"
+            />
+          </div>
           <div className="sm:w-52">
             <ProgressBar
               value={weeklyPlanProgress.completed}

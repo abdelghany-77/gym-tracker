@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import useWorkoutStore from "../store/workoutStore";
 import { exercisesDatabase } from "../data/exercises";
+import { fullCatalogById } from "../data/exerciseCatalog";
 import { getAngleLabel } from "../utils/angleUtils";
 import { useOverlayBackHandler } from "../utils/navigationStack";
 import { Badge, Button, IconButton } from "./ui";
@@ -30,6 +31,7 @@ export default function WorkoutReceiptModal({
 
   const exerciseMap = useMemo(() => {
     const map = new Map();
+    fullCatalogById.forEach((e, id) => map.set(id, e));
     exercisesDatabase.forEach((e) => map.set(e.id, e));
     (storeExercises || []).forEach((e) => map.set(e.id, e));
     return map;

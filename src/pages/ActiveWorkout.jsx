@@ -25,6 +25,12 @@ import AngleCoverageBadge from "../components/AngleCoverageBadge";
 import SwapExerciseModal from "../components/SwapExerciseModal";
 import Modal, { ConfirmDialog } from "../components/Modal";
 import WorkoutReceiptModal from "../components/WorkoutReceiptModal";
+import ExerciseImage from "../components/ExerciseImage";
+import {
+  getUnifiedExercises,
+  normalizeSearchText,
+  buildExerciseSearchText,
+} from "../data/exerciseCatalog";
 import { primeAudio, playHydrationChime } from "../utils/audioUtil";
 import {
   isNative,
@@ -50,6 +56,8 @@ export default function ActiveWorkout() {
   const finishWorkout = useWorkoutStore((s) => s.finishWorkout);
   const cancelWorkout = useWorkoutStore((s) => s.cancelWorkout);
   const exercises = useWorkoutStore((s) => s.exercises);
+  const favoriteExercises = useWorkoutStore((s) => s.favoriteExercises || []);
+  const getExerciseById = useWorkoutStore((s) => s.getExerciseById);
   const personalRecords = useWorkoutStore((s) => s.personalRecords);
   const hydrationIntervalMinutes = useWorkoutStore(
     (s) => s.hydrationIntervalMinutes,
@@ -68,6 +76,8 @@ export default function ActiveWorkout() {
   const [showCoverage, setShowCoverage] = useState(false);
   const [showSessionPlan, setShowSessionPlan] = useState(false);
   const [addSearch, setAddSearch] = useState("");
+  const [addMuscleFilter, setAddMuscleFilter] = useState("All");
+  const [addFavOnly, setAddFavOnly] = useState(false);
   const [completedSession, setCompletedSession] = useState(null);
   const [previousPRsSnapshot, setPreviousPRsSnapshot] = useState({});
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -212,13 +222,47 @@ export default function ActiveWorkout() {
     };
   }, [activeWorkout]);
 
+  const unifiedCatalog = useMemo(
+    () => (showSessionPlan ? getUnifiedExercises(exercises) : []),
+    [showSessionPlan, exercises],
+  );
+
+  const filteredAddCandidates = useMemo(() => {
+    if (!showSessionPlan) return [];
+    const words = normalizeSearchText(addSearch).split(/\s+/).filter(Boolean);
+    const favSet = new Set(favoriteExercises);
+    return unifiedCatalog
+      .filter((ex) => {
+        if (addFavOnly && !favSet.has(ex.id)) return false;
+        if (
+          addMuscleFilter !== "All" &&
+          ex.muscle !== addMuscleFilter &&
+          !(ex.anatomicalPrimary || []).includes(addMuscleFilter)
+        ) {
+          return false;
+        }
+        if (words.length > 0) {
+          const hay = buildExerciseSearchText(ex);
+          return words.every((w) => hay.includes(w));
+        }
+        return true;
+      })
+      .slice(0, 24);
+  }, [
+    showSessionPlan,
+    unifiedCatalog,
+    addSearch,
+    addMuscleFilter,
+    addFavOnly,
+    favoriteExercises,
+  ]);
+
   const activeWorkoutExerciseObjs = useMemo(() => {
     if (!activeWorkout?.exercises) return [];
-    const map = new Map(exercises.map((e) => [e.id, e]));
     return activeWorkout.exercises
-      .map((ex) => map.get(ex.exerciseId))
+      .map((ex) => getExerciseById(ex.exerciseId))
       .filter(Boolean);
-  }, [activeWorkout, exercises]);
+  }, [activeWorkout, getExerciseById]);
 
   const formatTime = (s) => {
     const m = Math.floor(s / 60);
@@ -392,9 +436,7 @@ export default function ActiveWorkout() {
                   className="bg-surface-1 text-ink"
                 >
                   {index + 1}/{totalExercises} ·{" "}
-                  {exercises.find(
-                    (exercise) => exercise.id === entry.exerciseId,
-                  )?.name || "Exercise"}
+                  {getExerciseById(entry.exerciseId)?.name || "Exercise"}
                   {(entry.sets || []).length > 0 &&
                   (entry.sets || []).every((set) => set.done)
                     ? " ✓"
@@ -545,6 +587,23 @@ export default function ActiveWorkout() {
           </div>
         )}
 
+        {totalExercises === 0 && (
+          <EmptyState
+            icon={Dumbbell}
+            title="Empty freestyle workout"
+            description="Add any exercise from the 700+ 3D-animated library to start logging sets."
+            action={
+              <Button
+                variant="primary"
+                iconLeft={Plus}
+                onClick={() => setShowSessionPlan(true)}
+              >
+                Add exercise
+              </Button>
+            }
+          />
+        )}
+
         {currentExercise && (
           <div key={currentExercise.exerciseId}>
             <ExerciseCard
@@ -611,7 +670,7 @@ export default function ActiveWorkout() {
             </p>
             <div className="space-y-1.5 max-h-56 overflow-y-auto pe-1">
               {(activeWorkout.exercises || []).map((entry, idx) => {
-                const exObj = exercises.find((e) => e.id === entry.exerciseId);
+                const exObj = getExerciseById(entry.exerciseId);
                 const doneSets = (entry.sets || []).filter((s) => s.done).length;
                 const totalSets = (entry.sets || []).length;
                 const isCurrent = idx === currentIndex;
@@ -696,7 +755,7 @@ export default function ActiveWorkout() {
           <div className="border-t border-edge pt-3 space-y-2.5">
             <p className="type-label text-ink-muted flex items-center gap-1.5">
               <Plus size={13} className="text-brand" aria-hidden="true" /> Add
-              exercise to session
+              exercise from 700+ library
             </p>
             <div className="relative">
               <Search
@@ -708,49 +767,91 @@ export default function ActiveWorkout() {
                 type="search"
                 value={addSearch}
                 onChange={(e) => setAddSearch(e.target.value)}
-                placeholder="Search by name, muscle, or Arabic..."
+                placeholder="Search EN / AR, muscle, or equipment..."
                 aria-label="Search exercises to add"
                 className="w-full min-h-11 rounded-input border border-edge-strong bg-surface-2 ps-9 pe-3 text-xs text-ink placeholder:text-ink-subtle"
               />
             </div>
-            <div className="space-y-1.5 max-h-48 overflow-y-auto pe-1">
-              {exercises
-                .filter((ex) => {
-                  const q = addSearch.trim().toLowerCase();
-                  if (!q) return true;
-                  return (
-                    ex.name.toLowerCase().includes(q) ||
-                    (ex.nameAr && ex.nameAr.includes(addSearch.trim())) ||
-                    (ex.muscle && ex.muscle.toLowerCase().includes(q))
-                  );
-                })
-                .slice(0, 12)
-                .map((ex) => (
-                  <button
-                    key={ex.id}
-                    type="button"
-                    onClick={() => {
-                      addExerciseToWorkout(ex.id);
-                      setCurrentIndex(totalExercises);
-                      setShowSessionPlan(false);
-                      setAddSearch("");
-                    }}
-                    className="w-full min-h-11 flex items-center justify-between gap-2 rounded-input border border-edge bg-surface-2/60 hover:border-brand/50 px-3 py-2 text-start transition-colors"
-                  >
-                    <div className="min-w-0">
-                      <p className="text-xs font-semibold text-ink truncate">
-                        {ex.name}
-                      </p>
-                      <p className="text-[11px] text-ink-muted truncate">
-                        {ex.muscle}
-                        {ex.nameAr ? ` · ${ex.nameAr}` : ""}
-                      </p>
-                    </div>
-                    <span className="inline-flex items-center gap-1 rounded-chip bg-brand/15 border border-brand/30 px-2.5 py-1 text-[11px] font-bold text-brand shrink-0">
-                      <Plus size={12} aria-hidden="true" /> Add
-                    </span>
-                  </button>
-                ))}
+            <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+              {[
+                "All",
+                "Chest",
+                "Back",
+                "Shoulders",
+                "Legs",
+                "Glutes",
+                "Arms",
+                "Core",
+              ].map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => {
+                    setAddFavOnly(false);
+                    setAddMuscleFilter(m);
+                  }}
+                  aria-pressed={!addFavOnly && addMuscleFilter === m}
+                  className={`shrink-0 rounded-chip border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                    !addFavOnly && addMuscleFilter === m
+                      ? "border-brand bg-brand text-brand-ink"
+                      : "border-edge bg-surface-2 text-ink-muted hover:text-ink"
+                  }`}
+                >
+                  {m}
+                </button>
+              ))}
+              {favoriteExercises.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setAddFavOnly((v) => !v)}
+                  aria-pressed={addFavOnly}
+                  className={`shrink-0 rounded-chip border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                    addFavOnly
+                      ? "border-warning/60 bg-warning/20 text-warning"
+                      : "border-edge bg-surface-2 text-ink-muted hover:text-ink"
+                  }`}
+                >
+                  ★ Favorites ({favoriteExercises.length})
+                </button>
+              )}
+            </div>
+            <div className="space-y-1.5 max-h-56 overflow-y-auto pe-1">
+              {filteredAddCandidates.map((ex) => (
+                <button
+                  key={ex.id}
+                  type="button"
+                  onClick={() => {
+                    addExerciseToWorkout(ex.id);
+                    setCurrentIndex(totalExercises);
+                    setShowSessionPlan(false);
+                    setAddSearch("");
+                  }}
+                  className="w-full min-h-12 flex items-center gap-2.5 rounded-input border border-edge bg-surface-2/60 hover:border-brand/50 px-2.5 py-2 text-start transition-colors"
+                >
+                  <ExerciseImage
+                    exercise={ex}
+                    className="h-9 w-9 shrink-0 rounded-lg border border-edge bg-base p-0.5"
+                    compact
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-semibold text-ink truncate">
+                      {ex.name}
+                    </p>
+                    <p className="text-[11px] text-ink-muted truncate">
+                      {ex.muscle}
+                      {ex.nameAr ? ` · ${ex.nameAr}` : ""}
+                    </p>
+                  </div>
+                  <span className="inline-flex items-center gap-1 rounded-chip bg-brand/15 border border-brand/30 px-2.5 py-1 text-[11px] font-bold text-brand shrink-0">
+                    <Plus size={12} aria-hidden="true" /> Add
+                  </span>
+                </button>
+              ))}
+              {filteredAddCandidates.length === 0 && (
+                <p className="py-6 text-center text-xs text-ink-muted">
+                  No matching exercises found.
+                </p>
+              )}
             </div>
           </div>
         </div>

@@ -14,6 +14,7 @@ import {
   Disc3,
   StickyNote,
   Trophy,
+  Flame,
 } from "lucide-react";
 import useWorkoutStore from "../store/workoutStore";
 import ActiveExerciseMediaPanel from "./ActiveExerciseMediaPanel";
@@ -22,6 +23,7 @@ import SwapExerciseModal from "./SwapExerciseModal";
 import PlateCalculatorModal from "./PlateCalculatorModal";
 import AngleBadge from "./AngleBadge";
 import { haptics } from "../utils/haptics";
+import { enrichExercise } from "../data/exerciseCatalog";
 import { Badge, Card, IconButton } from "./ui";
 
 const SET_TYPE_META = {
@@ -37,6 +39,12 @@ const SET_TYPE_META = {
     nameEn: "Normal",
     badge: "bg-surface-2 text-ink-muted border-edge-strong",
   },
+  D: {
+    label: "D",
+    nameAr: "دروب سيت",
+    nameEn: "Drop set",
+    badge: "bg-info/12 text-info border-info/40",
+  },
   F: {
     label: "F",
     nameAr: "فشل عضلي",
@@ -44,6 +52,8 @@ const SET_TYPE_META = {
     badge: "bg-highlight/12 text-highlight border-highlight/40",
   },
 };
+
+const RPE_CYCLE = ["", 7, 8, 9, 10];
 
 const SET_GRID =
   "grid grid-cols-[1.75rem_2.25rem_minmax(0,1fr)_minmax(0,1fr)_2.75rem] gap-1.5 sm:gap-2 items-center";
@@ -56,6 +66,7 @@ function ExerciseCard({ exerciseIndex, exerciseData, onAllSetsComplete }) {
   const toggleSetDone = useWorkoutStore((s) => s.toggleSetDone);
   const cycleSetType = useWorkoutStore((s) => s.cycleSetType);
   const addSet = useWorkoutStore((s) => s.addSet);
+  const addWarmupSets = useWorkoutStore((s) => s.addWarmupSets);
   const removeSet = useWorkoutStore((s) => s.removeSet);
   const history = useWorkoutStore((s) => s.history);
   const exercises = useWorkoutStore((s) => s.exercises);
@@ -71,12 +82,12 @@ function ExerciseCard({ exerciseIndex, exerciseData, onAllSetsComplete }) {
   const [showPlateCalc, setShowPlateCalc] = useState(false);
   const [showNoteEditor, setShowNoteEditor] = useState(false);
 
-  const exercise = useMemo(
-    () =>
+  const exercise = useMemo(() => {
+    const raw =
       exercises.find((item) => item.id === exerciseId) ||
-      getExerciseById(exerciseId),
-    [getExerciseById, exerciseId, exercises],
-  );
+      getExerciseById(exerciseId);
+    return raw ? enrichExercise(raw) : null;
+  }, [getExerciseById, exerciseId, exercises]);
 
   const ghostData = useMemo(() => {
     if (!history.length) return null;
@@ -395,6 +406,26 @@ function ExerciseCard({ exerciseIndex, exerciseData, onAllSetsComplete }) {
                       <Copy size={12} aria-hidden="true" /> Fill
                     </button>
                   )}
+                {activeSetIdx >= 0 &&
+                  !sets.some((s) => s.type === "W") &&
+                  (Number(ghostData?.sets[0]?.weight) >= 20 ||
+                    Number(sets[0]?.weight) >= 20) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const base =
+                          Number(sets[0]?.weight) ||
+                          Number(ghostData?.sets[0]?.weight) ||
+                          0;
+                        addWarmupSets?.(exerciseIndex, base);
+                        haptics.light();
+                      }}
+                      className="inline-flex min-h-9 items-center gap-1 rounded-input border border-warning/35 bg-warning/10 px-2.5 text-xs font-semibold text-warning hover:bg-warning/15 transition-colors"
+                      title="Prepend 3 smart warm-up ramp sets (50%, 70%, 85%)"
+                    >
+                      <Flame size={12} aria-hidden="true" /> Warm-up
+                    </button>
+                  )}
                 {activeSetIdx >= 0 && (
                   <button
                     type="button"
@@ -585,49 +616,83 @@ function ExerciseCard({ exerciseIndex, exerciseData, onAllSetsComplete }) {
                       />
                     </button>
 
-                    {/* Progressive Overload Delta */}
-                    {ghostData?.sets[si] &&
-                      (set.weight || set.reps) &&
-                      (set.type || "N") !== "W" &&
-                      (() => {
-                        const prevW = Number(ghostData.sets[si].weight) || 0;
-                        const prevR = Number(ghostData.sets[si].reps) || 0;
-                        const curW = Number(set.weight) || 0;
-                        const curR = Number(set.reps) || 0;
-                        const wDiff = Math.round((curW - prevW) * 10) / 10;
-                        const rDiff = curR - prevR;
-                        if (curW > 0 && wDiff > 0) {
-                          return (
-                            <div className="col-span-5 flex items-center justify-end gap-1 text-[11px] font-semibold tabular-nums text-brand pe-1">
-                              <TrendingUp size={11} aria-hidden="true" />
-                              <span>+{wDiff} kg vs last</span>
-                            </div>
-                          );
-                        }
-                        if (curW > 0 && wDiff === 0 && curR > 0 && rDiff > 0) {
-                          return (
-                            <div className="col-span-5 flex items-center justify-end gap-1 text-[11px] font-semibold tabular-nums text-brand pe-1">
-                              <TrendingUp size={11} aria-hidden="true" />
-                              <span>
-                                +{rDiff} rep{rDiff > 1 ? "s" : ""} vs last
-                              </span>
-                            </div>
-                          );
-                        }
-                        if (curW > 0 && wDiff < 0) {
-                          return (
-                            <div className="col-span-5 flex items-center justify-end gap-1 text-[11px] font-medium tabular-nums text-ink-muted pe-1">
-                              <TrendingDown
-                                size={11}
-                                className="text-highlight"
-                                aria-hidden="true"
-                              />
-                              <span>{wDiff} kg vs last</span>
-                            </div>
-                          );
-                        }
-                        return null;
-                      })()}
+                    {/* Optional RPE + Progressive Overload Delta row */}
+                    {((set.type || "N") !== "W" ||
+                      (set.rpe !== undefined && set.rpe !== "")) && (
+                      <div className="col-span-5 flex items-center justify-between gap-2 px-1 pt-0.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const currentRpe =
+                              set.rpe === undefined || set.rpe === null
+                                ? ""
+                                : set.rpe;
+                            const idx = RPE_CYCLE.indexOf(currentRpe);
+                            const next =
+                              RPE_CYCLE[(idx + 1) % RPE_CYCLE.length];
+                            updateSet(exerciseIndex, si, "rpe", next);
+                            haptics.light();
+                          }}
+                          aria-label={`Set ${si + 1} RPE ${set.rpe || "unset"}. Tap to cycle`}
+                          className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-bold tabular-nums transition-colors ${
+                            set.rpe
+                              ? "border-brand/40 bg-brand/12 text-brand"
+                              : "border-edge bg-surface-1/60 text-ink-subtle hover:text-ink"
+                          }`}
+                        >
+                          {set.rpe ? `RPE ${set.rpe}` : "+ RPE"}
+                        </button>
+
+                        {ghostData?.sets[si] &&
+                          (set.weight || set.reps) &&
+                          (set.type || "N") !== "W" &&
+                          (() => {
+                            const prevW =
+                              Number(ghostData.sets[si].weight) || 0;
+                            const prevR = Number(ghostData.sets[si].reps) || 0;
+                            const curW = Number(set.weight) || 0;
+                            const curR = Number(set.reps) || 0;
+                            const wDiff = Math.round((curW - prevW) * 10) / 10;
+                            const rDiff = curR - prevR;
+                            if (curW > 0 && wDiff > 0) {
+                              return (
+                                <div className="flex items-center justify-end gap-1 text-[11px] font-semibold tabular-nums text-brand">
+                                  <TrendingUp size={11} aria-hidden="true" />
+                                  <span>+{wDiff} kg vs last</span>
+                                </div>
+                              );
+                            }
+                            if (
+                              curW > 0 &&
+                              wDiff === 0 &&
+                              curR > 0 &&
+                              rDiff > 0
+                            ) {
+                              return (
+                                <div className="flex items-center justify-end gap-1 text-[11px] font-semibold tabular-nums text-brand">
+                                  <TrendingUp size={11} aria-hidden="true" />
+                                  <span>
+                                    +{rDiff} rep{rDiff > 1 ? "s" : ""} vs last
+                                  </span>
+                                </div>
+                              );
+                            }
+                            if (curW > 0 && wDiff < 0) {
+                              return (
+                                <div className="flex items-center justify-end gap-1 text-[11px] font-medium tabular-nums text-ink-muted">
+                                  <TrendingDown
+                                    size={11}
+                                    className="text-highlight"
+                                    aria-hidden="true"
+                                  />
+                                  <span>{wDiff} kg vs last</span>
+                                </div>
+                              );
+                            }
+                            return null;
+                          })()}
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -647,6 +712,7 @@ function ExerciseCard({ exerciseIndex, exerciseData, onAllSetsComplete }) {
                   <span className="hidden sm:inline text-[11px] text-ink-subtle">
                     <strong className="text-warning">W</strong> Warm-up ·{" "}
                     <strong className="text-ink-muted">N</strong> Normal ·{" "}
+                    <strong className="text-info">D</strong> Drop ·{" "}
                     <strong className="text-highlight">F</strong> Failure
                   </span>
                 </div>

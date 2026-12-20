@@ -5,12 +5,17 @@ import ExerciseLibrary from "./ExerciseLibrary";
 import useWorkoutStore from "../store/workoutStore";
 import exercisesDatabase from "../data/exercises";
 
-describe("ExerciseLibrary Verified Anatomy UX", () => {
+describe("ExerciseLibrary 700+ 3D & Verified Anatomy UX", () => {
   beforeEach(() => {
-    useWorkoutStore.setState({ exercises: exercisesDatabase });
+    localStorage.clear();
+    useWorkoutStore.setState({
+      exercises: exercisesDatabase,
+      favoriteExercises: [],
+      activeWorkout: null,
+    });
   });
 
-  it("filters to the 41 verified anatomy exercises and opens anatomy without video", () => {
+  it("filters to the 41 verified anatomy exercises, shows 3D Motion and switches to Human Anatomy", () => {
     render(
       <MemoryRouter>
         <ExerciseLibrary />
@@ -29,8 +34,17 @@ describe("ExerciseLibrary Verified Anatomy UX", () => {
       screen.getByRole("button", { name: /View Barbell Bench Press details/i }),
     );
 
+    // 3D Motion tab is active by default for matched MoveKit exercises
+    expect(screen.getByTestId("exercise-motion-video")).toBeInTheDocument();
+    expect(screen.getByText(/Targeted Muscles/i)).toBeInTheDocument();
+
+    // Switch to full Anatomy tab to inspect verified plate & SVG atlas
+    const viewGroup = screen.getByRole("group", {
+      name: "Exercise visual view",
+    });
+    fireEvent.click(within(viewGroup).getByRole("button", { name: "Anatomy" }));
+
     expect(screen.getByText("Targeted Anatomy")).toBeInTheDocument();
-    expect(document.querySelector("video")).toBeNull();
     expect(
       screen.getByAltText(/Barbell Bench Press anatomical illustration/i),
     ).toBeInTheDocument();
@@ -38,7 +52,7 @@ describe("ExerciseLibrary Verified Anatomy UX", () => {
     expect(screen.getByText("Secondary:")).toBeInTheDocument();
   });
 
-  it("shows static reference preview for non-verified exercises without video", () => {
+  it("shows 3D Motion and static form tab for non-verified exercises", () => {
     render(
       <MemoryRouter>
         <ExerciseLibrary />
@@ -51,11 +65,16 @@ describe("ExerciseLibrary Verified Anatomy UX", () => {
       }),
     );
 
-    expect(document.querySelector("video")).toBeNull();
+    expect(screen.getByTestId("exercise-motion-video")).toBeInTheDocument();
+
+    const viewGroup = screen.getByRole("group", {
+      name: "Exercise visual view",
+    });
+    fireEvent.click(within(viewGroup).getByRole("button", { name: "Form" }));
     expect(screen.getByText(/Static reference preview/i)).toBeInTheDocument();
   });
 
-  it("filters via interactive body map and opens side-by-side comparison modal", () => {
+  it("filters via 16-muscle interactive body map and opens side-by-side comparison modal", () => {
     render(
       <MemoryRouter>
         <ExerciseLibrary />
@@ -72,8 +91,10 @@ describe("ExerciseLibrary Verified Anatomy UX", () => {
     const gluteButtons = screen.getAllByRole("button", { name: /Glutes/i });
     fireEvent.click(gluteButtons[0]);
 
-    expect(screen.getByRole("status")).toHaveTextContent("8 exercises found");
-    expect(screen.getByText("Barbell Hip Thrust")).toBeInTheDocument();
+    // Full encyclopedia now has far more than 8 Glutes exercises
+    const statusText = screen.getByRole("status").textContent || "";
+    const matchedCount = Number(statusText.match(/(\d+)\s+exercises?/i)?.[1] || 0);
+    expect(matchedCount).toBeGreaterThan(20);
 
     fireEvent.click(screen.getByRole("button", { name: /Reset filters/i }));
     fireEvent.click(

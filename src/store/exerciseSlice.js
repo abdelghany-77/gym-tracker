@@ -1,4 +1,5 @@
 import defaultExercises, { trainingPlans } from "../data/exercises";
+import { getCatalogExerciseById } from "../data/exerciseCatalog";
 import {
   loadFromStorage,
   saveToStorage,
@@ -63,18 +64,40 @@ export const createExerciseSlice = (set, get) => ({
   programs: seedPrograms(),
   weeklySchedule: seedSchedule(),
   activeProgram: loadFromStorage("gym_active_program", "ppl_upper"),
+  favoriteExercises: loadFromStorage("gym_favorite_exercises", []),
   purgeAndSyncDatabase,
+
+  // Toggle favorite status for any exercise ID (curated, custom, or MoveKit mk_*)
+  toggleFavoriteExercise: (exerciseId) => {
+    if (!exerciseId) return;
+    set((state) => {
+      const current = Array.isArray(state.favoriteExercises)
+        ? state.favoriteExercises
+        : [];
+      const exists = current.includes(exerciseId);
+      const updated = exists
+        ? current.filter((id) => id !== exerciseId)
+        : [...current, exerciseId];
+      saveToStorage("gym_favorite_exercises", updated);
+      return { favoriteExercises: updated };
+    });
+  },
 
   // Getters
   getExerciseById: (id) => {
     if (!id) return null;
+    // Always check persisted user/built-in array first to keep exact reference identity
     const found = get().exercises.find((e) => e.id === id);
     if (found) return found;
 
+    // Resolve any MoveKit 697-exercise catalog entry (mk_*)
+    const catalogMatch = getCatalogExerciseById(id);
+    if (catalogMatch) return catalogMatch;
+
     // Graceful fallback for legacy unmatched exercise IDs in history/PRs
     const fallbackName = String(id)
-      .replace(/^(chest_|back_|sh_|leg_|arm_|core_)/, "")
-      .replace(/_/g, " ")
+      .replace(/^(mk_|chest_|back_|sh_|leg_|arm_|core_|glute_|forearm_)/, "")
+      .replace(/[-_]/g, " ")
       .replace(/\b\w/g, (c) => c.toUpperCase());
 
     return {

@@ -14,6 +14,7 @@ import {
   saveToStorage,
 } from "./helpers";
 import { applyTheme, resolveTheme } from "../utils/uiPreferences";
+import { getCatalogExerciseById } from "../data/exerciseCatalog";
 
 // ── Zustand Store (composed from domain slices) ──
 const useWorkoutStore = create((set, get) => ({
@@ -64,7 +65,9 @@ const useWorkoutStore = create((set, get) => ({
     const { exerciseRestTimes, exercises } = get();
     // Per-exercise custom override wins, then the biomechanics-based default.
     if (exerciseRestTimes[exerciseId]) return exerciseRestTimes[exerciseId];
-    const ex = exercises.find((e) => e.id === exerciseId);
+    const ex =
+      exercises.find((e) => e.id === exerciseId) ||
+      getCatalogExerciseById(exerciseId);
     return ex?.restSeconds || 60;
   },
 
@@ -100,6 +103,7 @@ const useWorkoutStore = create((set, get) => ({
       weeklySchedule: loadFromStorage("gym_schedule", get().weeklySchedule),
       customProgramOverrides: loadProgramOverrides(),
       activeProgram: loadFromStorage("gym_active_program", "ppl_upper"),
+      favoriteExercises: loadFromStorage("gym_favorite_exercises", []),
       userProfile: restoredProfile ?? get().userProfile,
       measurements: normalizeMeasurements(
         loadFromStorage(

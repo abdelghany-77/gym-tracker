@@ -6,15 +6,19 @@ import {
   ChevronUp,
   ZoomIn,
   Layers,
-  ImageOff,
+  PlayCircle,
 } from "lucide-react";
 import ImageLightbox from "./ImageLightbox";
+import ExerciseVideoPlayer from "./ExerciseVideoPlayer";
+import AnatomyMuscleDiagram from "./AnatomyMuscleDiagram";
 import { getExerciseMediaInfo } from "../utils/imageUtil";
+import { enrichExercise, getMuscleArLabel } from "../data/exerciseCatalog";
 
 export default function ActiveExerciseMediaPanel({
-  exercise,
+  exercise: rawExercise,
   defaultExpanded = true,
 }) {
+  const exercise = useMemo(() => enrichExercise(rawExercise), [rawExercise]);
   const [expanded, setExpanded] = useState(defaultExpanded);
   const [slideIndex, setSlideIndex] = useState(0);
   const [prevExerciseId, setPrevExerciseId] = useState(exercise?.id);
@@ -32,26 +36,48 @@ export default function ActiveExerciseMediaPanel({
 
   const slides = useMemo(() => {
     const list = [];
-    if (media.anatomyUrl && !failedSrcs[media.anatomyUrl]) {
+    if (media.has3DAnimation && media.motionVideoUrl) {
       list.push({
-        id: "anatomy",
-        label: "Targeted Anatomy",
-        labelAr: "التشريح والعضلة",
-        src: media.anatomyUrl,
-        alt: `${exercise?.name || "Exercise"} anatomical target muscles`,
-      });
-    } else if (media.supplementalUrl && !failedSrcs[media.supplementalUrl]) {
-      list.push({
-        id: "anatomy",
-        label: "Targeted Anatomy",
-        labelAr: "التشريح والعضلة",
-        src: media.supplementalUrl,
-        alt: `${exercise?.name || "Exercise"} anatomical target muscles`,
+        id: "motion",
+        type: "video",
+        label: "3D Motion",
+        labelAr: "حركة ثلاثية الأبعاد",
+        src: media.motionVideoUrl,
+        poster: media.motionPosterUrl,
       });
     }
+
+    // Always include a Targeted Anatomy slide (verified plate or live interactive SVG)
+    const staticAnatomySrc =
+      (media.anatomyUrl && !failedSrcs[media.anatomyUrl]
+        ? media.anatomyUrl
+        : null) ||
+      (media.supplementalUrl && !failedSrcs[media.supplementalUrl]
+        ? media.supplementalUrl
+        : null);
+
+    if (staticAnatomySrc) {
+      list.push({
+        id: "anatomy",
+        type: "image",
+        label: "Targeted Anatomy",
+        labelAr: "التشريح والعضلة",
+        src: staticAnatomySrc,
+        alt: `${exercise?.name || "Exercise"} anatomical target muscles`,
+      });
+    } else {
+      list.push({
+        id: "anatomy",
+        type: "diagram",
+        label: "Targeted Anatomy",
+        labelAr: "التشريح والعضلة",
+      });
+    }
+
     if (media.fallbackImageUrl && !failedSrcs[media.fallbackImageUrl]) {
       list.push({
         id: "form",
+        type: "image",
         label: "Start / Peak Form",
         labelAr: "وضعية البداية والنهاية",
         src: media.fallbackImageUrl,
@@ -60,6 +86,9 @@ export default function ActiveExerciseMediaPanel({
     }
     return list;
   }, [
+    media.has3DAnimation,
+    media.motionVideoUrl,
+    media.motionPosterUrl,
     media.anatomyUrl,
     media.supplementalUrl,
     media.fallbackImageUrl,
@@ -71,6 +100,8 @@ export default function ActiveExerciseMediaPanel({
 
   const safeIndex = slides.length > 0 ? slideIndex % slides.length : 0;
   const activeSlide = slides[safeIndex] || null;
+  const primaryAnat = exercise.anatomicalPrimary || [];
+  const secondaryAnat = exercise.anatomicalSecondary || [];
 
   const goPrev = () => {
     if (slides.length < 2) return;
@@ -102,10 +133,13 @@ export default function ActiveExerciseMediaPanel({
     <div className="rounded-input border border-edge bg-base/60 overflow-hidden">
       {expanded ? (
         <div className="p-2 space-y-1.5">
-          {/* Single-pane Anatomy & Form Image Slider */}
+          {/* Media Slider Pane (3D Motion / Targeted Anatomy / Start & Peak Form) */}
           <div className="flex flex-col rounded-lg border border-edge bg-surface-1 overflow-hidden min-w-0">
             <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 border-b border-edge bg-surface-1 text-[11px]">
-              <span className="font-semibold text-ink truncate">
+              <span className="font-semibold text-ink truncate inline-flex items-center gap-1.5">
+                {activeSlide?.type === "video" && (
+                  <PlayCircle size={12} className="text-brand shrink-0" aria-hidden="true" />
+                )}
                 {activeSlide
                   ? `${safeIndex + 1}/${slides.length} · ${activeSlide.label}`
                   : "Visual Reference"}
@@ -131,62 +165,76 @@ export default function ActiveExerciseMediaPanel({
             </div>
 
             <div
-              className="relative h-36 sm:h-44 lg:h-48 w-full bg-base flex items-center justify-center overflow-hidden select-none"
+              className="relative h-44 sm:h-48 lg:h-52 w-full bg-base flex items-center justify-center overflow-hidden select-none"
               onTouchStart={handleTouchStart}
               onTouchEnd={handleTouchEnd}
             >
-              {activeSlide ? (
+              {activeSlide?.type === "video" && (
+                <ExerciseVideoPlayer
+                  src={activeSlide.src}
+                  poster={activeSlide.poster}
+                  exerciseName={exercise.name}
+                  compact
+                />
+              )}
+
+              {activeSlide?.type === "diagram" && (
+                <div className="flex h-full w-full items-center justify-center p-2 bg-surface-2/40">
+                  <AnatomyMuscleDiagram
+                    primaryMuscles={primaryAnat}
+                    secondaryMuscles={secondaryAnat}
+                    size="sm"
+                    showLegend={false}
+                    interactive={false}
+                  />
+                </div>
+              )}
+
+              {activeSlide?.type === "image" && (
+                <button
+                  type="button"
+                  onClick={() => setLightboxSlide(activeSlide)}
+                  aria-label={`Zoom ${activeSlide.label}`}
+                  className="group relative h-full w-full flex items-center justify-center"
+                >
+                  <img
+                    src={activeSlide.src}
+                    alt={activeSlide.alt}
+                    className="h-full w-full object-contain"
+                    loading="eager"
+                    decoding="async"
+                    onError={() =>
+                      setFailedSrcs((prev) => ({
+                        ...prev,
+                        [activeSlide.src]: true,
+                      }))
+                    }
+                  />
+                  <span className="absolute bottom-1.5 end-1.5 flex h-7 w-7 items-center justify-center rounded-md bg-surface-1/85 text-ink border border-edge">
+                    <ZoomIn size={12} aria-hidden="true" />
+                  </span>
+                </button>
+              )}
+
+              {slides.length > 1 && (
                 <>
                   <button
                     type="button"
-                    onClick={() => setLightboxSlide(activeSlide)}
-                    aria-label={`Zoom ${activeSlide.label}`}
-                    className="group relative h-full w-full flex items-center justify-center"
+                    onClick={goPrev}
+                    aria-label="Previous image slide"
+                    className="absolute start-1.5 top-1/2 -translate-y-1/2 z-10 flex h-8 w-8 items-center justify-center rounded-chip border border-edge-strong bg-surface-1/90 text-ink hover:bg-surface-2 transition-colors backdrop-blur-sm"
                   >
-                    <img
-                      src={activeSlide.src}
-                      alt={activeSlide.alt}
-                      className="h-full w-full object-contain"
-                      loading="eager"
-                      decoding="async"
-                      onError={() =>
-                        setFailedSrcs((prev) => ({
-                          ...prev,
-                          [activeSlide.src]: true,
-                        }))
-                      }
-                    />
-                    <span className="absolute bottom-1.5 end-1.5 flex h-7 w-7 items-center justify-center rounded-md bg-surface-1/85 text-ink border border-edge">
-                      <ZoomIn size={12} aria-hidden="true" />
-                    </span>
+                    <ChevronLeft size={16} aria-hidden="true" />
                   </button>
-
-                  {slides.length > 1 && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={goPrev}
-                        aria-label="Previous image slide"
-                        className="absolute start-1.5 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-chip border border-edge-strong bg-surface-1/90 text-ink hover:bg-surface-2 transition-colors"
-                      >
-                        <ChevronLeft size={16} aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={goNext}
-                        aria-label="Next image slide"
-                        className="absolute end-1.5 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-chip border border-edge-strong bg-surface-1/90 text-ink hover:bg-surface-2 transition-colors"
-                      >
-                        <ChevronRight size={16} aria-hidden="true" />
-                      </button>
-                    </>
-                  )}
+                  <button
+                    type="button"
+                    onClick={goNext}
+                    aria-label="Next image slide"
+                    className="absolute end-1.5 top-1/2 -translate-y-1/2 z-10 flex h-8 w-8 items-center justify-center rounded-chip border border-edge-strong bg-surface-1/90 text-ink hover:bg-surface-2 transition-colors backdrop-blur-sm"
+                  >
+                    <ChevronRight size={16} aria-hidden="true" />
+                  </button>
                 </>
-              ) : (
-                <div className="flex flex-col items-center justify-center gap-1 p-2 text-center text-ink-subtle">
-                  <ImageOff size={18} aria-hidden="true" />
-                  <span className="text-[11px]">No image</span>
-                </div>
               )}
             </div>
           </div>
@@ -199,17 +247,22 @@ export default function ActiveExerciseMediaPanel({
                   aria-hidden="true"
                 />
                 <span className="truncate">
-                  {exercise.primaryTarget || exercise.muscle}
+                  {primaryAnat.length > 0
+                    ? primaryAnat
+                        .map((m) => `${m}${getMuscleArLabel(m) ? ` (${getMuscleArLabel(m)})` : ""}`)
+                        .slice(0, 2)
+                        .join(" · ")
+                    : exercise.primaryTarget || exercise.muscle}
                 </span>
               </span>
-              {exercise.secondaryMuscles?.length > 0 && (
+              {secondaryAnat.length > 0 && (
                 <span className="hidden sm:inline-flex items-center gap-1 text-ink-muted truncate">
                   <span
                     className="h-2 w-2 shrink-0 rounded-chip bg-warning"
                     aria-hidden="true"
                   />
                   <span className="truncate">
-                    {exercise.secondaryMuscles.slice(0, 2).join(", ")}
+                    {secondaryAnat.slice(0, 2).join(", ")}
                   </span>
                 </span>
               )}
@@ -234,7 +287,9 @@ export default function ActiveExerciseMediaPanel({
         >
           <span className="flex items-center gap-2 text-ink font-semibold truncate">
             <Layers size={14} className="text-brand shrink-0" aria-hidden="true" />
-            Show Anatomy &amp; Form Visuals
+            {media.has3DAnimation
+              ? "Show 3D Motion & Anatomy"
+              : "Show Anatomy & Form Visuals"}
           </span>
           <ChevronDown
             size={15}

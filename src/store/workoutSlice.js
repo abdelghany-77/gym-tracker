@@ -287,10 +287,10 @@ export const createWorkoutSlice = (set, get) => ({
   startWorkout: (programId) => {
     const {
       programs,
-      exercises,
       customProgramOverrides,
       activeWorkout,
       activeProgram,
+      getExerciseById,
     } = get();
     if (activeWorkout) return;
     const program = programs[programId];
@@ -303,7 +303,7 @@ export const createWorkoutSlice = (set, get) => ({
     );
 
     const workoutExercises = resolvedExerciseIds.map((exId, index) => {
-      const ex = exercises.find((e) => e.id === exId);
+      const ex = getExerciseById?.(exId);
       const sets = Array.from({ length: ex?.default_sets || 3 }, () => ({
         weight: "",
         reps: "",
@@ -325,6 +325,41 @@ export const createWorkoutSlice = (set, get) => ({
         trainingPlan: activeProgram || "ppl_upper",
         startedAt: new Date().toISOString(),
         exercises: workoutExercises,
+      },
+    });
+  },
+
+  // Start an ad-hoc freestyle workout (optionally seeded with any catalog exercise IDs)
+  startQuickWorkout: ({ name = "Freestyle Workout", exerciseIds = [] } = {}) => {
+    const { activeWorkout, activeProgram, getExerciseById } = get();
+    if (activeWorkout) return;
+
+    const validExercises = (Array.isArray(exerciseIds) ? exerciseIds : [])
+      .map((exId) => {
+        const ex = getExerciseById?.(exId);
+        if (!ex || ex.isFallback) return null;
+        return {
+          exerciseId: ex.id,
+          originalExerciseId: ex.id,
+          sets: Array.from({ length: ex.default_sets || 3 }, () => ({
+            weight: "",
+            reps: "",
+            done: false,
+            type: "N",
+          })),
+        };
+      })
+      .filter(Boolean);
+
+    set({
+      restTimerExerciseId: null,
+      activeWorkout: {
+        programId: `freestyle_${Date.now()}`,
+        programName: name,
+        trainingPlan: activeProgram || "ppl_upper",
+        startedAt: new Date().toISOString(),
+        isFreestyle: true,
+        exercises: validExercises,
       },
     });
   },
@@ -365,15 +400,37 @@ export const createWorkoutSlice = (set, get) => ({
     });
   },
 
-  // Set-type tagging: N (normal working set) → W (warm-up) → F (failure) → N
+  // Set-type tagging: N (normal working set) → W (warm-up) → D (drop set) → F (failure) → N
   cycleSetType: (exerciseIndex, setIndex) => {
     set((state) => {
       if (!state.activeWorkout) return state;
       const exercises = [...state.activeWorkout.exercises];
       const sets = [...exercises[exerciseIndex].sets];
-      const cycle = { N: "W", W: "F", F: "N" };
+      const cycle = { N: "W", W: "D", D: "F", F: "N" };
       const nextType = cycle[sets[setIndex].type || "N"] || "N";
       sets[setIndex] = { ...sets[setIndex], type: nextType };
+      exercises[exerciseIndex] = { ...exercises[exerciseIndex], sets };
+      return {
+        activeWorkout: { ...state.activeWorkout, exercises },
+      };
+    });
+  },
+
+  // Prepend smart warm-up ramp sets (50%×8, 70%×5, 85%×2 rounded to 2.5 kg)
+  addWarmupSets: (exerciseIndex, targetWeight) => {
+    const base = Number(targetWeight);
+    if (!Number.isFinite(base) || base < 10) return;
+    const round25 = (v) => Math.max(2.5, Math.round(v / 2.5) * 2.5);
+    const warmups = [
+      { weight: String(round25(base * 0.5)), reps: "8", done: false, type: "W" },
+      { weight: String(round25(base * 0.7)), reps: "5", done: false, type: "W" },
+      { weight: String(round25(base * 0.85)), reps: "2", done: false, type: "W" },
+    ];
+    set((state) => {
+      if (!state.activeWorkout) return state;
+      const exercises = [...state.activeWorkout.exercises];
+      if (!exercises[exerciseIndex]) return state;
+      const sets = [...warmups, ...exercises[exerciseIndex].sets];
       exercises[exerciseIndex] = { ...exercises[exerciseIndex], sets };
       return {
         activeWorkout: { ...state.activeWorkout, exercises },
@@ -419,8 +476,8 @@ export const createWorkoutSlice = (set, get) => ({
       const originalExerciseId =
         exercises[exerciseIndex].originalExerciseId ||
         exercises[exerciseIndex].exerciseId;
-      const newExercise = state.exercises.find((e) => e.id === newExerciseId);
-      if (!newExercise) return state;
+      const newExercise = state.getExerciseById?.(newExerciseId);
+      if (!newExercise || newExercise.isFallback) return state;
 
       exercises[exerciseIndex] = {
         exerciseId: newExerciseId,
@@ -475,8 +532,8 @@ export const createWorkoutSlice = (set, get) => ({
   addExerciseToWorkout: (exerciseId) => {
     set((state) => {
       if (!state.activeWorkout) return state;
-      const target = state.exercises.find((e) => e.id === exerciseId);
-      if (!target) return state;
+      const target = state.getExerciseById?.(exerciseId);
+      if (!target || target.isFallback) return state;
       const sets = Array.from({ length: target.default_sets || 3 }, () => ({
         weight: "",
         reps: "",
@@ -529,16 +586,20 @@ export const createWorkoutSlice = (set, get) => ({
         exerciseId: ex.exerciseId,
         sets: ex.sets
           .filter((s) => s.done)
-          .map((s) =>
-            // Working sets (N) keep the compact legacy shape; W/F are tagged.
-            s.type === "N" || !s.type
-              ? { weight: Number(s.weight) || 0, reps: Number(s.reps) || 0 }
-              : {
-                  weight: Number(s.weight) || 0,
-                  reps: Number(s.reps) || 0,
-                  type: s.type,
-                },
-          ),
+          .map((s) => {
+            const base = {
+              weight: Number(s.weight) || 0,
+              reps: Number(s.reps) || 0,
+            };
+            const hasSpecialType = s.type && s.type !== "N";
+            const hasRpe = s.rpe !== undefined && s.rpe !== "" && s.rpe !== null;
+            if (!hasSpecialType && !hasRpe) return base;
+            return {
+              ...base,
+              ...(hasSpecialType ? { type: s.type } : {}),
+              ...(hasRpe ? { rpe: Number(s.rpe) } : {}),
+            };
+          }),
       })),
     };
 

@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import useWorkoutStore from "../store/workoutStore";
 import { parseLocalDate } from "../utils/dateUtils";
+import { getCatalogExerciseById } from "../data/exerciseCatalog";
 import {
   Badge,
   Card,
@@ -94,16 +95,20 @@ export default function ExerciseProgressionChart() {
       }
     }
     return Array.from(counts.entries())
-      .map(([id, sessions]) => ({
-        id,
-        name:
-          exerciseById.get(id)?.name ||
-          String(id)
-            .replace(/[-_]+/g, " ")
-            .replace(/\b\w/g, (c) => c.toUpperCase()),
-        muscle: exerciseById.get(id)?.muscle || "",
-        sessions,
-      }))
+      .map(([id, sessions]) => {
+        const def = exerciseById.get(id) || getCatalogExerciseById(id);
+        return {
+          id,
+          name:
+            def?.name ||
+            String(id)
+              .replace(/^mk_/, "")
+              .replace(/[-_]+/g, " ")
+              .replace(/\b\w/g, (c) => c.toUpperCase()),
+          muscle: def?.muscle || "",
+          sessions,
+        };
+      })
       .sort((a, b) => b.sessions - a.sessions || a.name.localeCompare(b.name));
   }, [history, exerciseById]);
 
@@ -173,7 +178,9 @@ export default function ExerciseProgressionChart() {
       const t = parseLocalDate(session.date).getTime();
       if (t < cutoff && history.length > 0) continue;
       for (const ex of session.exercises || []) {
-        const def = exerciseById.get(ex.exerciseId);
+        const def =
+          exerciseById.get(ex.exerciseId) ||
+          getCatalogExerciseById(ex.exerciseId);
         const muscle = def?.muscle || "Other";
         let setsCount = 0;
         let vol = 0;

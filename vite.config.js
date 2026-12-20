@@ -72,6 +72,20 @@ export default defineConfig({
               },
             },
           },
+          {
+            // Cache MoveKit 3D WebP preview posters for fast repeat/offline browsing
+            urlPattern: ({ url }) =>
+              url.origin === "https://previews.movekit.com" &&
+              /\.webp$/i.test(url.pathname),
+            handler: "CacheFirst",
+            options: {
+              cacheName: "movekit-posters-v1",
+              expiration: {
+                maxEntries: 350,
+                maxAgeSeconds: 60 * 60 * 24 * 30, // 30 Days
+              },
+            },
+          },
         ],
       },
     }),

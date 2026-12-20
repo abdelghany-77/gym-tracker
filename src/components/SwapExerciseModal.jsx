@@ -13,7 +13,12 @@ import useWorkoutStore from "../store/workoutStore";
 import ExerciseImage from "./ExerciseImage";
 import { getAngleLabel } from "../utils/angleUtils";
 import { haptics } from "../utils/haptics";
-import { getSwapAlternatives } from "../data/exercises";
+import {
+  getUnifiedExercises,
+  getSmartSwapAlternatives,
+  normalizeSearchText,
+  enrichExercise,
+} from "../data/exerciseCatalog";
 import AngleBadge from "./AngleBadge";
 import { useOverlayBackHandler } from "../utils/navigationStack";
 
@@ -24,7 +29,7 @@ export default function SwapExerciseModal({
   currentExerciseId,
   filterAngle = null,
 }) {
-  const exercises = useWorkoutStore((s) => s.exercises);
+  const storeExercises = useWorkoutStore((s) => s.exercises);
   const swapExercise = useWorkoutStore((s) => s.swapExercise);
   const getExerciseById = useWorkoutStore((s) => s.getExerciseById);
   const [search, setSearch] = useState("");
@@ -33,8 +38,15 @@ export default function SwapExerciseModal({
 
   useOverlayBackHandler(isOpen, onClose);
 
+  const exercises = useMemo(
+    () => (isOpen ? getUnifiedExercises(storeExercises) : []),
+    [isOpen, storeExercises],
+  );
+
   const currentExercise = useMemo(() => {
-    return isOpen ? getExerciseById(currentExerciseId) : null;
+    if (!isOpen) return null;
+    const raw = getExerciseById(currentExerciseId);
+    return raw ? enrichExercise(raw) : null;
   }, [isOpen, getExerciseById, currentExerciseId]);
 
   const targetAngle = filterAngle || currentExercise?.targetAngle || "";
@@ -43,34 +55,48 @@ export default function SwapExerciseModal({
     currentExercise?.muscle?.toLowerCase() ||
     "";
 
-  const linkedAlternatives = useMemo(
-    () => (isOpen ? getSwapAlternatives(currentExerciseId) : []),
-    [isOpen, currentExerciseId],
+  const smartAlternatives = useMemo(
+    () =>
+      isOpen
+        ? getSmartSwapAlternatives(currentExerciseId, exercises, 8)
+        : [],
+    [isOpen, currentExerciseId, exercises],
   );
 
   const alternatives = useMemo(() => {
     if (!isOpen) return [];
-    return exercises.filter((ex) => {
-      if (ex.id === currentExerciseId) return false;
+    const q = normalizeSearchText(search);
+    return exercises
+      .filter((ex) => {
+        if (ex.id === currentExerciseId) return false;
 
-      if (filterAngle) {
-        if (ex.targetAngle !== filterAngle) return false;
-      } else {
-        const exMuscle = ex.primaryMuscle || ex.muscle?.toLowerCase() || "";
-        if (exMuscle !== targetMuscle) return false;
-        if (!showAllMuscle && targetAngle && ex.targetAngle !== targetAngle)
-          return false;
-      }
+        if (filterAngle) {
+          if (ex.targetAngle !== filterAngle) return false;
+        } else if (!q) {
+          const exMuscle = ex.primaryMuscle || ex.muscle?.toLowerCase() || "";
+          if (exMuscle !== targetMuscle) return false;
+          if (!showAllMuscle && targetAngle && ex.targetAngle !== targetAngle)
+            return false;
+        }
 
-      if (search) {
-        const q = search.toLowerCase();
-        return (
-          ex.name.toLowerCase().includes(q) ||
-          (ex.nameAr && ex.nameAr.includes(q))
-        );
-      }
-      return true;
-    });
+        if (q) {
+          const hay = normalizeSearchText(
+            [
+              ex.name,
+              ex.nameAr,
+              ex.muscle,
+              ex.equipment,
+              ...(ex.anatomicalPrimary || []),
+              ...(ex.aliases || []),
+            ]
+              .filter(Boolean)
+              .join(" "),
+          );
+          return hay.includes(q);
+        }
+        return true;
+      })
+      .slice(0, 60);
   }, [
     exercises,
     currentExerciseId,
@@ -168,37 +194,33 @@ export default function SwapExerciseModal({
           </div>
         )}
 
-        {!filterAngle && linkedAlternatives.length > 0 && (
+        {!filterAngle && smartAlternatives.length > 0 && (
           <div className="px-5 pt-3">
             <p className="type-label text-ink-subtle mb-2 flex items-center gap-1.5">
               <Zap size={12} className="text-warning" aria-hidden="true" />
-              Quick swaps · same angle
+              Quick swaps · same angle &amp; muscle
             </p>
             <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
-              {linkedAlternatives.map((altId) => {
-                const alt = exercises.find((ex) => ex.id === altId);
-                if (!alt) return null;
-                return (
-                  <button
-                    key={altId}
-                    type="button"
-                    onClick={() => handleSelect(altId)}
-                    className="shrink-0 w-28 flex flex-col items-center gap-1.5 p-2.5 rounded-input bg-surface-2 border border-edge hover:border-brand/50 active:scale-[0.97] transition-all"
-                  >
-                    <ExerciseImage
-                      exercise={alt}
-                      className="w-14 h-14 rounded-lg object-contain bg-base border border-edge p-1"
-                      compact
-                    />
-                    <p className="text-[11px] font-semibold text-ink text-center leading-tight line-clamp-2">
-                      {alt.name}
-                    </p>
-                    <span className="text-[10px] uppercase tracking-wider text-brand font-bold">
-                      {alt.equipment}
-                    </span>
-                  </button>
-                );
-              })}
+              {smartAlternatives.map((alt) => (
+                <button
+                  key={alt.id}
+                  type="button"
+                  onClick={() => handleSelect(alt.id)}
+                  className="shrink-0 w-28 flex flex-col items-center gap-1.5 p-2.5 rounded-input bg-surface-2 border border-edge hover:border-brand/50 active:scale-[0.97] transition-all"
+                >
+                  <ExerciseImage
+                    exercise={alt}
+                    className="w-14 h-14 rounded-lg object-contain bg-base border border-edge p-1"
+                    compact
+                  />
+                  <p className="text-[11px] font-semibold text-ink text-center leading-tight line-clamp-2">
+                    {alt.name}
+                  </p>
+                  <span className="text-[10px] uppercase tracking-wider text-brand font-bold">
+                    {alt.equipment}
+                  </span>
+                </button>
+              ))}
             </div>
           </div>
         )}

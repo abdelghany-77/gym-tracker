@@ -11,6 +11,11 @@ import {
   Layers,
   User,
   Check,
+  Star,
+  PlayCircle,
+  Plus,
+  Play,
+  Repeat,
 } from "lucide-react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import useWorkoutStore from "../store/workoutStore";
@@ -20,13 +25,24 @@ import AnatomyBodyMap from "../components/AnatomyBodyMap";
 import ExerciseCompareModal from "../components/ExerciseCompareModal";
 import { getExerciseMediaInfo } from "../utils/imageUtil";
 import { getAngleLabel } from "../utils/angleUtils";
+import {
+  ANATOMICAL_MUSCLES,
+  ANATOMICAL_MUSCLE_MAP,
+  MOVEKIT_ATTRIBUTION,
+  getUnifiedExercises,
+  buildExerciseSearchText,
+  normalizeSearchText,
+  getEquipmentArLabel,
+  getPatternArLabel,
+  getMuscleArLabel,
+} from "../data/exerciseCatalog";
 import { Button, Chip, EmptyState } from "../components/ui";
 
 const DIFFICULTY_OPTIONS = [
   { id: "All", label: "All levels" },
-  { id: "beginner", label: "Beginner" },
-  { id: "intermediate", label: "Intermediate" },
-  { id: "advanced", label: "Advanced" },
+  { id: "beginner", label: "Beginner · مبتدئ" },
+  { id: "intermediate", label: "Intermediate · متوسط" },
+  { id: "advanced", label: "Advanced · متقدم" },
 ];
 
 const PAGE_SIZE = 24;
@@ -34,13 +50,38 @@ const PAGE_SIZE = 24;
 export default function ExerciseLibrary() {
   const { exerciseId: routeExerciseId } = useParams();
   const navigate = useNavigate();
-  const exercises = useWorkoutStore((s) => s.exercises);
+  const storeExercises = useWorkoutStore((s) => s.exercises);
+  const favoriteExercises = useWorkoutStore((s) => s.favoriteExercises || []);
+  const toggleFavoriteExercise = useWorkoutStore((s) => s.toggleFavoriteExercise);
+  const activeWorkout = useWorkoutStore((s) => s.activeWorkout);
+  const addExerciseToWorkout = useWorkoutStore((s) => s.addExerciseToWorkout);
+  const startQuickWorkout = useWorkoutStore((s) => s.startQuickWorkout);
+
+  // Unified 714+ encyclopedia (140 curated + 574 unique MoveKit 3D exercises)
+  const allExercises = useMemo(
+    () => getUnifiedExercises(storeExercises),
+    [storeExercises],
+  );
+
+  // Precompute normalized bilingual search index once per catalog change
+  const searchIndex = useMemo(() => {
+    const map = new Map();
+    for (const ex of allExercises) {
+      map.set(ex.id, buildExerciseSearchText(ex));
+    }
+    return map;
+  }, [allExercises]);
+
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedMuscle, setSelectedMuscle] = useState("All");
   const [selectedAngle, setSelectedAngle] = useState("All");
   const [selectedEquipment, setSelectedEquipment] = useState("All");
+  const [selectedPattern, setSelectedPattern] = useState("All");
   const [selectedDifficulty, setSelectedDifficulty] = useState("All");
+  const [motionOnly, setMotionOnly] = useState(false);
   const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [mechanicFilter, setMechanicFilter] = useState("All"); // All | compound | isolation | unilateral
   const [showBodyMap, setShowBodyMap] = useState(() =>
     typeof window !== "undefined" ? window.innerWidth >= 1024 : true,
   );
@@ -54,7 +95,9 @@ export default function ExerciseLibrary() {
   const [compareIds, setCompareIds] = useState([]);
   const [compareOpen, setCompareOpen] = useState(false);
   const [visibleLimit, setVisibleLimit] = useState(PAGE_SIZE);
-  const filterSignature = `${searchTerm}|${selectedMuscle}|${selectedAngle}|${selectedEquipment}|${selectedDifficulty}|${verifiedOnly}`;
+  const [addedFeedbackId, setAddedFeedbackId] = useState(null);
+
+  const filterSignature = `${searchTerm}|${selectedMuscle}|${selectedAngle}|${selectedEquipment}|${selectedPattern}|${selectedDifficulty}|${motionOnly}|${verifiedOnly}|${favoritesOnly}|${mechanicFilter}`;
   const [prevFilterSig, setPrevFilterSig] = useState(filterSignature);
   if (filterSignature !== prevFilterSig) {
     setPrevFilterSig(filterSignature);
@@ -68,38 +111,65 @@ export default function ExerciseLibrary() {
     }
   };
 
-  const selectedExercise = exercises.find(
-    (exercise) => exercise.id === selectedId,
+  const selectedExercise = useMemo(
+    () => allExercises.find((exercise) => exercise.id === selectedId) || null,
+    [allExercises, selectedId],
   );
 
+  // Count exercises per 16 anatomical muscles (primary)
   const countsByMuscle = useMemo(() => {
     const counts = {};
-    for (const ex of exercises) {
-      if (ex.muscle) counts[ex.muscle] = (counts[ex.muscle] || 0) + 1;
+    for (const ex of allExercises) {
+      const prims = ex.anatomicalPrimary || [];
+      for (const m of prims) {
+        counts[m] = (counts[m] || 0) + 1;
+      }
+      // Also support coarse parent group names in case of legacy filters
+      if (ex.muscle && !ANATOMICAL_MUSCLE_MAP.has(ex.muscle)) {
+        counts[ex.muscle] = (counts[ex.muscle] || 0) + 1;
+      }
     }
     return counts;
-  }, [exercises]);
+  }, [allExercises]);
 
-  const verifiedCount = useMemo(
-    () =>
-      exercises.filter((ex) => getExerciseMediaInfo(ex).hasVerifiedAnatomy)
-        .length,
-    [exercises],
+  const { verifiedCount, animatedCount } = useMemo(() => {
+    let verified = 0;
+    let animated = 0;
+    for (const ex of allExercises) {
+      const media = getExerciseMediaInfo(ex);
+      if (media.hasVerifiedAnatomy) verified += 1;
+      if (media.has3DAnimation) animated += 1;
+    }
+    return { verifiedCount: verified, animatedCount: animated };
+  }, [allExercises]);
+
+  const favoriteSet = useMemo(
+    () => new Set(favoriteExercises),
+    [favoriteExercises],
   );
 
-  const muscles = useMemo(
-    () => [
-      "All",
-      ...new Set(exercises.map((exercise) => exercise.muscle).filter(Boolean)),
-    ],
-    [exercises],
-  );
+  // Anatomical muscle chip list (All + 16 anatomical muscles sorted by count desc)
+  const muscleChips = useMemo(() => {
+    const items = ANATOMICAL_MUSCLES.map((m) => ({
+      id: m.id,
+      label: m.label,
+      labelAr: m.labelAr,
+      count: countsByMuscle[m.id] || 0,
+    })).filter((m) => m.count > 0);
+    return [{ id: "All", label: "All", labelAr: "الكل", count: allExercises.length }, ...items];
+  }, [countsByMuscle, allExercises.length]);
+
+  const matchesMuscle = (ex, muscleFilter) => {
+    if (muscleFilter === "All") return true;
+    if ((ex.anatomicalPrimary || []).includes(muscleFilter)) return true;
+    return ex.muscle === muscleFilter;
+  };
 
   const availableAngles = useMemo(() => {
     const scoped =
       selectedMuscle === "All"
-        ? exercises
-        : exercises.filter((ex) => ex.muscle === selectedMuscle);
+        ? allExercises
+        : allExercises.filter((ex) => matchesMuscle(ex, selectedMuscle));
     const unique = Array.from(
       new Set(scoped.map((ex) => ex.targetAngle).filter(Boolean)),
     );
@@ -108,17 +178,27 @@ export default function ExerciseLibrary() {
       const lb = getAngleLabel(b)?.en || b;
       return la.localeCompare(lb);
     });
-  }, [exercises, selectedMuscle]);
+  }, [allExercises, selectedMuscle]);
 
-  const equipment = useMemo(
-    () =>
-      [
-        ...new Set(
-          exercises.map((exercise) => exercise.equipment).filter(Boolean),
-        ),
-      ].sort(),
-    [exercises],
-  );
+  const equipmentOptions = useMemo(() => {
+    const set = new Set();
+    for (const ex of allExercises) {
+      if (Array.isArray(ex.equipmentList) && ex.equipmentList.length > 0) {
+        ex.equipmentList.forEach((item) => set.add(item));
+      } else if (ex.equipment) {
+        set.add(ex.equipment.charAt(0).toUpperCase() + ex.equipment.slice(1));
+      }
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [allExercises]);
+
+  const patternOptions = useMemo(() => {
+    const set = new Set();
+    for (const ex of allExercises) {
+      (ex.movementPattern || []).forEach((p) => set.add(p));
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [allExercises]);
 
   const handleMuscleSelect = (muscle) => {
     setSelectedMuscle(muscle);
@@ -126,45 +206,78 @@ export default function ExerciseLibrary() {
   };
 
   const filteredExercises = useMemo(() => {
-    const words = searchTerm
-      .trim()
-      .toLocaleLowerCase()
+    const words = normalizeSearchText(searchTerm)
       .split(/\s+/)
       .filter(Boolean);
-    return exercises.filter((exercise) => {
-      const angleText = getAngleLabel(exercise.targetAngle);
-      const searchable = [
-        exercise.name,
-        exercise.nameAr,
-        exercise.muscle,
-        exercise.equipment,
-        exercise.primaryTarget,
-        angleText?.en,
-        angleText?.ar,
-      ]
-        .filter(Boolean)
-        .join(" ")
-        .toLocaleLowerCase();
+
+    return allExercises.filter((exercise) => {
+      if (words.length > 0) {
+        const searchable = searchIndex.get(exercise.id) || "";
+        if (!words.every((w) => searchable.includes(w))) return false;
+      }
+
+      if (!matchesMuscle(exercise, selectedMuscle)) return false;
+
+      if (selectedAngle !== "All" && exercise.targetAngle !== selectedAngle) {
+        return false;
+      }
+
+      if (selectedEquipment !== "All") {
+        const eqLower = selectedEquipment.toLowerCase();
+        const matchesList = (exercise.equipmentList || []).some(
+          (item) => item.toLowerCase() === eqLower,
+        );
+        const matchesToken = (exercise.equipment || "").toLowerCase() === eqLower;
+        if (!matchesList && !matchesToken) return false;
+      }
+
+      if (
+        selectedPattern !== "All" &&
+        !(exercise.movementPattern || []).includes(selectedPattern)
+      ) {
+        return false;
+      }
+
+      if (
+        selectedDifficulty !== "All" &&
+        (exercise.difficulty || "intermediate") !== selectedDifficulty
+      ) {
+        return false;
+      }
+
+      if (mechanicFilter === "compound" && exercise.mechanic !== "compound") {
+        return false;
+      }
+      if (mechanicFilter === "isolation" && exercise.mechanic !== "isolation") {
+        return false;
+      }
+      if (mechanicFilter === "unilateral" && !exercise.isUnilateral) {
+        return false;
+      }
+
+      if (favoritesOnly && !favoriteSet.has(exercise.id)) {
+        return false;
+      }
 
       const media = getExerciseMediaInfo(exercise);
-      return (
-        words.every((word) => searchable.includes(word)) &&
-        (selectedMuscle === "All" || exercise.muscle === selectedMuscle) &&
-        (selectedAngle === "All" || exercise.targetAngle === selectedAngle) &&
-        (selectedEquipment === "All" ||
-          exercise.equipment === selectedEquipment) &&
-        (selectedDifficulty === "All" ||
-          (exercise.difficulty || "intermediate") === selectedDifficulty) &&
-        (!verifiedOnly || media.hasVerifiedAnatomy)
-      );
+      if (motionOnly && !media.has3DAnimation) return false;
+      if (verifiedOnly && !media.hasVerifiedAnatomy) return false;
+
+      return true;
     });
   }, [
-    exercises,
+    allExercises,
+    searchIndex,
     searchTerm,
     selectedMuscle,
     selectedAngle,
     selectedEquipment,
+    selectedPattern,
     selectedDifficulty,
+    mechanicFilter,
+    favoritesOnly,
+    favoriteSet,
+    motionOnly,
     verifiedOnly,
   ]);
 
@@ -176,8 +289,8 @@ export default function ExerciseLibrary() {
   const groupedExercises = useMemo(
     () =>
       visibleExercises.reduce((groups, exercise) => {
-        const muscle = exercise.muscle || "Other";
-        (groups[muscle] ||= []).push(exercise);
+        const groupKey = exercise.muscle || "Other";
+        (groups[groupKey] ||= []).push(exercise);
         return groups;
       }, {}),
     [visibleExercises],
@@ -188,8 +301,12 @@ export default function ExerciseLibrary() {
     setSelectedMuscle("All");
     setSelectedAngle("All");
     setSelectedEquipment("All");
+    setSelectedPattern("All");
     setSelectedDifficulty("All");
+    setMotionOnly(false);
     setVerifiedOnly(false);
+    setFavoritesOnly(false);
+    setMechanicFilter("All");
   };
 
   const hasFilters =
@@ -197,8 +314,12 @@ export default function ExerciseLibrary() {
     selectedMuscle !== "All" ||
     selectedAngle !== "All" ||
     selectedEquipment !== "All" ||
+    selectedPattern !== "All" ||
     selectedDifficulty !== "All" ||
-    verifiedOnly;
+    motionOnly ||
+    verifiedOnly ||
+    favoritesOnly ||
+    mechanicFilter !== "All";
 
   const toggleCompare = (exerciseId) => {
     setCompareIds((prev) => {
@@ -213,10 +334,11 @@ export default function ExerciseLibrary() {
   };
 
   const openCompareForExercise = (exercise) => {
-    const sameAngleAlternatives = exercises
+    const sameAngleAlternatives = allExercises
       .filter(
         (candidate) =>
           candidate.id !== exercise.id &&
+          exercise.targetAngle &&
           candidate.targetAngle === exercise.targetAngle,
       )
       .slice(0, 2)
@@ -224,7 +346,7 @@ export default function ExerciseLibrary() {
 
     const fallbackSameMuscle =
       sameAngleAlternatives.length === 0
-        ? exercises
+        ? allExercises
             .filter(
               (candidate) =>
                 candidate.id !== exercise.id &&
@@ -245,9 +367,9 @@ export default function ExerciseLibrary() {
 
   const handleOpenCompareBar = () => {
     if (compareIds.length === 1) {
-      const base = exercises.find((ex) => ex.id === compareIds[0]);
+      const base = allExercises.find((ex) => ex.id === compareIds[0]);
       if (base) {
-        const peer = exercises.find(
+        const peer = allExercises.find(
           (ex) => ex.id !== base.id && ex.targetAngle === base.targetAngle,
         );
         if (peer) {
@@ -258,6 +380,22 @@ export default function ExerciseLibrary() {
     setCompareOpen(true);
   };
 
+  const handleQuickWorkoutAction = (exercise) => {
+    if (activeWorkout) {
+      addExerciseToWorkout(exercise.id);
+      setAddedFeedbackId(exercise.id);
+      setTimeout(() => {
+        setAddedFeedbackId((prev) => (prev === exercise.id ? null : prev));
+      }, 1500);
+    } else {
+      startQuickWorkout({
+        name: `${exercise.name} Session`,
+        exerciseIds: [exercise.id],
+      });
+      navigate("/workout/active");
+    }
+  };
+
   return (
     <div
       className={`mx-auto max-w-6xl px-4 sm:px-5 lg:px-6 pt-5 pb-10 space-y-5 ${
@@ -265,20 +403,29 @@ export default function ExerciseLibrary() {
       }`}
     >
       <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.06em] text-text-subtle mb-1">
-            Exercise Encyclopedia
+        <div className="space-y-1.5">
+          <p className="text-xs font-semibold uppercase tracking-[0.06em] text-text-subtle">
+            3D Exercise Encyclopedia · موسوعة التمارين التشريحية
           </p>
           <h1 className="text-[22px] sm:text-[26px] font-extrabold text-text tracking-tight">
             Exercise Library
           </h1>
-          <p className="mt-1 text-sm text-text-muted">
-            Explore{" "}
-            <span className="font-semibold text-text tabular-nums">
-              {exercises.length}
+          <p className="text-sm text-text-muted">
+            <span className="font-bold text-text tabular-nums">
+              {allExercises.length}
             </span>{" "}
-            exercises ({verifiedCount} with verified anatomy illustrations).
-            Open any movement for setup, cues, and comparisons.
+            exercises ·{" "}
+            <span className="font-semibold text-brand tabular-nums">
+              {animatedCount} 3D animated
+            </span>{" "}
+            ·{" "}
+            <span className="font-semibold text-text tabular-nums">
+              16
+            </span>{" "}
+            anatomical muscles ·{" "}
+            <span className="text-text-subtle tabular-nums">
+              EN &amp; AR ({verifiedCount} verified plates)
+            </span>
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -304,10 +451,10 @@ export default function ExerciseLibrary() {
         </div>
       </header>
 
-      {/* Interactive Body Map + Multi-Dimensional Filters */}
+      {/* Interactive 16-Muscle Body Map + Pro Multi-Dimensional Filter Console */}
       <div
         className={`grid gap-4 ${
-          showBodyMap ? "grid-cols-1 lg:grid-cols-[310px_1fr]" : "grid-cols-1"
+          showBodyMap ? "grid-cols-1 lg:grid-cols-[316px_1fr]" : "grid-cols-1"
         }`}
       >
         {showBodyMap && (
@@ -338,7 +485,7 @@ export default function ExerciseLibrary() {
                 type="search"
                 value={searchTerm}
                 onChange={(event) => setSearchTerm(event.target.value)}
-                placeholder="Search by name (EN / AR), muscle angle, or equipment…"
+                placeholder="Search 700+ exercises (EN / AR), muscle, pattern, or equipment…"
                 className="min-h-11 w-full rounded-xl border border-border bg-surface-2 py-2.5 ps-10 pe-11 text-sm text-text placeholder:text-text-subtle focus:border-brand focus:outline-none transition-colors"
               />
               {searchTerm && (
@@ -353,28 +500,8 @@ export default function ExerciseLibrary() {
               )}
             </div>
 
-            {/* Angle, Equipment, Difficulty Selects */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              <label className="flex flex-col gap-1 text-xs font-medium text-text-muted">
-                <span>Muscle Angle / Emphasis</span>
-                <select
-                  aria-label="Muscle Angle"
-                  value={selectedAngle}
-                  onChange={(event) => setSelectedAngle(event.target.value)}
-                  className="min-h-11 rounded-xl border border-border bg-surface-2 px-3 py-2 text-sm text-text focus:border-brand focus:outline-none"
-                >
-                  <option value="All">All angles</option>
-                  {availableAngles.map((angle) => {
-                    const label = getAngleLabel(angle);
-                    return (
-                      <option key={angle} value={angle}>
-                        {label?.en || angle}
-                      </option>
-                    );
-                  })}
-                </select>
-              </label>
-
+            {/* 4-Column Pro Filter Selects */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5">
               <label className="flex flex-col gap-1 text-xs font-medium text-text-muted">
                 <span className="flex items-center gap-1">
                   <SlidersHorizontal size={12} aria-hidden="true" />
@@ -384,14 +511,37 @@ export default function ExerciseLibrary() {
                   aria-label="Equipment"
                   value={selectedEquipment}
                   onChange={(event) => setSelectedEquipment(event.target.value)}
-                  className="min-h-11 rounded-xl border border-border bg-surface-2 px-3 py-2 text-sm text-text capitalize focus:border-brand focus:outline-none"
+                  className="min-h-11 rounded-xl border border-border bg-surface-2 px-3 py-2 text-sm text-text focus:border-brand focus:outline-none"
                 >
                   <option value="All">All equipment</option>
-                  {equipment.map((item) => (
-                    <option key={item} value={item}>
-                      {item}
-                    </option>
-                  ))}
+                  {equipmentOptions.map((item) => {
+                    const ar = getEquipmentArLabel(item);
+                    return (
+                      <option key={item} value={item}>
+                        {ar ? `${item} · ${ar}` : item}
+                      </option>
+                    );
+                  })}
+                </select>
+              </label>
+
+              <label className="flex flex-col gap-1 text-xs font-medium text-text-muted">
+                <span>Movement Pattern</span>
+                <select
+                  aria-label="Movement Pattern"
+                  value={selectedPattern}
+                  onChange={(event) => setSelectedPattern(event.target.value)}
+                  className="min-h-11 rounded-xl border border-border bg-surface-2 px-3 py-2 text-sm text-text focus:border-brand focus:outline-none"
+                >
+                  <option value="All">All patterns</option>
+                  {patternOptions.map((pattern) => {
+                    const ar = getPatternArLabel(pattern);
+                    return (
+                      <option key={pattern} value={pattern}>
+                        {ar ? `${pattern} · ${ar}` : pattern}
+                      </option>
+                    );
+                  })}
                 </select>
               </label>
 
@@ -412,44 +562,124 @@ export default function ExerciseLibrary() {
                   ))}
                 </select>
               </label>
+
+              <label className="flex flex-col gap-1 text-xs font-medium text-text-muted">
+                <span>Muscle Angle</span>
+                <select
+                  aria-label="Muscle Angle"
+                  value={selectedAngle}
+                  onChange={(event) => setSelectedAngle(event.target.value)}
+                  className="min-h-11 rounded-xl border border-border bg-surface-2 px-3 py-2 text-sm text-text focus:border-brand focus:outline-none"
+                >
+                  <option value="All">All angles</option>
+                  {availableAngles.map((angle) => {
+                    const label = getAngleLabel(angle);
+                    return (
+                      <option key={angle} value={angle}>
+                        {label?.en || angle}
+                      </option>
+                    );
+                  })}
+                </select>
+              </label>
             </div>
           </div>
 
-          {/* Muscle Filter Chips + Verified Dual-Media Toggle */}
+          {/* 16 Anatomical Muscle Filter Chips */}
           <div className="space-y-3 pt-1">
             <div
               className="flex flex-wrap gap-1.5"
               role="group"
               aria-label="Muscle group"
             >
-              {muscles.map((muscle) => (
+              {muscleChips.map((chip) => (
                 <Chip
-                  key={muscle}
-                  selected={selectedMuscle === muscle}
-                  onClick={() => handleMuscleSelect(muscle)}
+                  key={chip.id}
+                  selected={selectedMuscle === chip.id}
+                  onClick={() => handleMuscleSelect(chip.id)}
                 >
-                  {muscle}
+                  {chip.label}
+                  {chip.id !== "All" && (
+                    <span className="ms-1 opacity-70 tabular-nums text-[11px]">
+                      {chip.count}
+                    </span>
+                  )}
                 </Chip>
               ))}
             </div>
 
+            {/* Quick Pro Filter Toggle Pills */}
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
-              <button
-                type="button"
-                aria-pressed={verifiedOnly}
-                onClick={() => setVerifiedOnly((v) => !v)}
-                className={`inline-flex min-h-10 items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                  verifiedOnly
-                    ? "border-brand bg-brand text-brand-ink"
-                    : "border-border bg-surface-2 text-text-muted hover:border-border-strong hover:text-text"
-                }`}
-              >
-                <Layers size={14} aria-hidden="true" />
-                Verified Anatomy ({verifiedCount})
-              </button>
-              <span className="text-xs text-text-subtle">
-                Select up to 3 cards to compare side-by-side
-              </span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  aria-pressed={motionOnly}
+                  onClick={() => setMotionOnly((v) => !v)}
+                  className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    motionOnly
+                      ? "border-brand bg-brand text-brand-ink"
+                      : "border-border bg-surface-2 text-text-muted hover:border-border-strong hover:text-text"
+                  }`}
+                >
+                  <PlayCircle size={13} aria-hidden="true" />
+                  3D Motion ({animatedCount})
+                </button>
+
+                <button
+                  type="button"
+                  aria-pressed={verifiedOnly}
+                  onClick={() => setVerifiedOnly((v) => !v)}
+                  className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    verifiedOnly
+                      ? "border-brand bg-brand text-brand-ink"
+                      : "border-border bg-surface-2 text-text-muted hover:border-border-strong hover:text-text"
+                  }`}
+                >
+                  <Layers size={13} aria-hidden="true" />
+                  Verified Anatomy ({verifiedCount})
+                </button>
+
+                <button
+                  type="button"
+                  aria-pressed={favoritesOnly}
+                  onClick={() => setFavoritesOnly((v) => !v)}
+                  className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    favoritesOnly
+                      ? "border-warning bg-warning/20 text-warning-text border-warning/50"
+                      : "border-border bg-surface-2 text-text-muted hover:border-border-strong hover:text-text"
+                  }`}
+                >
+                  <Star
+                    size={13}
+                    fill={favoritesOnly ? "currentColor" : "none"}
+                    aria-hidden="true"
+                  />
+                  Favorites ({favoriteExercises.length})
+                </button>
+
+                {[
+                  { id: "compound", label: "Compound" },
+                  { id: "isolation", label: "Isolation" },
+                  { id: "unilateral", label: "Unilateral", icon: Repeat },
+                ].map(({ id, label, icon: Icon }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={mechanicFilter === id}
+                    onClick={() =>
+                      setMechanicFilter((prev) => (prev === id ? "All" : id))
+                    }
+                    className={`inline-flex min-h-9 items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                      mechanicFilter === id
+                        ? "border-info bg-info/15 text-info-text border-info/40"
+                        : "border-border bg-surface-2 text-text-muted hover:border-border-strong hover:text-text"
+                    }`}
+                  >
+                    {Icon && <Icon size={12} aria-hidden="true" />}
+                    {label}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         </section>
@@ -463,6 +693,14 @@ export default function ExerciseLibrary() {
           </span>{" "}
           {filteredExercises.length === 1 ? "exercise" : "exercises"}
           {hasFilters ? " found" : " in catalog"}
+          {selectedMuscle !== "All" && (
+            <span className="ms-1.5 text-xs text-highlight-text font-semibold">
+              · {selectedMuscle}
+              {getMuscleArLabel(selectedMuscle)
+                ? ` (${getMuscleArLabel(selectedMuscle)})`
+                : ""}
+            </span>
+          )}
         </p>
         <div className="flex items-center gap-3">
           {hasFilters && (
@@ -528,18 +766,26 @@ export default function ExerciseLibrary() {
                 const media = getExerciseMediaInfo(exercise);
                 const angleLabel = getAngleLabel(exercise.targetAngle);
                 const isCompared = compareIds.includes(exercise.id);
+                const isFav = favoriteSet.has(exercise.id);
+                const isAdded = addedFeedbackId === exercise.id;
+                const primaryAnat = exercise.anatomicalPrimary || [];
+                const secondaryCount = (exercise.anatomicalSecondary || []).length;
                 const metaLine = [
-                  angleLabel?.en,
-                  exercise.equipment || "Bodyweight",
+                  angleLabel?.en || exercise.movementPattern?.[0],
+                  exercise.equipmentList?.[0] || exercise.equipment || "Bodyweight",
                   exercise.difficulty || "intermediate",
                 ]
                   .filter(Boolean)
                   .join(" · ");
 
+                const thumbUrl = media.hasVerifiedAnatomy
+                  ? media.anatomyUrl
+                  : media.motionPosterUrl;
+
                 return (
                   <article
                     key={exercise.id}
-                    className={`group overflow-hidden rounded-2xl border bg-surface-1 transition-colors shadow-[var(--shadow-card)] ${
+                    className={`group relative overflow-hidden rounded-2xl border bg-surface-1 transition-colors shadow-[var(--shadow-card)] ${
                       isCompared
                         ? "border-brand"
                         : "border-border hover:border-border-strong"
@@ -560,68 +806,124 @@ export default function ExerciseLibrary() {
                           : "flex flex-1 flex-col"
                       }`}
                     >
-                      {media.hasVerifiedAnatomy ? (
-                        <div
-                          className={`relative overflow-hidden bg-surface-2 ${
-                            viewMode === "grid"
-                              ? "aspect-[16/10] w-full border-b border-border"
-                              : "h-20 w-24 shrink-0 rounded-xl border border-border"
-                          }`}
-                        >
+                      <div
+                        className={`relative overflow-hidden bg-surface-2 ${
+                          viewMode === "grid"
+                            ? "aspect-[16/10] w-full border-b border-border"
+                            : "h-20 w-24 shrink-0 rounded-xl border border-border"
+                        }`}
+                      >
+                        {thumbUrl ? (
                           <img
-                            src={media.anatomyUrl}
-                            alt={`${exercise.name} anatomical target`}
+                            src={thumbUrl}
+                            alt={
+                              media.hasVerifiedAnatomy
+                                ? `${exercise.name} anatomical target`
+                                : `${exercise.name} 3D exercise preview`
+                            }
                             className="h-full w-full object-contain"
                             loading="lazy"
                             decoding="async"
                           />
-                        </div>
-                      ) : (
-                        <ExerciseImage
-                          exercise={exercise}
-                          compact={viewMode === "list"}
-                          className={
-                            viewMode === "grid"
-                              ? "aspect-[16/10] w-full border-b border-border p-2 bg-surface-2"
-                              : "h-20 w-24 shrink-0 rounded-xl p-1 bg-surface-2 border border-border"
-                          }
-                        />
-                      )}
+                        ) : (
+                          <ExerciseImage
+                            exercise={exercise}
+                            compact={viewMode === "list"}
+                            className="h-full w-full p-1.5"
+                          />
+                        )}
+
+                        {media.has3DAnimation && (
+                          <span className="absolute top-2 start-2 inline-flex items-center gap-1 rounded-chip border border-brand/40 bg-surface-1/90 px-2 py-0.5 text-[10px] font-bold text-brand backdrop-blur-sm">
+                            <PlayCircle size={11} aria-hidden="true" /> 3D
+                          </span>
+                        )}
+                      </div>
 
                       <div
                         className={`min-w-0 flex-1 ${
                           viewMode === "grid" ? "p-3.5" : "py-1"
                         }`}
                       >
-                        <p className="font-bold leading-snug text-text group-hover:text-brand transition-colors text-sm">
+                        <p className="font-bold leading-snug text-text group-hover:text-brand transition-colors text-sm line-clamp-1">
                           {exercise.name}
                         </p>
                         {exercise.nameAr && (
                           <p
                             lang="ar"
                             dir="rtl"
-                            className="mt-1 text-xs leading-relaxed text-text-muted"
+                            className="mt-0.5 text-xs leading-relaxed text-text-muted line-clamp-1"
                           >
                             {exercise.nameAr}
                           </p>
                         )}
-                        <p className="mt-2 text-xs text-text-subtle capitalize">
+
+                        {/* Targeted Anatomical Muscle Chips */}
+                        {primaryAnat.length > 0 && (
+                          <div className="mt-2 flex flex-wrap items-center gap-1">
+                            {primaryAnat.slice(0, 2).map((m) => (
+                              <span
+                                key={m}
+                                className="inline-flex items-center gap-1 rounded-chip bg-highlight/10 border border-highlight/25 px-1.5 py-0.5 text-[10px] font-semibold text-highlight-text"
+                              >
+                                <span
+                                  className="h-1.5 w-1.5 rounded-full bg-highlight"
+                                  aria-hidden="true"
+                                />
+                                {m}
+                              </span>
+                            ))}
+                            {secondaryCount > 0 && (
+                              <span className="text-[10px] text-text-subtle font-medium tabular-nums">
+                                +{secondaryCount}
+                              </span>
+                            )}
+                          </div>
+                        )}
+
+                        <p className="mt-1.5 text-[11px] text-text-subtle capitalize truncate">
                           {metaLine}
                         </p>
+
                         {media.hasVerifiedAnatomy && (
-                          <p className="mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-semibold text-brand">
-                            <Layers size={12} aria-hidden="true" />
+                          <p className="mt-1 inline-flex items-center gap-1 text-[10px] font-semibold text-brand">
+                            <Layers size={11} aria-hidden="true" />
                             Verified Anatomy
                           </p>
                         )}
                       </div>
                     </button>
 
-                    {/* Independent accessible Compare action */}
+                    {/* Floating Favorite Star on Grid Cards */}
+                    {viewMode === "grid" && (
+                      <button
+                        type="button"
+                        onClick={() => toggleFavoriteExercise(exercise.id)}
+                        aria-pressed={isFav}
+                        aria-label={
+                          isFav
+                            ? `Remove ${exercise.name} from favorites`
+                            : `Save ${exercise.name} to favorites`
+                        }
+                        className={`absolute top-2 end-2 z-10 flex h-8 w-8 items-center justify-center rounded-full border backdrop-blur-sm transition-colors ${
+                          isFav
+                            ? "border-warning/60 bg-surface-1/95 text-warning"
+                            : "border-edge bg-surface-1/80 text-text-subtle hover:text-warning"
+                        }`}
+                      >
+                        <Star
+                          size={14}
+                          fill={isFav ? "currentColor" : "none"}
+                          aria-hidden="true"
+                        />
+                      </button>
+                    )}
+
+                    {/* Independent Card Footer Actions */}
                     <div
                       className={
                         viewMode === "grid"
-                          ? "border-t border-border px-3 py-2 flex items-center justify-between"
+                          ? "border-t border-border px-3 py-2 flex items-center justify-between gap-2"
                           : "flex shrink-0 items-center gap-1.5"
                       }
                     >
@@ -634,7 +936,7 @@ export default function ExerciseLibrary() {
                             ? `Remove ${exercise.name} from comparison`
                             : `Add ${exercise.name} to comparison`
                         }
-                        className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                        className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
                           isCompared
                             ? "border-brand bg-brand text-brand-ink"
                             : "border-border bg-surface-2 text-text-muted hover:border-border-strong hover:text-text"
@@ -648,12 +950,41 @@ export default function ExerciseLibrary() {
                         {isCompared ? "Selected" : "Compare"}
                       </button>
 
+                      <button
+                        type="button"
+                        onClick={() => handleQuickWorkoutAction(exercise)}
+                        aria-label={
+                          activeWorkout
+                            ? `Add ${exercise.name} to active workout`
+                            : `Start quick workout with ${exercise.name}`
+                        }
+                        className={`inline-flex min-h-9 items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
+                          isAdded
+                            ? "border-brand bg-brand/15 text-brand"
+                            : "border-border bg-surface-2 text-text-muted hover:border-brand/50 hover:text-brand"
+                        }`}
+                      >
+                        {isAdded ? (
+                          <>
+                            <Check size={13} aria-hidden="true" /> Added
+                          </>
+                        ) : activeWorkout ? (
+                          <>
+                            <Plus size={13} aria-hidden="true" /> Session
+                          </>
+                        ) : (
+                          <>
+                            <Play size={11} fill="currentColor" aria-hidden="true" /> Train
+                          </>
+                        )}
+                      </button>
+
                       {viewMode === "list" && (
                         <button
                           type="button"
                           onClick={() => setSelectedId(exercise.id)}
                           aria-label={`Open ${exercise.name}`}
-                          className="flex h-10 w-10 items-center justify-center rounded-lg text-text-subtle hover:text-text"
+                          className="flex h-9 w-9 items-center justify-center rounded-lg text-text-subtle hover:text-text"
                         >
                           <ChevronRight size={18} aria-hidden="true" />
                         </button>
@@ -689,7 +1020,7 @@ export default function ExerciseLibrary() {
           <EmptyState
             icon={<Search size={24} />}
             title="No exercises found"
-            description="Try another name, muscle angle, difficulty, or equipment type."
+            description="Try another English or Arabic name, muscle group, movement pattern, or equipment type."
             action={
               <Button variant="secondary" onClick={clearFilters}>
                 Clear filters
@@ -698,6 +1029,29 @@ export default function ExerciseLibrary() {
           />
         )}
       </div>
+
+      {/* CC BY 4.0 Attribution Footer */}
+      <footer className="border-t border-border pt-4 text-center text-[11px] text-text-subtle">
+        Exercise database &amp; 3D animation previews powered by{" "}
+        <a
+          href={MOVEKIT_ATTRIBUTION.url}
+          target="_blank"
+          rel="noreferrer"
+          className="font-semibold text-text-muted underline underline-offset-2 hover:text-text"
+        >
+          {MOVEKIT_ATTRIBUTION.source} Open Exercise Database
+        </a>{" "}
+        ({MOVEKIT_ATTRIBUTION.count} exercises ·{" "}
+        <a
+          href={MOVEKIT_ATTRIBUTION.licenseUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="underline underline-offset-2 hover:text-text"
+        >
+          {MOVEKIT_ATTRIBUTION.license}
+        </a>
+        ).
+      </footer>
 
       {/* Compact Sticky Comparison Bar */}
       {compareIds.length > 0 && (
@@ -739,7 +1093,7 @@ export default function ExerciseLibrary() {
         isOpen={compareOpen}
         onClose={() => setCompareOpen(false)}
         selectedIds={compareIds}
-        allExercises={exercises}
+        allExercises={allExercises}
         onChangeIds={setCompareIds}
         onOpenDetails={(id) => setSelectedId(id)}
       />

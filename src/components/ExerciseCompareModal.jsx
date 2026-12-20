@@ -1,9 +1,11 @@
 import { useMemo } from "react";
-import { ArrowLeftRight, CheckCircle2, X } from "lucide-react";
+import { ArrowLeftRight, CheckCircle2, X, PlayCircle } from "lucide-react";
 import Modal from "./Modal";
 import ExerciseImage from "./ExerciseImage";
+import AnatomyMuscleDiagram from "./AnatomyMuscleDiagram";
 import { getAngleLabel } from "../utils/angleUtils";
 import { getExerciseMediaInfo } from "../utils/imageUtil";
+import { enrichExercise, getMuscleArLabel } from "../data/exerciseCatalog";
 import { Button, IconButton } from "./ui";
 
 const DIFFICULTY_LABELS = {
@@ -25,6 +27,7 @@ export default function ExerciseCompareModal({
       selectedIds
         .map((id) => allExercises.find((ex) => ex.id === id))
         .filter(Boolean)
+        .map(enrichExercise)
         .slice(0, 3),
     [selectedIds, allExercises],
   );
@@ -114,6 +117,8 @@ export default function ExerciseCompareModal({
         >
           {comparedExercises.map((ex, idx) => {
             const media = getExerciseMediaInfo(ex);
+            const primaryAnat = ex.anatomicalPrimary || [];
+            const secondaryAnat = ex.anatomicalSecondary || [];
             return (
               <article
                 key={ex.id}
@@ -164,12 +169,37 @@ export default function ExerciseCompareModal({
                         loading="lazy"
                       />
                     </div>
+                  ) : media.motionPosterUrl ? (
+                    <div className="relative overflow-hidden rounded-xl border border-border bg-surface-2 aspect-[4/3]">
+                      <img
+                        src={media.motionPosterUrl}
+                        alt={`${ex.name} 3D preview`}
+                        className="h-full w-full object-contain"
+                        loading="lazy"
+                      />
+                      {media.has3DAnimation && (
+                        <span className="absolute top-2 start-2 inline-flex items-center gap-1 rounded-chip bg-surface-1/90 border border-brand/40 px-2 py-0.5 text-[10px] font-bold text-brand backdrop-blur-sm">
+                          <PlayCircle size={11} aria-hidden="true" /> 3D
+                        </span>
+                      )}
+                    </div>
                   ) : (
                     <ExerciseImage
                       exercise={ex}
                       className="aspect-[2/1] w-full rounded-xl border border-border bg-surface-2 p-1.5"
                     />
                   )}
+
+                  {/* Compact Live Human Anatomy Map for instant comparison */}
+                  <div className="rounded-xl border border-border bg-surface-2/40 p-2">
+                    <AnatomyMuscleDiagram
+                      primaryMuscles={primaryAnat}
+                      secondaryMuscles={secondaryAnat}
+                      size="sm"
+                      showLegend={false}
+                      interactive={false}
+                    />
+                  </div>
                 </div>
 
                 <div className="flex-1 p-3.5 space-y-3 text-xs">
@@ -184,18 +214,30 @@ export default function ExerciseCompareModal({
 
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-text-muted">
                     <span className="capitalize text-text font-medium">
-                      {ex.equipment || "Bodyweight"}
+                      {ex.equipmentList?.[0] || ex.equipment || "Bodyweight"}
                     </span>
                     <span aria-hidden="true">·</span>
                     <span>
                       {DIFFICULTY_LABELS[ex.difficulty] || "Intermediate"}
                     </span>
+                    {ex.mechanic && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="capitalize">{ex.mechanic}</span>
+                      </>
+                    )}
+                    {ex.met && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="tabular-nums">{ex.met} MET</span>
+                      </>
+                    )}
                     {media.hasVerifiedAnatomy && (
                       <>
                         <span aria-hidden="true">·</span>
                         <span className="inline-flex items-center gap-1 text-brand font-semibold">
                           <CheckCircle2 size={12} aria-hidden="true" />
-                          Verified Anatomy
+                          Verified
                         </span>
                       </>
                     )}
@@ -207,16 +249,32 @@ export default function ExerciseCompareModal({
                         Primary Target
                       </dt>
                       <dd className="mt-0.5 text-text">
-                        {ex.primaryTarget || ex.muscle}
+                        {primaryAnat
+                          .map((m) =>
+                            getMuscleArLabel(m)
+                              ? `${m} (${getMuscleArLabel(m)})`
+                              : m,
+                          )
+                          .join(", ") || ex.primaryTarget || ex.muscle}
                       </dd>
                     </div>
-                    {ex.secondaryMuscles?.length > 0 && (
+                    {secondaryAnat.length > 0 && (
                       <div>
                         <dt className="text-[11px] font-semibold text-text-subtle">
                           Secondary Synergists
                         </dt>
                         <dd className="mt-0.5 text-text-muted">
-                          {ex.secondaryMuscles.join(", ")}
+                          {secondaryAnat.join(", ")}
+                        </dd>
+                      </div>
+                    )}
+                    {ex.movementPattern?.length > 0 && (
+                      <div>
+                        <dt className="text-[11px] font-semibold text-text-subtle">
+                          Movement Pattern
+                        </dt>
+                        <dd className="mt-0.5 text-text-muted">
+                          {ex.movementPattern.join(", ")}
                         </dd>
                       </div>
                     )}
@@ -227,16 +285,6 @@ export default function ExerciseCompareModal({
                         </dt>
                         <dd className="mt-0.5 text-text-muted">
                           {ex.jointAction}
-                        </dd>
-                      </div>
-                    )}
-                    {ex.setupAlignment && (
-                      <div>
-                        <dt className="text-[11px] font-semibold text-text-subtle">
-                          Key Setup
-                        </dt>
-                        <dd className="mt-0.5 text-text-muted leading-relaxed">
-                          {ex.setupAlignment}
                         </dd>
                       </div>
                     )}

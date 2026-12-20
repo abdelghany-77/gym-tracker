@@ -1,10 +1,11 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import ExerciseCard from "./ExerciseCard";
 import useWorkoutStore from "../store/workoutStore";
 import exercisesDatabase from "../data/exercises";
 
-describe("Active Workout ExerciseCard Anatomy Slider & UX Helpers", () => {
+describe("Active Workout ExerciseCard 3D Motion, Anatomy Slider & UX Helpers", () => {
   beforeEach(() => {
     useWorkoutStore.setState({
       exercises: exercisesDatabase,
@@ -40,29 +41,36 @@ describe("Active Workout ExerciseCard Anatomy Slider & UX Helpers", () => {
     });
   });
 
-  it("renders Image Slider (Anatomy + Form slides) cleanly without video elements", () => {
+  it("renders 3-slide media panel (3D Motion + Targeted Anatomy + Form slides)", () => {
     const active = useWorkoutStore.getState().activeWorkout;
     render(
-      <ExerciseCard
-        exerciseIndex={0}
-        exerciseData={active.exercises[0]}
-      />,
+      <MemoryRouter>
+        <ExerciseCard
+          exerciseIndex={0}
+          exerciseData={active.exercises[0]}
+        />
+      </MemoryRouter>,
     );
 
-    expect(screen.getByText(/1\/2 · Targeted Anatomy/i)).toBeInTheDocument();
-    expect(document.querySelector("video")).toBeNull();
+    expect(screen.getByText(/1\/3 · 3D Motion/i)).toBeInTheDocument();
+    expect(screen.getByTestId("exercise-motion-video")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Next image slide" }));
-    expect(screen.getByText(/2\/2 · Start \/ Peak Form/i)).toBeInTheDocument();
+    expect(screen.getByText(/2\/3 · Targeted Anatomy/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Next image slide" }));
+    expect(screen.getByText(/3\/3 · Start \/ Peak Form/i)).toBeInTheDocument();
   });
 
-  it("toggles inline Quick Cues, fills sets from previous log, and nudges active weight by +2.5 kg", () => {
+  it("toggles inline Quick Cues, nudges active weight, adds warm-up ramp, and cycles RPE", () => {
     const active = useWorkoutStore.getState().activeWorkout;
     render(
-      <ExerciseCard
-        exerciseIndex={0}
-        exerciseData={active.exercises[0]}
-      />,
+      <MemoryRouter>
+        <ExerciseCard
+          exerciseIndex={0}
+          exerciseData={active.exercises[0]}
+        />
+      </MemoryRouter>,
     );
 
     fireEvent.click(screen.getByRole("button", { name: /Quick cues/i }));
@@ -74,5 +82,19 @@ describe("Active Workout ExerciseCard Anatomy Slider & UX Helpers", () => {
     expect(
       useWorkoutStore.getState().activeWorkout.exercises[0].sets[0].weight,
     ).toBe("82.5");
+
+    // Cycle RPE on set 1
+    fireEvent.click(
+      screen.getByRole("button", { name: /Set 1 RPE unset/i }),
+    );
+    expect(
+      useWorkoutStore.getState().activeWorkout.exercises[0].sets[0].rpe,
+    ).toBe(7);
+
+    // Prepend 3 warm-up ramp sets
+    fireEvent.click(screen.getByRole("button", { name: /Warm-up/i }));
+    expect(
+      useWorkoutStore.getState().activeWorkout.exercises[0].sets,
+    ).toHaveLength(5);
   });
 });

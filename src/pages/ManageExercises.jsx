@@ -18,6 +18,7 @@ import { ConfirmDialog } from "../components/Modal";
 import AngleBadge from "../components/AngleBadge";
 import AngleCoverageBadge from "../components/AngleCoverageBadge";
 import { angleLabels } from "../data/exercises";
+import { getUnifiedExercises, normalizeSearchText } from "../data/exerciseCatalog";
 import { sanitizeExerciseList } from "../store/helpers";
 import { Button, Chip, IconButton, SegmentedControl } from "../components/ui";
 
@@ -51,7 +52,7 @@ export default function ManageExercises() {
   const deleteExercise = useWorkoutStore((s) => s.deleteExercise);
 
   const exercises = useMemo(
-    () => sanitizeExerciseList(rawExercises),
+    () => getUnifiedExercises(sanitizeExerciseList(rawExercises)),
     [rawExercises],
   );
 
@@ -67,6 +68,7 @@ export default function ManageExercises() {
   const [editingId, setEditingId] = useState(null);
   const [deleteConfirm, setDeleteConfirm] = useState(null);
   const [view, setView] = useState("program");
+  const [visibleCap, setVisibleCap] = useState(40);
 
   const [form, setForm] = useState({
     name: "",
@@ -95,25 +97,25 @@ export default function ManageExercises() {
       return false;
     }
     if (!query) return true;
-    const q = query.toLowerCase().trim();
-    const nameEn = (ex.name || "").toLowerCase();
-    const nameAr = (ex.nameAr || "").toLowerCase();
-    const targetAngle = (ex.targetAngle || "").toLowerCase();
-    const muscle = (ex.muscle || ex.primaryMuscle || "").toLowerCase();
-    const equip = (ex.equipment || "").toLowerCase();
+    const q = normalizeSearchText(query);
     const angleObj = ex.targetAngle ? angleLabels[ex.targetAngle] : null;
-    const angleEn = (angleObj?.en || "").toLowerCase();
-    const angleAr = (angleObj?.ar || "").toLowerCase();
-
-    return (
-      nameEn.includes(q) ||
-      nameAr.includes(q) ||
-      targetAngle.includes(q) ||
-      muscle.includes(q) ||
-      equip.includes(q) ||
-      angleEn.includes(q) ||
-      angleAr.includes(q)
+    const hay = normalizeSearchText(
+      [
+        ex.name,
+        ex.nameAr,
+        ...(ex.aliases || []),
+        ex.targetAngle,
+        ex.muscle,
+        ex.primaryMuscle,
+        ...(ex.anatomicalPrimary || []),
+        ex.equipment,
+        angleObj?.en,
+        angleObj?.ar,
+      ]
+        .filter(Boolean)
+        .join(" "),
     );
+    return hay.includes(q);
   };
 
   const availableExercises = useMemo(() => {
@@ -125,17 +127,20 @@ export default function ManageExercises() {
     });
   }, [exercises, selectedProgram, programMuscles, search, selectedEquipment]);
 
+  const allExercisesFiltered = useMemo(
+    () =>
+      exercises.filter((ex) => matchExercise(ex, search, selectedEquipment)),
+    [exercises, search, selectedEquipment],
+  );
+
   const allExercisesGrouped = useMemo(() => {
-    const filtered = exercises.filter((ex) =>
-      matchExercise(ex, search, selectedEquipment),
-    );
-    return filtered.reduce((acc, ex) => {
+    return allExercisesFiltered.slice(0, visibleCap).reduce((acc, ex) => {
       const m = ex.muscle || "Chest";
       if (!acc[m]) acc[m] = [];
       acc[m].push(ex);
       return acc;
     }, {});
-  }, [exercises, search, selectedEquipment]);
+  }, [allExercisesFiltered, visibleCap]);
 
   const isInProgram = (exerciseId) => {
     return selectedProgram?.exercises?.includes(exerciseId) || false;
@@ -381,7 +386,7 @@ export default function ManageExercises() {
           )}
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
-            {availableExercises.map((ex) => {
+            {availableExercises.slice(0, visibleCap).map((ex) => {
               const selected = isInProgram(ex.id);
               return (
                 <button
@@ -453,6 +458,19 @@ export default function ManageExercises() {
               </div>
             )}
           </div>
+
+          {availableExercises.length > visibleCap && (
+            <div className="flex justify-center pt-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setVisibleCap((n) => n + 40)}
+              >
+                Show more ({Math.min(visibleCap, availableExercises.length)} of{" "}
+                {availableExercises.length})
+              </Button>
+            </div>
+          )}
         </>
       )}
 
@@ -528,25 +546,32 @@ export default function ManageExercises() {
                         </div>
                       </div>
 
-                      <div className="flex gap-1 shrink-0">
-                        <IconButton
-                          size="sm"
-                          variant="secondary"
-                          onClick={() => handleStartEdit(ex)}
-                          aria-label={`Edit ${ex.name}`}
-                        >
-                          <Pencil size={14} />
-                        </IconButton>
-                        <IconButton
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => setDeleteConfirm(ex.id)}
-                          aria-label={`Delete ${ex.name}`}
-                          className="text-text-subtle hover:text-danger hover:bg-danger/10"
-                        >
-                          <Trash2 size={14} />
-                        </IconButton>
-                      </div>
+                      {ex.source !== "movekit" && (
+                        <div className="flex gap-1 shrink-0">
+                          <IconButton
+                            size="sm"
+                            variant="secondary"
+                            onClick={() => handleStartEdit(ex)}
+                            aria-label={`Edit ${ex.name}`}
+                          >
+                            <Pencil size={14} />
+                          </IconButton>
+                          <IconButton
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => setDeleteConfirm(ex.id)}
+                            aria-label={`Delete ${ex.name}`}
+                            className="text-text-subtle hover:text-danger hover:bg-danger/10"
+                          >
+                            <Trash2 size={14} />
+                          </IconButton>
+                        </div>
+                      )}
+                      {ex.source === "movekit" && (
+                        <span className="shrink-0 rounded-full border border-brand/30 bg-brand/10 px-2 py-0.5 text-[10px] font-bold text-brand">
+                          3D
+                        </span>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -556,6 +581,19 @@ export default function ManageExercises() {
             {Object.keys(allExercisesGrouped).length === 0 && (
               <div className="text-center py-12 text-text-muted text-sm rounded-2xl border border-dashed border-border">
                 No exercises found matching current filters
+              </div>
+            )}
+
+            {allExercisesFiltered.length > visibleCap && (
+              <div className="flex justify-center pt-2">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setVisibleCap((n) => n + 40)}
+                >
+                  Show more ({Math.min(visibleCap, allExercisesFiltered.length)}{" "}
+                  of {allExercisesFiltered.length})
+                </Button>
               </div>
             )}
           </div>

@@ -1,6 +1,11 @@
 import { exercisesDatabase } from "../data/exercises";
 import { PILOT_MEDIA_REGISTRY } from "../data/pilotMediaData";
 import { SUPPLEMENTAL_MEDIA_REGISTRY } from "../data/supplementalMediaData";
+import {
+  getMatchedMovekitForExercise,
+  getMovekitPosterUrl,
+  getMovekitVideoUrl,
+} from "../data/exerciseCatalog";
 
 const builtInExercises = new Map(
   exercisesDatabase.map((exercise) => [exercise.id, exercise]),
@@ -43,11 +48,38 @@ export const getExerciseSupplementalUrl = (exercise) => {
 };
 
 /**
- * Computes anatomical media status for an exercise.
+ * Resolves MoveKit 3D animation URLs (poster + looping MP4 preview)
+ * without polluting the legacy `videoUrl` field checked by pilotMedia.integrity.test.js.
+ */
+const resolveMovekitMotion = (exercise) => {
+  if (!exercise) return { motionVideoUrl: undefined, motionPosterUrl: undefined };
+
+  if (exercise.motionVideoUrl || exercise.motionPosterUrl) {
+    return {
+      motionVideoUrl: exercise.motionVideoUrl,
+      motionPosterUrl: exercise.motionPosterUrl || exercise.posterUrl,
+    };
+  }
+
+  const slug =
+    exercise.movekitSlug || getMatchedMovekitForExercise(exercise.id)?.slug;
+  if (!slug) return { motionVideoUrl: undefined, motionPosterUrl: undefined };
+
+  return {
+    motionVideoUrl: getMovekitVideoUrl(slug),
+    motionPosterUrl: getMovekitPosterUrl(slug),
+  };
+};
+
+/**
+ * Computes anatomical & 3D motion media status for an exercise.
+ * Note: Intentionally exposes `motionVideoUrl` / `motionPosterUrl` (never `videoUrl`).
  */
 export const getExerciseMediaInfo = (exercise) => {
   const entry = exercise?.id ? PILOT_MEDIA_REGISTRY[exercise.id] : null;
   const hasVerifiedAnatomy = entry?.anatomy?.status === "verified";
+  const { motionVideoUrl, motionPosterUrl } = resolveMovekitMotion(exercise);
+  const has3DAnimation = Boolean(motionVideoUrl);
 
   return {
     completionStatus: hasVerifiedAnatomy ? "verified_anatomy" : "standard",
@@ -56,6 +88,10 @@ export const getExerciseMediaInfo = (exercise) => {
     anatomyUrl: hasVerifiedAnatomy ? getImageUrl(entry.anatomy.path) : undefined,
     supplementalUrl: getExerciseSupplementalUrl(exercise),
     fallbackImageUrl: getExerciseImageUrl(exercise),
+    motionVideoUrl,
+    motionPosterUrl,
+    has3DAnimation,
+    motionAttribution: has3DAnimation ? "MoveKit (CC BY 4.0)" : undefined,
   };
 };
 
@@ -69,13 +105,17 @@ export const getExerciseImageUrl = (exercise) => {
 
 /**
  * Best available display image for thumbnails, cards, modals, and previews:
- * prefers verified anatomy plate -> audited legacy static form image -> supplemental anatomy plate.
+ * prefers verified anatomy plate -> audited legacy static form image ->
+ * supplemental anatomy plate -> MoveKit 3D WebP poster.
  */
 export const getExerciseDisplayImageUrl = (exercise) => {
   if (!exercise) return undefined;
   return (
     getExerciseAnatomyUrl(exercise) ||
     getExerciseImageUrl(exercise) ||
-    getExerciseSupplementalUrl(exercise)
+    getExerciseSupplementalUrl(exercise) ||
+    exercise.posterUrl ||
+    exercise.motionPosterUrl ||
+    resolveMovekitMotion(exercise).motionPosterUrl
   );
 };
