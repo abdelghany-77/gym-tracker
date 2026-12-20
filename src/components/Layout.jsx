@@ -5,7 +5,6 @@ import {
   Dumbbell,
   Library,
   TrendingUp,
-  History,
   User,
   Apple,
   ArrowRight,
@@ -18,7 +17,7 @@ import LoadingSkeleton from "./LoadingSkeleton";
 import PWAInstallButton from "./PWAInstallButton";
 import useWorkoutStore from "../store/workoutStore";
 
-const mobileNavItems = [
+const desktopPrimaryItems = [
   { to: "/", icon: Home, label: "Home", match: (loc) => loc.pathname === "/" },
   {
     to: "/workout",
@@ -33,21 +32,20 @@ const mobileNavItems = [
     match: (loc) => loc.pathname.startsWith("/exercises"),
   },
   {
-    to: "/history?tab=progression",
+    to: "/history",
     icon: TrendingUp,
     label: "Progress",
-    match: (loc) =>
-      loc.pathname === "/history" &&
-      (loc.search.includes("tab=progression") || loc.search.includes("tab=angles")),
+    match: (loc) => loc.pathname.startsWith("/history"),
   },
+];
+
+const mobileNavItems = [
+  ...desktopPrimaryItems,
   {
-    to: "/history",
-    icon: History,
-    label: "History",
-    match: (loc) =>
-      loc.pathname === "/history" &&
-      !loc.search.includes("tab=progression") &&
-      !loc.search.includes("tab=angles"),
+    to: "/profile",
+    icon: User,
+    label: "Profile",
+    match: (loc) => loc.pathname.startsWith("/profile"),
   },
 ];
 
@@ -61,7 +59,7 @@ const desktopSecondaryItems = [
   {
     to: "/profile",
     icon: User,
-    label: "Profile & Settings",
+    label: "Profile",
     match: (loc) => loc.pathname.startsWith("/profile"),
   },
 ];
@@ -143,7 +141,7 @@ export default function Layout() {
             <Dumbbell size={20} strokeWidth={2.4} aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <span className="block text-base font-extrabold tracking-tight text-ink">
+            <span className="block text-[15px] font-extrabold tracking-tight text-ink">
               GymTracker
             </span>
             <span className="block text-[11px] font-medium text-ink-muted">
@@ -154,7 +152,7 @@ export default function Layout() {
 
         <nav aria-label="Main navigation" className="space-y-1">
           <p className="type-label px-3 pb-1.5 text-ink-subtle">Training</p>
-          {mobileNavItems.map(({ to, icon: Icon, label, match }) => {
+          {desktopPrimaryItems.map(({ to, icon: Icon, label, match }) => {
             const active = match(location);
             return (
               <NavLink

@@ -636,6 +636,115 @@ export const createWorkoutSlice = (set, get) => ({
     set({ activeWorkout: null, restTimerExerciseId: null, restTimerSetType: null });
   },
 
+  // Log a completed workout for any past or current date (YYYY-MM-DD)
+  logPastWorkout: ({
+    programId = "custom",
+    programName = "Logged Workout",
+    date,
+    durationMinutes = 45,
+    exercises = [],
+  } = {}) => {
+    const { history, personalRecords, activeProgram } = get();
+    const safeDate =
+      typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date)
+        ? date
+        : todayKey();
+    const mins = Math.max(5, Math.min(360, Number(durationMinutes) || 45));
+
+    const startLocal = parseLocalDate(safeDate);
+    startLocal.setHours(12, 0, 0, 0);
+    const endLocal = new Date(startLocal.getTime() + mins * 60_000);
+
+    const sanitizedExercises = (Array.isArray(exercises) ? exercises : [])
+      .map((ex) => {
+        const cleanSets = (Array.isArray(ex.sets) ? ex.sets : [])
+          .map((s) => {
+            const weight = Math.max(0, Number(s.weight) || 0);
+            const reps = Math.max(0, Number(s.reps) || 0);
+            if (weight === 0 && reps === 0) return null;
+            const base = { weight, reps };
+            const hasSpecialType = s.type && s.type !== "N";
+            const hasRpe =
+              s.rpe !== undefined && s.rpe !== "" && s.rpe !== null;
+            if (!hasSpecialType && !hasRpe) return base;
+            return {
+              ...base,
+              ...(hasSpecialType ? { type: s.type } : {}),
+              ...(hasRpe ? { rpe: Number(s.rpe) } : {}),
+            };
+          })
+          .filter(Boolean);
+        if (!ex.exerciseId || cleanSets.length === 0) return null;
+        return {
+          exerciseId: ex.exerciseId,
+          sets: cleanSets,
+        };
+      })
+      .filter(Boolean);
+
+    if (sanitizedExercises.length === 0) return null;
+
+    const session = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      date: safeDate,
+      programId: programId || "custom",
+      programName: String(programName || "Logged Workout").trim() || "Logged Workout",
+      trainingPlan: activeProgram || "ppl_upper",
+      startedAt: startLocal.toISOString(),
+      finishedAt: endLocal.toISOString(),
+      manualLog: true,
+      exercises: sanitizedExercises,
+    };
+
+    const updatedPRs = { ...personalRecords };
+    session.exercises.forEach((ex) => {
+      ex.sets
+        .filter((s) => s.type !== "W")
+        .forEach((s) => {
+          const currentPR = updatedPRs[ex.exerciseId] || 0;
+          if (s.weight > currentPR) {
+            updatedPRs[ex.exerciseId] = s.weight;
+          }
+        });
+    });
+
+    const updatedHistory = [...history, session].sort((a, b) =>
+      String(a.date || "").localeCompare(String(b.date || "")),
+    );
+    saveToStorage("gym_history", updatedHistory);
+    saveToStorage("gym_prs", updatedPRs);
+
+    set({
+      history: updatedHistory,
+      personalRecords: updatedPRs,
+    });
+    return session;
+  },
+
+  deleteHistorySession: (sessionId) => {
+    const { history } = get();
+    const updatedHistory = history.filter((s) => s.id !== sessionId);
+    const recomputedPRs = {};
+    updatedHistory.forEach((session) => {
+      (session.exercises || []).forEach((ex) => {
+        (ex.sets || [])
+          .filter((s) => s.type !== "W")
+          .forEach((s) => {
+            const w = Number(s.weight) || 0;
+            if (w > (recomputedPRs[ex.exerciseId] || 0)) {
+              recomputedPRs[ex.exerciseId] = w;
+            }
+          });
+      });
+    });
+    saveToStorage("gym_history", updatedHistory);
+    saveToStorage("gym_prs", recomputedPRs);
+    set({
+      history: updatedHistory,
+      personalRecords: recomputedPRs,
+    });
+  },
+
   clearHistory: () => {
     saveToStorage("gym_history", []);
     saveToStorage("gym_prs", {});

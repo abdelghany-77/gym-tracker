@@ -2,7 +2,6 @@ import { useState, useMemo } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
-  Sparkles,
   Layers,
   Crosshair,
   Dumbbell,
@@ -311,60 +310,59 @@ export default function AngleRadarChart({ showRecommendations = true }) {
     .join(" ");
 
   return (
-    <div className="space-y-4">
-      <div className="space-y-3">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="p-1.5 rounded-input bg-brand/12 border border-brand/25 text-brand shrink-0">
-              <Crosshair size={15} aria-hidden="true" />
-            </span>
-            <h2 className="type-section text-ink truncate">
+    <div className="rounded-card border border-edge bg-surface-1 p-3.5 space-y-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <Crosshair size={15} className="text-brand shrink-0" aria-hidden="true" />
+          <div className="min-w-0">
+            <h2 className="text-sm font-bold text-ink truncate">
               Biomechanical Angle Radar
             </h2>
+            <p className="text-[11px] text-ink-muted truncate">
+              {dataMode === "compare"
+                ? "This Week vs Target Volume"
+                : dataMode === "week"
+                  ? viewMode === "macro"
+                    ? "Macro Balance · This Week"
+                    : `${MUSCLE_GROUPS.find((m) => m.id === selectedMuscle)?.label} Angles · This Week`
+                  : viewMode === "macro"
+                    ? "Macro Balance · Last 30 Days"
+                    : `${MUSCLE_GROUPS.find((m) => m.id === selectedMuscle)?.label} Angles · Last 30 Days`}
+            </p>
           </div>
-          <p className="type-caption text-ink-muted mt-0.5">
-            {dataMode === "compare"
-              ? "Current Week vs Target Volume"
-              : dataMode === "week"
-                ? viewMode === "macro"
-                  ? "Macro Muscle Balance (This Week)"
-                  : `Micro Angle Coverage: ${MUSCLE_GROUPS.find((m) => m.id === selectedMuscle)?.label} (This Week)`
-                : viewMode === "macro"
-                  ? "Macro Muscle Balance (Last 30 Days)"
-                  : `Micro Angle Coverage: ${MUSCLE_GROUPS.find((m) => m.id === selectedMuscle)?.label} (Last 30 Days)`}
-          </p>
         </div>
 
-        <SegmentedControl
-          label="Radar view mode"
-          value={viewMode}
-          onChange={(v) => {
-            setViewMode(v);
-            setActiveTooltip(null);
-          }}
-          options={[
-            { value: "macro", label: "Macro Balance", icon: Layers },
-            { value: "micro", label: "Micro Angles", icon: Crosshair },
-          ]}
-          size="sm"
-          fullWidth
-        />
-
-        <SegmentedControl
-          label="Chart data comparison"
-          value={dataMode}
-          onChange={(v) => {
-            setDataMode(v);
-            setActiveTooltip(null);
-          }}
-          options={[
-            { value: "30d", label: "30 Days" },
-            { value: "week", label: "This Week" },
-            { value: "compare", label: "vs Target", icon: GitCompareArrows },
-          ]}
-          size="sm"
-          fullWidth
-        />
+        <div className="grid grid-cols-1 sm:flex items-center gap-1.5">
+          <SegmentedControl
+            label="Radar view mode"
+            value={viewMode}
+            onChange={(v) => {
+              setViewMode(v);
+              setActiveTooltip(null);
+            }}
+            options={[
+              { value: "macro", label: "Macro Balance", icon: Layers },
+              { value: "micro", label: "Micro Angles", icon: Crosshair },
+            ]}
+            size="sm"
+            fullWidth={false}
+          />
+          <SegmentedControl
+            label="Chart data comparison"
+            value={dataMode}
+            onChange={(v) => {
+              setDataMode(v);
+              setActiveTooltip(null);
+            }}
+            options={[
+              { value: "30d", label: "30d" },
+              { value: "week", label: "Week" },
+              { value: "compare", label: "Target", icon: GitCompareArrows },
+            ]}
+            size="sm"
+            fullWidth={false}
+          />
+        </div>
       </div>
 
       {viewMode === "micro" && (
@@ -384,15 +382,15 @@ export default function AngleRadarChart({ showRecommendations = true }) {
         </div>
       )}
 
-      {/* Token-Driven SVG Radar Chart */}
-      <div className="relative flex items-center justify-center py-2">
+      {/* Compact SVG Radar Chart */}
+      <div className="relative flex items-center justify-center py-1">
         <p className="sr-only">
           Angle balance summary:{" "}
           {chartAxes.map((a) => `${a.label}: ${a.value} sets`).join(", ")}.
         </p>
         <svg
           viewBox={`0 0 ${svgSize} ${svgSize}`}
-          className="w-full max-w-[340px] h-auto overflow-visible select-none"
+          className="w-full max-w-[260px] sm:max-w-[290px] h-auto overflow-visible select-none"
           role="img"
           aria-label="Biomechanical angle coverage radar chart"
         >
@@ -514,27 +512,19 @@ export default function AngleRadarChart({ showRecommendations = true }) {
         </svg>
 
         {activeTooltip && (
-          <div className="absolute top-2 bg-surface-1/95 backdrop-blur-md border border-edge-strong p-3 rounded-input shadow-elevated text-xs z-30 animate-fadeIn">
+          <div className="absolute top-1 bg-surface-1/95 backdrop-blur-md border border-edge-strong p-2.5 rounded-input shadow-elevated text-xs z-30 animate-fadeIn">
             {(() => {
               const item = chartAxes.find((a) => a.id === activeTooltip);
               if (!item) return null;
               return (
-                <div className="space-y-1">
-                  <p className="font-bold text-ink flex items-center gap-1.5">
-                    {item.label}
-                    {item.isNeglected && (
-                      <Badge tone="warning">Low volume</Badge>
-                    )}
-                  </p>
+                <div className="space-y-0.5">
+                  <p className="font-bold text-ink">{item.label}</p>
                   <p className="text-ink-muted tabular-nums">
-                    Total:{" "}
-                    <span className="text-brand font-bold">
-                      {item.value} sets
-                    </span>
+                    Total: <span className="text-brand font-bold">{item.value} sets</span>
                   </p>
                   {item.sets14 !== null && (
                     <p className="text-ink-muted tabular-nums">
-                      14-Day Velocity:{" "}
+                      14d:{" "}
                       <span
                         className={
                           item.sets14 < 3
@@ -551,105 +541,64 @@ export default function AngleRadarChart({ showRecommendations = true }) {
             })()}
           </div>
         )}
-
-        {dataMode === "compare" && (
-          <div className="absolute bottom-0 left-1/2 -translate-x-1/2 flex items-center justify-center gap-3 whitespace-nowrap z-10 bg-surface-2 px-3 py-1 rounded-chip border border-edge">
-            <span className="flex items-center gap-1.5 text-[11px] font-semibold text-brand">
-              <span
-                className="w-2.5 h-2.5 rounded-sm bg-brand/60 border border-brand"
-                aria-hidden="true"
-              />
-              This Week
-            </span>
-            <span className="flex items-center gap-1.5 text-[11px] font-semibold text-highlight">
-              <span
-                className="w-2.5 h-2.5 rounded-sm bg-highlight/20 border border-dashed border-highlight"
-                aria-hidden="true"
-              />
-              Weekly Target
-            </span>
-          </div>
-        )}
       </div>
 
       {showRecommendations && (
-        <div className="border-t border-edge pt-4 space-y-3">
+        <div className="border-t border-edge pt-2.5 space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="type-label text-ink-muted flex items-center gap-1.5">
+            <span className="text-xs font-semibold text-ink-muted flex items-center gap-1.5">
               {neglectedAngles.length > 0 ? (
                 <>
                   <AlertTriangle
-                    size={14}
-                    className="text-warning"
+                    size={13}
+                    className="text-warning shrink-0"
                     aria-hidden="true"
                   />
-                  {dataMode === "30d"
-                    ? "Under-trained Angles (< 3 sets in 14d)"
-                    : "Under-trained Angles (< 70% Target)"}
+                  <span>
+                    {neglectedAngles.length} under-trained angle
+                    {neglectedAngles.length > 1 ? "s" : ""}
+                  </span>
                 </>
               ) : (
                 <>
                   <CheckCircle2
-                    size={14}
-                    className="text-brand"
+                    size={13}
+                    className="text-brand shrink-0"
                     aria-hidden="true"
                   />
-                  Balance Status
+                  <span>Full biomechanical balance</span>
                 </>
               )}
-            </h3>
-            <Badge tone={neglectedAngles.length > 0 ? "warning" : "success"}>
-              {neglectedAngles.length > 0
-                ? `${neglectedAngles.length} Under-Trained`
-                : "100% Complete"}
-            </Badge>
+            </span>
+            {neglectedAngles.length > 0 ? (
+              <Badge tone="warning">Under-Trained</Badge>
+            ) : (
+              <Badge tone="success">100%</Badge>
+            )}
           </div>
 
-          {neglectedAngles.length === 0 ? (
-            <div className="bg-brand/10 border border-brand/25 rounded-card p-3.5 flex items-center gap-3">
-              <div className="w-9 h-9 rounded-input bg-brand/15 flex items-center justify-center shrink-0">
-                <Sparkles size={16} className="text-brand" aria-hidden="true" />
-              </div>
-              <div>
-                <p className="text-xs font-bold text-ink">
-                  Full Biomechanical Coverage
-                </p>
-                <p className="text-xs text-ink-muted mt-0.5">
-                  Every tracked muscle angle has met its overload threshold.
-                </p>
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-2 max-h-52 overflow-y-auto pe-1 custom-scrollbar">
+          {neglectedAngles.length > 0 && (
+            <div className="divide-y divide-edge max-h-40 overflow-y-auto pe-1 custom-scrollbar">
               {neglectedAngles.map(
                 ({ angle, label, sets14, week, target, recommendation }) => (
                   <div
                     key={angle}
-                    className="bg-surface-2/60 rounded-input p-3 border border-edge flex items-center justify-between gap-3"
+                    className="py-1.5 flex items-center justify-between gap-2 text-xs"
                   >
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <Badge tone="warning">{label}</Badge>
-                        <span className="text-[11px] text-ink-subtle tabular-nums">
-                          {dataMode === "30d"
-                            ? `${sets14} sets in 14d`
-                            : `${week}/${target} sets (${target > 0 ? Math.round((week / target) * 100) : 0}%)`}
+                    <div className="min-w-0">
+                      <p className="font-semibold text-ink truncate">
+                        {label}
+                        <span className="ms-1.5 font-normal text-ink-subtle tabular-nums">
+                          {dataMode === "30d" ? `${sets14} sets/14d` : `${week}/${target}`}
                         </span>
-                      </div>
+                      </p>
                       {recommendation && (
-                        <p className="text-xs font-semibold text-ink truncate">
+                        <p className="text-[11px] text-ink-muted truncate">
                           Prescription: {recommendation.name}
                         </p>
                       )}
                     </div>
-                    {recommendation && (
-                      <span
-                        title={recommendation.tips}
-                        className="w-9 h-9 rounded-input bg-surface-1 border border-edge flex items-center justify-center text-ink-muted shrink-0"
-                      >
-                        <Dumbbell size={15} aria-hidden="true" />
-                      </span>
-                    )}
+                    <Dumbbell size={13} className="text-ink-subtle shrink-0" aria-hidden="true" />
                   </div>
                 ),
               )}

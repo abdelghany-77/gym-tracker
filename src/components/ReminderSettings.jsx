@@ -101,16 +101,16 @@ export default function ReminderSettings() {
   };
 
   return (
-    <Card className="p-5 space-y-4">
+    <Card className="p-4 space-y-3">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-sm font-bold text-text flex items-center gap-2">
-          <BellRing size={16} className="text-warning" aria-hidden="true" />
+        <h2 className="text-sm font-bold text-ink flex items-center gap-1.5">
+          <BellRing size={15} className="text-warning" aria-hidden="true" />
           Reminders &amp; Background Alerts
         </h2>
         <button
           type="button"
           onClick={toggleReminders}
-          className={`relative w-12 h-7 rounded-full transition-colors duration-200 shrink-0 ${
+          className={`relative w-11 h-6 rounded-full transition-colors duration-200 shrink-0 ${
             remindersEnabled ? "bg-brand" : "bg-surface-3"
           }`}
           aria-label="Toggle reminders"
@@ -119,134 +119,106 @@ export default function ReminderSettings() {
         >
           <span
             aria-hidden="true"
-            className={`absolute top-1 w-5 h-5 rounded-full bg-white shadow-sm transition-all duration-200 ${
-              remindersEnabled ? "start-[24px]" : "start-1"
+            className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow-sm transition-all duration-200 ${
+              remindersEnabled ? "start-[22px]" : "start-0.5"
             }`}
           />
         </button>
       </div>
 
       {remindersEnabled && (
-        <>
-          <div className="rounded-xl bg-surface-2 border border-border p-3.5 space-y-3">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5 min-w-0">
-                {notificationsGranted ? (
-                  <Bell size={16} className="text-brand shrink-0" />
-                ) : (
-                  <BellOff size={16} className="text-text-subtle shrink-0" />
-                )}
-                <div className="min-w-0">
-                  <p className="text-xs text-text font-semibold">
-                    Push Notifications
-                  </p>
-                  <p className="text-xs text-text-muted leading-snug mt-0.5">
-                    {notificationsGranted
-                      ? capability.label
-                      : "Allow OS alarms for water, vitamins, rest timers & workout days"}
-                  </p>
-                </div>
-              </div>
-              {!notificationsGranted ? (
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onClick={requestNotificationPermission}
-                  loading={requestingPermission}
-                >
-                  {requestingPermission ? "Enabling…" : "Enable"}
-                </Button>
-              ) : (
-                <span className="text-xs text-brand font-bold shrink-0">
-                  Active ✓
-                </span>
-              )}
-            </div>
-
-            {notificationsGranted && (
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-border">
-                <p className="text-xs text-text-muted">
-                  {testScheduled
-                    ? "Scheduled! Minimize or lock your screen — arrives in 5s."
-                    : "Verify delivery when app is closed or screen locked."}
-                </p>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={handleScheduleTestNotification}
-                >
-                  {testScheduled ? (
-                    <>
-                      <CheckCircle2 size={14} className="text-brand" />
-                      Sent (5s)
-                    </>
+        <div className="space-y-2.5">
+          {/* Push + Sound grouped cleanly */}
+          <div className="divide-y divide-edge/70 rounded-input border border-edge bg-surface-2/60">
+            <div className="p-3 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  {notificationsGranted ? (
+                    <Bell size={15} className="text-brand shrink-0" aria-hidden="true" />
                   ) : (
-                    <>
-                      <Send size={13} />
-                      Test in 5s
-                    </>
+                    <BellOff size={15} className="text-ink-subtle shrink-0" aria-hidden="true" />
                   )}
-                </Button>
+                  <div className="min-w-0">
+                    <p className="text-xs text-ink font-semibold">
+                      Push Notifications
+                    </p>
+                    <p className="text-[11px] text-ink-muted truncate">
+                      {notificationsGranted
+                        ? capability.label
+                        : "OS alarms for water, vitamins & rest"}
+                    </p>
+                  </div>
+                </div>
+                {!notificationsGranted ? (
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={requestNotificationPermission}
+                    loading={requestingPermission}
+                  >
+                    {requestingPermission ? "Enabling…" : "Enable"}
+                  </Button>
+                ) : (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={handleScheduleTestNotification}
+                  >
+                    {testScheduled ? (
+                      <>
+                        <CheckCircle2 size={13} className="text-brand" />
+                        Sent (5s)
+                      </>
+                    ) : (
+                      <>
+                        <Send size={12} />
+                        Test 5s
+                      </>
+                    )}
+                  </Button>
+                )}
               </div>
-            )}
-
-            <PWAInstallButton compact />
-          </div>
-
-          {permissionError && (
-            <p role="alert" className="text-xs text-warning font-medium">
-              {permissionError}
-            </p>
-          )}
-
-          {/* Sound Toggle */}
-          <div className="flex items-center justify-between p-3.5 rounded-xl bg-surface-2 border border-border gap-3">
-            <div className="flex items-center gap-2.5 min-w-0">
-              {soundEnabled ? (
-                <Volume2 size={16} className="text-brand shrink-0" />
-              ) : (
-                <VolumeX size={16} className="text-text-subtle shrink-0" />
-              )}
-              <div className="min-w-0">
-                <p className="text-xs text-text font-semibold">
-                  Notification Sound
-                </p>
-                <p className="text-xs text-text-muted">
-                  Play a chime when reminders fire
-                </p>
-              </div>
+              <PWAInstallButton compact />
             </div>
-            <button
-              type="button"
-              onClick={toggleSound}
-              className={`relative w-12 h-7 rounded-full transition-colors duration-200 shrink-0 ${
-                soundEnabled ? "bg-brand" : "bg-surface-3"
-              }`}
-              aria-label="Toggle notification sound"
-              role="switch"
-              aria-checked={soundEnabled}
-            >
-              <span
-                aria-hidden="true"
-                className={`absolute top-1 w-5 h-5 rounded-full bg-white shadow-sm transition-all duration-200 ${
-                  soundEnabled ? "start-[24px]" : "start-1"
-                }`}
-              />
-            </button>
-          </div>
 
-          {/* Water Interval */}
-          <div className="space-y-2">
-            <h3 className="text-xs font-semibold text-text-subtle uppercase tracking-[0.06em] flex items-center gap-1.5">
-              <Droplets size={13} className="text-info" />
-              Water Reminder Interval
-            </h3>
-            <div className="flex items-center gap-3 p-3.5 rounded-xl bg-surface-2 border border-border">
-              <Clock size={15} className="text-info shrink-0" />
-              <span className="text-xs font-medium text-text flex-1">
-                Daytime reminders every
-              </span>
-              <div className="flex items-center gap-2">
+            <div className="flex items-center justify-between px-3 py-2.5 gap-3">
+              <div className="flex items-center gap-2 min-w-0">
+                {soundEnabled ? (
+                  <Volume2 size={15} className="text-brand shrink-0" aria-hidden="true" />
+                ) : (
+                  <VolumeX size={15} className="text-ink-subtle shrink-0" aria-hidden="true" />
+                )}
+                <span className="text-xs text-ink font-semibold">
+                  Notification Sound
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={toggleSound}
+                className={`relative w-11 h-6 rounded-full transition-colors duration-200 shrink-0 ${
+                  soundEnabled ? "bg-brand" : "bg-surface-3"
+                }`}
+                aria-label="Toggle notification sound"
+                role="switch"
+                aria-checked={soundEnabled}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow-sm transition-all duration-200 ${
+                    soundEnabled ? "start-[22px]" : "start-0.5"
+                  }`}
+                />
+              </button>
+            </div>
+
+            <div className="flex items-center justify-between gap-2 px-3 py-2.5">
+              <div className="flex items-center gap-2 min-w-0">
+                <Clock size={14} className="text-info shrink-0" aria-hidden="true" />
+                <span className="text-xs font-semibold text-ink truncate">
+                  Water Reminder Interval
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
                 <input
                   type="number"
                   aria-label="Water reminder interval in minutes"
@@ -266,85 +238,85 @@ export default function ReminderSettings() {
                   onKeyDown={(e) => {
                     if (e.key === "Enter") e.currentTarget.blur();
                   }}
-                  className="min-h-11 w-16 bg-surface-1 text-text font-bold tabular-nums rounded-xl px-2 border border-border focus:border-brand focus:outline-none text-sm text-center"
+                  className="min-h-9 w-14 bg-surface-1 text-ink font-bold tabular-nums rounded-lg px-2 border border-edge focus:border-brand focus:outline-none text-xs text-center"
                 />
-                <span className="text-xs text-text-muted">min</span>
+                <span className="text-[11px] text-ink-muted">min</span>
               </div>
             </div>
           </div>
 
+          {permissionError && (
+            <p role="alert" className="text-xs text-warning font-medium">
+              {permissionError}
+            </p>
+          )}
+
           {/* Active-Workout Hydration Reminder */}
-          <div className="space-y-2">
-            <h3 className="text-xs font-semibold text-text-subtle uppercase tracking-[0.06em] flex items-center gap-1.5">
-              <Droplets size={13} className="text-info" />
-              Workout Hydration Reminder
-            </h3>
-            <div className="p-3.5 rounded-xl bg-surface-2 border border-border space-y-2.5">
-              <p className="text-xs text-text-muted">
-                Scheduled alerts during active workouts (works in background).
-              </p>
-              <div className="flex items-center gap-2 flex-wrap">
-                {HYDRATION_PRESETS.map((minutes) => (
-                  <button
-                    key={minutes}
-                    type="button"
-                    onClick={() => setHydrationInterval(minutes)}
-                    aria-pressed={hydrationIntervalMinutes === minutes}
-                    className={`min-h-11 px-3 rounded-xl text-xs font-semibold transition-colors border tabular-nums ${
-                      hydrationIntervalMinutes === minutes
-                        ? "bg-brand text-brand-ink border-brand"
-                        : "bg-surface-1 text-text-muted border-border hover:text-text hover:border-border-strong"
-                    }`}
-                  >
-                    {minutes === 0 ? "Off" : `${minutes}m`}
-                  </button>
-                ))}
-                <span className="w-px h-5 bg-border" aria-hidden="true" />
-                <input
-                  type="number"
-                  aria-label="Custom hydration interval in minutes"
-                  inputMode="numeric"
-                  min="5"
-                  max="180"
-                  placeholder="min"
-                  value={customHydration}
-                  onChange={(e) => setCustomHydration(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      const value = Number(customHydration);
-                      if (Number.isFinite(value) && value > 0) {
-                        setHydrationInterval(value);
-                        setCustomHydration("");
-                      }
-                    }
-                  }}
-                  className="min-h-11 w-16 bg-surface-1 text-text rounded-xl px-2 border border-border focus:border-brand focus:outline-none text-sm text-center font-bold tabular-nums"
-                />
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => {
+          <div className="p-3 rounded-input bg-surface-2/60 border border-edge space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-ink flex items-center gap-1.5">
+                <Droplets size={13} className="text-info" aria-hidden="true" />
+                Workout Hydration
+              </span>
+              <span className="text-[11px] text-brand font-bold tabular-nums">
+                {hydrationIntervalMinutes
+                  ? `Every ${hydrationIntervalMinutes}m`
+                  : "Off"}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {HYDRATION_PRESETS.map((minutes) => (
+                <button
+                  key={minutes}
+                  type="button"
+                  onClick={() => setHydrationInterval(minutes)}
+                  aria-pressed={hydrationIntervalMinutes === minutes}
+                  className={`min-h-9 px-2.5 rounded-lg text-xs font-semibold transition-colors border tabular-nums ${
+                    hydrationIntervalMinutes === minutes
+                      ? "bg-brand text-brand-ink border-brand"
+                      : "bg-surface-1 text-ink-muted border-edge hover:text-ink"
+                  }`}
+                >
+                  {minutes === 0 ? "Off" : `${minutes}m`}
+                </button>
+              ))}
+              <input
+                type="number"
+                aria-label="Custom hydration interval in minutes"
+                inputMode="numeric"
+                min="5"
+                max="180"
+                placeholder="min"
+                value={customHydration}
+                onChange={(e) => setCustomHydration(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
                     const value = Number(customHydration);
                     if (Number.isFinite(value) && value > 0) {
                       setHydrationInterval(value);
                       setCustomHydration("");
                     }
-                  }}
-                >
-                  Set
-                </Button>
-              </div>
-              <p className="text-xs text-text-muted">
-                Current:{" "}
-                <span className="text-brand font-bold tabular-nums">
-                  {hydrationIntervalMinutes
-                    ? `Every ${hydrationIntervalMinutes} min`
-                    : "Off"}
-                </span>
-              </p>
+                  }
+                }}
+                className="min-h-9 w-14 bg-surface-1 text-ink rounded-lg px-2 border border-edge focus:border-brand focus:outline-none text-xs text-center font-bold tabular-nums"
+              />
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  const value = Number(customHydration);
+                  if (Number.isFinite(value) && value > 0) {
+                    setHydrationInterval(value);
+                    setCustomHydration("");
+                  }
+                }}
+              >
+                Set
+              </Button>
             </div>
           </div>
-        </>
+        </div>
       )}
     </Card>
   );

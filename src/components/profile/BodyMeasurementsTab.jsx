@@ -4,11 +4,9 @@ import {
   Plus,
   Trash2,
   Calendar,
-  Scale,
   ChevronDown,
   ChevronUp,
   Zap,
-  Sparkles,
 } from "lucide-react";
 import useWorkoutStore from "../../store/workoutStore";
 import {
@@ -28,6 +26,7 @@ export default function BodyMeasurementsTab() {
   const deleteMeasurement = useWorkoutStore((s) => s.deleteMeasurement);
 
   const [showForm, setShowForm] = useState(false);
+  const [showOptionalTape, setShowOptionalTape] = useState(false);
   const [expandedId, setExpandedId] = useState(null);
   const [syncProfile, setSyncProfile] = useState(true);
 
@@ -122,6 +121,7 @@ export default function BodyMeasurementsTab() {
     });
 
     setShowForm(false);
+    setShowOptionalTape(false);
     setForm({
       date: new Date().toLocaleDateString("en-CA"),
       height: form.height,
@@ -163,282 +163,260 @@ export default function BodyMeasurementsTab() {
       : null;
 
   const fieldCls =
-    "min-h-11 w-full bg-surface-1 text-text tabular-nums rounded-xl px-2.5 py-2 text-xs font-semibold border border-border focus:border-brand focus:outline-none";
+    "min-h-10 w-full bg-surface-1 text-ink tabular-nums rounded-input px-2.5 py-1.5 text-xs font-semibold border border-edge focus:border-brand focus:outline-none";
 
   return (
-    <Card className="p-5 space-y-4">
+    <Card className="p-4 space-y-3.5">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <h2 className="text-sm font-bold text-text flex items-center gap-2">
-            <Activity size={16} className="text-brand shrink-0" />
-            <span>InBody &amp; Body Composition</span>
+          <h2 className="text-sm font-bold text-ink flex items-center gap-1.5">
+            <Activity size={15} className="text-brand shrink-0" aria-hidden="true" />
+            <span className="truncate">InBody &amp; Composition</span>
           </h2>
-          <p className="text-xs text-text-muted mt-0.5">
-            Track height, age, weight &amp; InBody scan metrics
-          </p>
+          {latestEntry && (
+            <p className="text-[11px] text-ink-muted tabular-nums mt-0.5">
+              Latest scan · {latestEntry.date}
+            </p>
+          )}
         </div>
         <Button
           variant={showForm ? "secondary" : "primary"}
           size="sm"
+          iconLeft={showForm ? undefined : Plus}
           onClick={() => (showForm ? setShowForm(false) : handleOpenForm())}
-          className="self-start sm:self-auto"
         >
-          <Plus size={14} className="shrink-0" />
-          {showForm ? "Cancel" : "New InBody Scan"}
+          {showForm ? "Cancel" : "New Scan"}
         </Button>
       </div>
 
-      {/* Add Entry Form */}
+      {/* Compact Add Entry Form */}
       {showForm && (
-        <div className="bg-surface-2 rounded-2xl p-4 border border-border space-y-4 animate-fadeIn">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2.5">
-            <span className="text-xs font-bold text-brand flex items-center gap-1.5">
-              <Sparkles size={14} /> Record InBody Test Data
-            </span>
-            <div className="flex items-center gap-2">
-              <Calendar size={14} className="text-text-subtle" />
+        <div className="bg-surface-2 rounded-card p-3.5 border border-edge space-y-3 animate-fadeIn">
+          <div className="flex items-center justify-between gap-2 pb-2 border-b border-edge">
+            <span className="text-xs font-bold text-brand">Record InBody Scan</span>
+            <div className="flex items-center gap-1.5">
+              <Calendar size={13} className="text-ink-subtle" aria-hidden="true" />
               <input
                 type="date"
                 aria-label="Scan date"
                 value={form.date}
                 onChange={(e) => setForm({ ...form, date: e.target.value })}
-                className="min-h-10 bg-surface-1 text-xs text-text rounded-xl px-2.5 py-1 border border-border focus:outline-none focus:border-brand"
+                className="min-h-9 bg-surface-1 text-xs text-ink rounded-input px-2 py-1 border border-edge focus:outline-none focus:border-brand tabular-nums"
               />
             </div>
           </div>
 
-          {/* Core Attributes */}
-          <div className="space-y-2">
-            <p className="text-[11px] font-semibold text-text-subtle uppercase tracking-[0.06em]">
-              Personal Attributes
-            </p>
-            <div className="grid grid-cols-3 gap-2.5">
-              <div>
-                <label className="text-xs text-text-muted block mb-1">
-                  Height (cm)
-                </label>
-                <input
-                  type="number"
-                  inputMode="decimal"
-                  placeholder="175"
-                  value={form.height}
-                  onChange={(e) => setForm({ ...form, height: e.target.value })}
-                  className={fieldCls}
-                />
-              </div>
-              <div>
-                <label className="text-xs text-text-muted block mb-1">
-                  Age (yrs)
-                </label>
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  placeholder="24"
-                  value={form.age}
-                  onChange={(e) => setForm({ ...form, age: e.target.value })}
-                  className={fieldCls}
-                />
-              </div>
-              <div>
-                <label className="text-xs text-text-muted block mb-1">
-                  Weight (kg)
-                </label>
-                <input
-                  type="number"
-                  inputMode="decimal"
-                  placeholder="70.0"
-                  value={form.weight}
-                  onChange={(e) => handleWeightChange(e.target.value)}
-                  className={fieldCls}
-                />
-              </div>
+          {/* Core InBody Fields */}
+          <div className="grid grid-cols-3 gap-2">
+            <div>
+              <label className="text-[11px] text-ink-muted block mb-1">
+                Weight (kg)
+              </label>
+              <input
+                type="number"
+                inputMode="decimal"
+                placeholder="70.0"
+                value={form.weight}
+                onChange={(e) => handleWeightChange(e.target.value)}
+                className={fieldCls}
+              />
+            </div>
+            <div>
+              <label className="text-[11px] text-ink-muted block mb-1">
+                Muscle (kg)
+              </label>
+              <input
+                type="number"
+                inputMode="decimal"
+                placeholder="34.5"
+                value={form.skeletalMuscleMass}
+                onChange={(e) =>
+                  setForm({ ...form, skeletalMuscleMass: e.target.value })
+                }
+                className={fieldCls}
+              />
+            </div>
+            <div>
+              <label className="text-[11px] text-ink-muted block mb-1">
+                Body Fat (%)
+              </label>
+              <input
+                type="number"
+                inputMode="decimal"
+                placeholder="15.0"
+                value={form.bodyFat}
+                onChange={(e) => handleBodyFatChange(e.target.value)}
+                className={fieldCls}
+              />
+            </div>
+            <div>
+              <label className="text-[11px] text-ink-muted block mb-1">
+                Visceral (1–20)
+              </label>
+              <input
+                type="number"
+                inputMode="numeric"
+                placeholder="4"
+                value={form.visceralFat}
+                onChange={(e) =>
+                  setForm({ ...form, visceralFat: e.target.value })
+                }
+                className={fieldCls}
+              />
+            </div>
+            <div>
+              <label className="text-[11px] text-ink-muted block mb-1">
+                Water (%)
+              </label>
+              <input
+                type="number"
+                inputMode="decimal"
+                placeholder="60.0"
+                value={form.water}
+                onChange={(e) => setForm({ ...form, water: e.target.value })}
+                className={fieldCls}
+              />
+            </div>
+            <div>
+              <label className="text-[11px] text-ink-muted block mb-1">
+                BMR (kcal)
+              </label>
+              <input
+                type="number"
+                inputMode="numeric"
+                placeholder="Auto"
+                value={form.bmr}
+                onChange={(e) => setForm({ ...form, bmr: e.target.value })}
+                className={fieldCls}
+              />
             </div>
           </div>
 
-          {/* InBody Metrics */}
-          <div className="space-y-2">
-            <p className="text-[11px] font-semibold text-text-subtle uppercase tracking-[0.06em]">
-              InBody Composition Analysis
-            </p>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-              <div>
-                <label className="text-xs text-text-muted mb-1 block">
-                  Muscle Mass (kg)
-                </label>
-                <input
-                  type="number"
-                  inputMode="decimal"
-                  placeholder="e.g. 34.5"
-                  value={form.skeletalMuscleMass}
-                  onChange={(e) =>
-                    setForm({ ...form, skeletalMuscleMass: e.target.value })
-                  }
-                  className={fieldCls}
-                />
-              </div>
-              <div>
-                <label className="text-xs text-text-muted mb-1 block">
-                  Body Fat (%)
-                </label>
-                <input
-                  type="number"
-                  inputMode="decimal"
-                  placeholder="e.g. 15.0"
-                  value={form.bodyFat}
-                  onChange={(e) => handleBodyFatChange(e.target.value)}
-                  className={fieldCls}
-                />
-              </div>
-              <div>
-                <label className="text-xs text-text-muted mb-1 block">
-                  Body Fat Mass (kg)
-                </label>
-                <input
-                  type="number"
-                  inputMode="decimal"
-                  placeholder="e.g. 10.5"
-                  value={form.bodyFatMass}
-                  onChange={(e) =>
-                    setForm({ ...form, bodyFatMass: e.target.value })
-                  }
-                  className={fieldCls}
-                />
-              </div>
-              <div>
-                <label className="text-xs text-text-muted mb-1 block">
-                  Visceral Fat (1–20)
-                </label>
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  placeholder="e.g. 4"
-                  value={form.visceralFat}
-                  onChange={(e) =>
-                    setForm({ ...form, visceralFat: e.target.value })
-                  }
-                  className={fieldCls}
-                />
-              </div>
-              <div>
-                <label className="text-xs text-text-muted mb-1 block">
-                  Body Water (%)
-                </label>
-                <input
-                  type="number"
-                  inputMode="decimal"
-                  placeholder="e.g. 60.0"
-                  value={form.water}
-                  onChange={(e) => setForm({ ...form, water: e.target.value })}
-                  className={fieldCls}
-                />
-              </div>
-              <div>
-                <label className="text-xs text-text-muted mb-1 block">
-                  BMR (kcal)
-                </label>
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  placeholder="e.g. 1700"
-                  value={form.bmr}
-                  onChange={(e) => setForm({ ...form, bmr: e.target.value })}
-                  className={fieldCls}
-                />
-              </div>
-            </div>
-          </div>
+          {/* Collapsible Optional Tape, Height/Age & Notes */}
+          <div className="pt-1 border-t border-edge">
+            <button
+              type="button"
+              onClick={() => setShowOptionalTape((prev) => !prev)}
+              aria-expanded={showOptionalTape}
+              className="w-full flex items-center justify-between py-1 text-xs font-semibold text-ink-muted hover:text-ink"
+            >
+              <span>Tape measurements, height &amp; notes (optional)</span>
+              {showOptionalTape ? (
+                <ChevronUp size={14} aria-hidden="true" />
+              ) : (
+                <ChevronDown size={14} aria-hidden="true" />
+              )}
+            </button>
 
-          {/* Tape Circumferences */}
-          <div className="space-y-2 pt-2 border-t border-border">
-            <p className="text-[11px] font-semibold text-text-subtle uppercase tracking-[0.06em]">
-              Tape Circumferences (cm) &amp; Notes
-            </p>
-            <div className="grid grid-cols-4 gap-2">
-              {["chest", "waist", "arms", "thighs"].map((key) => (
-                <div key={key}>
-                  <label className="text-[11px] text-text-muted block capitalize mb-1">
-                    {key}
-                  </label>
-                  <input
-                    type="number"
-                    inputMode="decimal"
-                    placeholder="—"
-                    value={form[key]}
-                    onChange={(e) =>
-                      setForm({ ...form, [key]: e.target.value })
-                    }
-                    className={fieldCls}
-                  />
+            {showOptionalTape && (
+              <div className="space-y-2.5 pt-2 animate-fadeIn">
+                <div className="grid grid-cols-3 gap-2">
+                  <div>
+                    <label className="text-[11px] text-ink-muted block mb-1">
+                      Height (cm)
+                    </label>
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      placeholder="175"
+                      value={form.height}
+                      onChange={(e) =>
+                        setForm({ ...form, height: e.target.value })
+                      }
+                      className={fieldCls}
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[11px] text-ink-muted block mb-1">
+                      Age (yrs)
+                    </label>
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      placeholder="24"
+                      value={form.age}
+                      onChange={(e) =>
+                        setForm({ ...form, age: e.target.value })
+                      }
+                      className={fieldCls}
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[11px] text-ink-muted block mb-1">
+                      Fat Mass (kg)
+                    </label>
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      placeholder="10.5"
+                      value={form.bodyFatMass}
+                      onChange={(e) =>
+                        setForm({ ...form, bodyFatMass: e.target.value })
+                      }
+                      className={fieldCls}
+                    />
+                  </div>
                 </div>
-              ))}
-            </div>
-            <input
-              type="text"
-              placeholder="Scan Notes (e.g. Fasting scan in morning)"
-              value={form.notes}
-              onChange={(e) => setForm({ ...form, notes: e.target.value })}
-              className="min-h-11 w-full bg-surface-1 text-text rounded-xl px-3 py-2 text-xs border border-border focus:outline-none focus:border-brand placeholder:text-text-subtle"
-            />
+
+                <div className="grid grid-cols-4 gap-2">
+                  {["chest", "waist", "arms", "thighs"].map((key) => (
+                    <div key={key}>
+                      <label className="text-[11px] text-ink-muted block capitalize mb-1">
+                        {key}
+                      </label>
+                      <input
+                        type="number"
+                        inputMode="decimal"
+                        placeholder="cm"
+                        value={form[key]}
+                        onChange={(e) =>
+                          setForm({ ...form, [key]: e.target.value })
+                        }
+                        className={fieldCls}
+                      />
+                    </div>
+                  ))}
+                </div>
+
+                <input
+                  type="text"
+                  placeholder="Scan notes (e.g. Fasting scan)"
+                  value={form.notes}
+                  onChange={(e) => setForm({ ...form, notes: e.target.value })}
+                  className="min-h-10 w-full bg-surface-1 text-ink rounded-input px-3 py-1.5 text-xs border border-edge focus:outline-none focus:border-brand placeholder:text-ink-subtle"
+                />
+              </div>
+            )}
           </div>
 
-          <div className="pt-1 flex flex-col gap-3">
-            <label className="flex items-center gap-2.5 cursor-pointer min-h-10">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <label className="flex items-center gap-2 cursor-pointer text-xs text-ink-muted">
               <input
                 type="checkbox"
                 checked={syncProfile}
                 onChange={(e) => setSyncProfile(e.target.checked)}
                 className="w-4 h-4 rounded accent-[var(--color-brand)]"
               />
-              <span className="text-xs text-text-muted">
-                Update Height, Age, and Weight in Profile
-              </span>
+              <span>Sync with Profile</span>
             </label>
 
-            <Button variant="primary" fullWidth onClick={handleSave}>
-              <Zap size={15} /> Save InBody Measurement
+            <Button variant="primary" size="sm" iconLeft={Zap} onClick={handleSave}>
+              Save Scan
             </Button>
           </div>
         </div>
       )}
 
-      {/* Latest InBody Summary */}
+      {/* Single Unified 4-KPI Latest Summary Strip */}
       {latestEntry ? (
-        <div className="bg-surface-2 rounded-2xl p-4 border border-border space-y-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Scale size={16} className="text-brand" />
-              <span className="text-xs font-bold text-text">
-                Latest InBody Summary
-              </span>
-            </div>
-            <span className="text-xs text-text-subtle tabular-nums font-medium">
-              {latestEntry.date}
-            </span>
-          </div>
-
-          <div className="grid grid-cols-3 gap-2 tabular-nums">
-            <div className="bg-surface-1 p-3 rounded-xl border border-border text-center">
-              <p className="text-[10px] text-text-subtle uppercase font-semibold tracking-[0.06em]">
-                Height
-              </p>
-              <p className="text-base font-extrabold text-text mt-0.5">
-                {latestEntry.height ? `${latestEntry.height} cm` : "—"}
-              </p>
-            </div>
-            <div className="bg-surface-1 p-3 rounded-xl border border-border text-center">
-              <p className="text-[10px] text-text-subtle uppercase font-semibold tracking-[0.06em]">
-                Age
-              </p>
-              <p className="text-base font-extrabold text-text mt-0.5">
-                {latestEntry.age ? `${latestEntry.age} yrs` : "—"}
-              </p>
-            </div>
-            <div className="bg-surface-1 p-3 rounded-xl border border-border text-center">
-              <p className="text-[10px] text-text-subtle uppercase font-semibold tracking-[0.06em]">
+        <div className="space-y-2">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 tabular-nums">
+            <div className="bg-surface-2 px-3 py-2.5 rounded-input border border-edge">
+              <p className="text-[10px] text-ink-subtle uppercase font-semibold tracking-[0.06em]">
                 Weight
               </p>
-              <p className="text-base font-extrabold text-brand mt-0.5">
+              <p className="text-[15px] font-extrabold text-brand mt-0.5">
                 {latestEntry.weight ? `${latestEntry.weight} kg` : "—"}
               </p>
               {deltas?.weight != null && (
@@ -451,14 +429,12 @@ export default function BodyMeasurementsTab() {
                 </span>
               )}
             </div>
-          </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 tabular-nums">
-            <div className="bg-surface-1 p-3 rounded-xl border border-border">
-              <p className="text-[11px] text-text-muted font-medium">
+            <div className="bg-surface-2 px-3 py-2.5 rounded-input border border-edge">
+              <p className="text-[10px] text-ink-subtle uppercase font-semibold tracking-[0.06em]">
                 Muscle Mass
               </p>
-              <p className="text-sm font-extrabold text-info mt-0.5">
+              <p className="text-[15px] font-extrabold text-info mt-0.5">
                 {latestEntry.skeletalMuscleMass
                   ? `${latestEntry.skeletalMuscleMass} kg`
                   : "—"}
@@ -479,115 +455,94 @@ export default function BodyMeasurementsTab() {
               )}
             </div>
 
-            <div className="bg-surface-1 p-3 rounded-xl border border-border">
-              <p className="text-[11px] text-text-muted font-medium">
-                Body Fat %
+            <div className="bg-surface-2 px-3 py-2.5 rounded-input border border-edge">
+              <p className="text-[10px] text-ink-subtle uppercase font-semibold tracking-[0.06em]">
+                Body Fat
               </p>
-              <p className="text-sm font-extrabold text-warning mt-0.5">
+              <p className="text-[15px] font-extrabold text-warning mt-0.5">
                 {latestEntry.bodyFat ? `${latestEntry.bodyFat}%` : "—"}
               </p>
               {bodyFatStatus && (
-                <p className="text-[11px] font-medium text-text-subtle">
+                <p className="text-[11px] font-medium text-ink-muted truncate">
                   {bodyFatStatus.category}
                 </p>
               )}
             </div>
 
-            <div className="bg-surface-1 p-3 rounded-xl border border-border">
-              <p className="text-[11px] text-text-muted font-medium">
-                Visceral Fat
+            <div className="bg-surface-2 px-3 py-2.5 rounded-input border border-edge">
+              <p className="text-[10px] text-ink-subtle uppercase font-semibold tracking-[0.06em]">
+                BMR / BMI
               </p>
-              <p className="text-sm font-extrabold text-text mt-0.5">
-                {latestEntry.visceralFat != null
-                  ? latestEntry.visceralFat
-                  : "—"}
+              <p className="text-[15px] font-extrabold text-ink mt-0.5">
+                {latestEntry.bmr ? `${latestEntry.bmr}` : "—"}
+                {latestEntry.bmr && (
+                  <span className="text-[10px] font-normal text-ink-subtle ms-0.5">
+                    kcal
+                  </span>
+                )}
               </p>
-              {visceralStatus && (
-                <p className="text-[11px] font-medium text-text-subtle">
-                  {visceralStatus.category}
-                </p>
-              )}
-            </div>
-
-            <div className="bg-surface-1 p-3 rounded-xl border border-border">
-              <p className="text-[11px] text-text-muted font-medium">BMR</p>
-              <p className="text-sm font-extrabold text-brand mt-0.5">
-                {latestEntry.bmr ? `${latestEntry.bmr} kcal` : "—"}
+              <p className="text-[11px] font-medium text-ink-muted truncate">
+                {latestBmi ? `BMI ${latestBmi.value}` : ""}
+                {latestEntry.visceralFat != null && visceralStatus
+                  ? `${latestBmi ? " · " : ""}VF ${latestEntry.visceralFat}`
+                  : ""}
               </p>
-              {latestBmi && (
-                <p className="text-[11px] font-medium text-text-subtle">
-                  BMI: {latestBmi.value}
-                </p>
-              )}
             </div>
           </div>
         </div>
       ) : (
-        <div className="text-center py-8 bg-surface-2 rounded-2xl border border-dashed border-border">
+        <div className="text-center py-6 bg-surface-2 rounded-input border border-dashed border-edge">
           <Activity
-            size={26}
-            className="mx-auto text-text-subtle mb-2"
+            size={22}
+            className="mx-auto text-ink-subtle mb-1.5"
             aria-hidden="true"
           />
-          <p className="text-xs text-text font-semibold">
-            No InBody measurements logged yet
+          <p className="text-xs text-ink font-semibold">
+            No InBody scans logged yet
           </p>
-          <p className="text-xs text-text-muted mt-1 px-4">
-            Tap &ldquo;New InBody Scan&rdquo; above to log your height, weight,
-            and body composition.
+          <p className="text-xs text-ink-muted mt-0.5 px-4">
+            Tap &ldquo;New Scan&rdquo; above to track body weight, muscle mass,
+            and body fat %.
           </p>
         </div>
       )}
 
-      {/* Scan History Log */}
+      {/* Compact Scan History Log */}
       {sortedEntries.length > 0 && (
-        <div className="space-y-2.5 pt-2 border-t border-border">
-          <h3 className="text-xs font-bold text-text-subtle uppercase tracking-[0.06em]">
-            InBody History Log ({sortedEntries.length})
+        <div className="space-y-1.5 pt-2 border-t border-edge">
+          <h3 className="text-[11px] font-bold text-ink-subtle uppercase tracking-[0.06em]">
+            Scan History ({sortedEntries.length})
           </h3>
-          <div className="space-y-2">
+          <div className="divide-y divide-edge/70 rounded-input border border-edge bg-surface-2/60 overflow-hidden">
             {sortedEntries.map((entry) => {
               const isExpanded = expandedId === entry.id;
               const entryBmi = calculateBMI(entry.weight, entry.height);
 
               return (
-                <div
-                  key={entry.id}
-                  className="bg-surface-2 rounded-xl p-3 border border-border hover:border-border-strong transition-colors text-xs"
-                >
+                <div key={entry.id} className="px-3 py-2 text-xs">
                   <div className="flex items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2.5 tabular-nums min-w-0">
-                      <span className="text-text-subtle font-medium">
+                    <div className="flex items-center gap-2 tabular-nums min-w-0">
+                      <span className="text-ink-subtle font-medium shrink-0">
                         {entry.date}
                       </span>
                       {entry.weight && (
-                        <span className="font-bold text-text">
+                        <span className="font-bold text-ink shrink-0">
                           {entry.weight} kg
                         </span>
                       )}
-                      {entry.height && (
-                        <span className="text-text-muted">
-                          ({entry.height} cm)
+                      {entry.skeletalMuscleMass && (
+                        <span className="text-info font-semibold hidden sm:inline">
+                          {entry.skeletalMuscleMass}kg SMM
                         </span>
                       )}
-                      {entry.age && (
-                        <span className="text-text-subtle">
-                          {entry.age} yrs
+                      {entry.bodyFat && (
+                        <span className="text-warning font-semibold shrink-0">
+                          {entry.bodyFat}% BF
                         </span>
                       )}
                     </div>
 
-                    <div className="flex items-center gap-1.5 shrink-0 tabular-nums">
-                      {entry.skeletalMuscleMass && (
-                        <span className="text-info font-semibold hidden sm:inline me-1">
-                          SMM: {entry.skeletalMuscleMass}kg
-                        </span>
-                      )}
-                      {entry.bodyFat && (
-                        <span className="text-warning font-semibold me-1">
-                          {entry.bodyFat}% BF
-                        </span>
-                      )}
+                    <div className="flex items-center gap-1 shrink-0">
                       <IconButton
                         size="sm"
                         variant="ghost"
@@ -598,9 +553,9 @@ export default function BodyMeasurementsTab() {
                         aria-expanded={isExpanded}
                       >
                         {isExpanded ? (
-                          <ChevronUp size={15} />
+                          <ChevronUp size={14} />
                         ) : (
-                          <ChevronDown size={15} />
+                          <ChevronDown size={14} />
                         )}
                       </IconButton>
                       <IconButton
@@ -608,47 +563,46 @@ export default function BodyMeasurementsTab() {
                         variant="ghost"
                         onClick={() => deleteMeasurement(entry.id)}
                         aria-label="Delete scan"
-                        className="text-text-subtle hover:text-danger hover:bg-danger/10"
+                        className="text-ink-subtle hover:text-danger hover:bg-danger/10"
                       >
-                        <Trash2 size={14} />
+                        <Trash2 size={13} />
                       </IconButton>
                     </div>
                   </div>
 
                   {isExpanded && (
-                    <div className="mt-3 pt-3 border-t border-border grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs animate-fadeIn tabular-nums">
+                    <div className="mt-2 pt-2 border-t border-edge/70 grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] animate-fadeIn tabular-nums">
                       <div>
-                        <span className="text-text-subtle block">
-                          Height &amp; Age:
-                        </span>
-                        <span className="text-text font-medium">
-                          {entry.height ? `${entry.height} cm` : "N/A"} ·{" "}
-                          {entry.age ? `${entry.age} yrs` : "N/A"}
+                        <span className="text-ink-subtle block">Fat Mass</span>
+                        <span className="text-ink font-semibold">
+                          {entry.bodyFatMass ? `${entry.bodyFatMass} kg` : "—"}
                         </span>
                       </div>
                       <div>
-                        <span className="text-text-subtle block">Fat Mass:</span>
-                        <span className="text-text font-medium">
-                          {entry.bodyFatMass ? `${entry.bodyFatMass} kg` : "N/A"}
+                        <span className="text-ink-subtle block">
+                          Visceral Fat
                         </span>
-                      </div>
-                      <div>
-                        <span className="text-text-subtle block">
-                          Visceral Fat:
-                        </span>
-                        <span className="text-text font-medium">
+                        <span className="text-ink font-semibold">
                           {entry.visceralFat != null
                             ? `Level ${entry.visceralFat}`
-                            : "N/A"}
+                            : "—"}
                         </span>
                       </div>
                       <div>
-                        <span className="text-text-subtle block">
-                          BMR &amp; BMI:
+                        <span className="text-ink-subtle block">
+                          BMR &amp; BMI
                         </span>
-                        <span className="text-text font-medium">
-                          {entry.bmr ? `${entry.bmr} kcal` : "N/A"}{" "}
-                          {entryBmi ? `(BMI ${entryBmi.value})` : ""}
+                        <span className="text-ink font-semibold">
+                          {entry.bmr ? `${entry.bmr} kcal` : "—"}{" "}
+                          {entryBmi ? `(${entryBmi.value})` : ""}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-ink-subtle block">
+                          Body Water
+                        </span>
+                        <span className="text-ink font-semibold">
+                          {entry.water ? `${entry.water}%` : "—"}
                         </span>
                       </div>
 
@@ -656,19 +610,17 @@ export default function BodyMeasurementsTab() {
                         entry.waist ||
                         entry.arms ||
                         entry.thighs) && (
-                        <div className="col-span-2 sm:col-span-4 pt-1 flex flex-wrap gap-3 text-text-muted">
-                          <span className="text-text-subtle">Tape:</span>
-                          {entry.chest && <span>Chest: {entry.chest}cm</span>}
-                          {entry.waist && <span>Waist: {entry.waist}cm</span>}
-                          {entry.arms && <span>Arms: {entry.arms}cm</span>}
-                          {entry.thighs && (
-                            <span>Thighs: {entry.thighs}cm</span>
-                          )}
+                        <div className="col-span-2 sm:col-span-4 flex flex-wrap gap-3 text-ink-muted">
+                          <span className="text-ink-subtle">Tape:</span>
+                          {entry.chest && <span>Chest {entry.chest}cm</span>}
+                          {entry.waist && <span>Waist {entry.waist}cm</span>}
+                          {entry.arms && <span>Arms {entry.arms}cm</span>}
+                          {entry.thighs && <span>Thighs {entry.thighs}cm</span>}
                         </div>
                       )}
 
                       {entry.notes && (
-                        <div className="col-span-2 sm:col-span-4 text-text-muted italic">
+                        <div className="col-span-2 sm:col-span-4 text-ink-muted italic">
                           &ldquo;{entry.notes}&rdquo;
                         </div>
                       )}

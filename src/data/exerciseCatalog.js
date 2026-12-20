@@ -94,6 +94,30 @@ const normalizeEquipmentToken = (equipmentList = []) => {
   return "bodyweight";
 };
 
+// Equipment that typically requires a commercial gym setup
+const GYM_ONLY_EQUIPMENT_RE =
+  /barbell|ez bar|trap bar|cable|machine|smith|sled|squat rack|landmine|battle ropes|bicycle|weight plate|dip bars|wrist roller/i;
+
+/**
+ * Returns true if the exercise can be performed at home (bodyweight, dumbbells,
+ * bands, kettlebells, pull-up bar, chair/wall/towel/bench without gym machines or cables).
+ */
+export const isHomeFriendlyExercise = (exercise) => {
+  if (!exercise) return false;
+  const tokens = [
+    exercise.equipment,
+    ...(Array.isArray(exercise.equipmentList) ? exercise.equipmentList : []),
+  ]
+    .filter(Boolean)
+    .join(" ");
+  if (!tokens) return true;
+  return !GYM_ONLY_EQUIPMENT_RE.test(tokens);
+};
+
+/** Returns "home" for home-friendly exercises, or "gym" for gym-equipment exercises. */
+export const getExerciseLocation = (exercise) =>
+  isHomeFriendlyExercise(exercise) ? "home" : "gym";
+
 // Deterministic targetAngle inference so AngleBadge, Swap & Compare work on all 700+ exercises
 const inferTargetAngle = (mk) => {
   const primary = mk.primaryMuscles?.[0] || "";

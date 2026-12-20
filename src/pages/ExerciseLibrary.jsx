@@ -16,6 +16,8 @@ import {
   Plus,
   Play,
   Repeat,
+  Home,
+  Building2,
 } from "lucide-react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import useWorkoutStore from "../store/workoutStore";
@@ -28,13 +30,13 @@ import { getAngleLabel } from "../utils/angleUtils";
 import {
   ANATOMICAL_MUSCLES,
   ANATOMICAL_MUSCLE_MAP,
-  MOVEKIT_ATTRIBUTION,
   getUnifiedExercises,
   buildExerciseSearchText,
   normalizeSearchText,
   getEquipmentArLabel,
   getPatternArLabel,
   getMuscleArLabel,
+  isHomeFriendlyExercise,
 } from "../data/exerciseCatalog";
 import { Button, Chip, EmptyState } from "../components/ui";
 
@@ -81,6 +83,7 @@ export default function ExerciseLibrary() {
   const [motionOnly, setMotionOnly] = useState(false);
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [locationFilter, setLocationFilter] = useState("All"); // All | home | gym
   const [mechanicFilter, setMechanicFilter] = useState("All"); // All | compound | isolation | unilateral
   const [showBodyMap, setShowBodyMap] = useState(() =>
     typeof window !== "undefined" ? window.innerWidth >= 1024 : true,
@@ -97,7 +100,7 @@ export default function ExerciseLibrary() {
   const [visibleLimit, setVisibleLimit] = useState(PAGE_SIZE);
   const [addedFeedbackId, setAddedFeedbackId] = useState(null);
 
-  const filterSignature = `${searchTerm}|${selectedMuscle}|${selectedAngle}|${selectedEquipment}|${selectedPattern}|${selectedDifficulty}|${motionOnly}|${verifiedOnly}|${favoritesOnly}|${mechanicFilter}`;
+  const filterSignature = `${searchTerm}|${selectedMuscle}|${selectedAngle}|${selectedEquipment}|${selectedPattern}|${selectedDifficulty}|${motionOnly}|${verifiedOnly}|${favoritesOnly}|${locationFilter}|${mechanicFilter}`;
   const [prevFilterSig, setPrevFilterSig] = useState(filterSignature);
   if (filterSignature !== prevFilterSig) {
     setPrevFilterSig(filterSignature);
@@ -132,15 +135,24 @@ export default function ExerciseLibrary() {
     return counts;
   }, [allExercises]);
 
-  const { verifiedCount, animatedCount } = useMemo(() => {
+  const { verifiedCount, animatedCount, homeCount, gymCount } = useMemo(() => {
     let verified = 0;
     let animated = 0;
+    let home = 0;
+    let gym = 0;
     for (const ex of allExercises) {
       const media = getExerciseMediaInfo(ex);
       if (media.hasVerifiedAnatomy) verified += 1;
       if (media.has3DAnimation) animated += 1;
+      if (isHomeFriendlyExercise(ex)) home += 1;
+      else gym += 1;
     }
-    return { verifiedCount: verified, animatedCount: animated };
+    return {
+      verifiedCount: verified,
+      animatedCount: animated,
+      homeCount: home,
+      gymCount: gym,
+    };
   }, [allExercises]);
 
   const favoriteSet = useMemo(
@@ -255,6 +267,13 @@ export default function ExerciseLibrary() {
         return false;
       }
 
+      if (locationFilter === "home" && !isHomeFriendlyExercise(exercise)) {
+        return false;
+      }
+      if (locationFilter === "gym" && isHomeFriendlyExercise(exercise)) {
+        return false;
+      }
+
       if (favoritesOnly && !favoriteSet.has(exercise.id)) {
         return false;
       }
@@ -275,6 +294,7 @@ export default function ExerciseLibrary() {
     selectedPattern,
     selectedDifficulty,
     mechanicFilter,
+    locationFilter,
     favoritesOnly,
     favoriteSet,
     motionOnly,
@@ -306,6 +326,7 @@ export default function ExerciseLibrary() {
     setMotionOnly(false);
     setVerifiedOnly(false);
     setFavoritesOnly(false);
+    setLocationFilter("All");
     setMechanicFilter("All");
   };
 
@@ -319,6 +340,7 @@ export default function ExerciseLibrary() {
     motionOnly ||
     verifiedOnly ||
     favoritesOnly ||
+    locationFilter !== "All" ||
     mechanicFilter !== "All";
 
   const toggleCompare = (exerciseId) => {
@@ -498,6 +520,77 @@ export default function ExerciseLibrary() {
                   <X size={18} />
                 </button>
               )}
+            </div>
+
+            {/* Home vs Gym Training Environment Filter */}
+            <div
+              className="grid grid-cols-3 gap-1 rounded-xl border border-border bg-surface-2 p-1"
+              role="group"
+              aria-label="Training location filter"
+            >
+              {[
+                {
+                  id: "All",
+                  en: "All",
+                  ar: "الكل",
+                  aria: "All",
+                  sub: `${allExercises.length}`,
+                  icon: null,
+                },
+                {
+                  id: "home",
+                  en: "Home",
+                  ar: "البيت",
+                  aria: "Home · البيت",
+                  sub: `${homeCount}`,
+                  icon: Home,
+                },
+                {
+                  id: "gym",
+                  en: "Gym",
+                  ar: "الجيم",
+                  aria: "Gym · الجيم",
+                  sub: `${gymCount}`,
+                  icon: Building2,
+                },
+              ].map((opt) => {
+                const Icon = opt.icon;
+                const active = locationFilter === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    aria-label={`${opt.aria} (${opt.sub})`}
+                    aria-pressed={active}
+                    onClick={() => setLocationFilter(opt.id)}
+                    className={`min-h-11 rounded-lg px-2 py-1.5 flex flex-col items-center justify-center leading-tight transition-colors ${
+                      active
+                        ? "bg-brand text-brand-ink shadow-sm"
+                        : "text-text-muted hover:text-text"
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-1 text-xs font-bold">
+                      {Icon && <Icon size={12} className="shrink-0" aria-hidden="true" />}
+                      <span>{opt.en}</span>
+                      <span
+                        className={`text-[10px] tabular-nums font-semibold ${
+                          active ? "opacity-85" : "opacity-65"
+                        }`}
+                      >
+                        {opt.sub}
+                      </span>
+                    </span>
+                    <span
+                      lang="ar"
+                      className={`text-[10px] font-semibold mt-0.5 ${
+                        active ? "opacity-90" : "opacity-70"
+                      }`}
+                    >
+                      {opt.ar}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
 
             {/* 4-Column Pro Filter Selects */}
@@ -1029,29 +1122,6 @@ export default function ExerciseLibrary() {
           />
         )}
       </div>
-
-      {/* CC BY 4.0 Attribution Footer */}
-      <footer className="border-t border-border pt-4 text-center text-[11px] text-text-subtle">
-        Exercise database &amp; 3D animation previews powered by{" "}
-        <a
-          href={MOVEKIT_ATTRIBUTION.url}
-          target="_blank"
-          rel="noreferrer"
-          className="font-semibold text-text-muted underline underline-offset-2 hover:text-text"
-        >
-          {MOVEKIT_ATTRIBUTION.source} Open Exercise Database
-        </a>{" "}
-        ({MOVEKIT_ATTRIBUTION.count} exercises ·{" "}
-        <a
-          href={MOVEKIT_ATTRIBUTION.licenseUrl}
-          target="_blank"
-          rel="noreferrer"
-          className="underline underline-offset-2 hover:text-text"
-        >
-          {MOVEKIT_ATTRIBUTION.license}
-        </a>
-        ).
-      </footer>
 
       {/* Compact Sticky Comparison Bar */}
       {compareIds.length > 0 && (

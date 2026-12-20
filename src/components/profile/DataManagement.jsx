@@ -91,96 +91,101 @@ export default function DataManagement() {
   );
 
   return (
-    <Card className="p-5 space-y-3">
-      <h2 className="text-sm font-bold text-text">Data Management</h2>
+    <Card className="p-4 space-y-2.5">
+      <div className="flex items-center justify-between">
+        <h2 className="text-sm font-bold text-ink">Data &amp; Backup</h2>
+        <span className="text-[11px] text-ink-subtle">JSON local storage</span>
+      </div>
 
-      <button
-        type="button"
-        onClick={handleExport}
-        className="w-full min-h-14 flex items-center gap-3 p-3.5 rounded-xl bg-surface-2 border border-border hover:border-border-strong transition-colors active:scale-[0.99]"
-      >
-        <Download size={17} className="text-info shrink-0" aria-hidden="true" />
-        <div className="text-start">
-          <p className="text-sm font-semibold text-text">Export Data</p>
-          <p className="text-xs text-text-muted">
-            Download your workout history and profile as JSON
-          </p>
-        </div>
-      </button>
+      <div className="grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          onClick={handleExport}
+          className="min-h-12 flex items-center gap-2 px-3 py-2 rounded-input bg-surface-2 border border-edge hover:border-edge-strong transition-colors active:scale-[0.98] text-start"
+        >
+          <Download size={15} className="text-info shrink-0" aria-hidden="true" />
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-ink truncate">
+              Export Data
+            </p>
+            <p className="text-[10px] text-ink-muted truncate">Save JSON</p>
+          </div>
+        </button>
 
-      <label className="w-full min-h-14 flex items-center gap-3 p-3.5 rounded-xl bg-surface-2 border border-border hover:border-border-strong transition-colors cursor-pointer active:scale-[0.99]">
-        <Upload size={17} className="text-brand shrink-0" aria-hidden="true" />
-        <div className="text-start">
-          <p className="text-sm font-semibold text-text">Import Data</p>
-          <p className="text-xs text-text-muted">
-            Restore from a previous JSON backup file
-          </p>
-        </div>
-        <input
-          type="file"
-          accept=".json"
-          onChange={handleImport}
-          className="hidden"
-        />
-      </label>
+        <label className="min-h-12 flex items-center gap-2 px-3 py-2 rounded-input bg-surface-2 border border-edge hover:border-edge-strong transition-colors cursor-pointer active:scale-[0.98] text-start">
+          <Upload size={15} className="text-brand shrink-0" aria-hidden="true" />
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-ink truncate">
+              Import Data
+            </p>
+            <p className="text-[10px] text-ink-muted truncate">Restore JSON</p>
+          </div>
+          <input
+            type="file"
+            accept=".json"
+            onChange={handleImport}
+            className="hidden"
+          />
+        </label>
+
+        <button
+          type="button"
+          onClick={() => setShowConfirmReset(true)}
+          className="min-h-12 flex items-center gap-2 px-3 py-2 rounded-input bg-warning/10 border border-warning/30 hover:bg-warning/15 transition-colors active:scale-[0.98] text-start"
+        >
+          <RefreshCw
+            size={15}
+            className="text-warning shrink-0"
+            aria-hidden="true"
+          />
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold text-warning leading-tight">
+              Reset to Defaults
+            </p>
+            <p className="text-[10px] text-ink-muted truncate mt-0.5">
+              Restore plans
+            </p>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setShowConfirmClear(true)}
+          className="min-h-12 flex items-center gap-2 px-3 py-2 rounded-input bg-danger/10 border border-danger/30 hover:bg-danger/15 transition-colors active:scale-[0.98] text-start"
+        >
+          <Trash2 size={15} className="text-danger shrink-0" aria-hidden="true" />
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold text-danger leading-tight">
+              Clear Workout History
+            </p>
+            <p className="text-[10px] text-ink-muted truncate mt-0.5">Delete logs</p>
+          </div>
+        </button>
+      </div>
 
       {importStatus && (
         <div
           role={importStatus.type === "error" ? "alert" : "status"}
-          className={`p-3.5 rounded-xl border text-xs flex items-start gap-2.5 ${
+          className={`p-2.5 rounded-input border text-xs flex items-start gap-2 ${
             importStatus.type === "success"
               ? "bg-brand/10 border-brand/30 text-brand"
               : "bg-danger/10 border-danger/30 text-danger"
           }`}
         >
           {importStatus.type === "success" ? (
-            <CheckCircle size={15} className="shrink-0 mt-0.5" />
+            <CheckCircle size={14} className="shrink-0 mt-0.5" />
           ) : (
-            <AlertCircle size={15} className="shrink-0 mt-0.5" />
+            <AlertCircle size={14} className="shrink-0 mt-0.5" />
           )}
-          <div>
+          <div className="min-w-0">
             <p className="font-bold">
               {importStatus.title ||
                 (importStatus.type === "success" ? "Success" : "Import Failed")}
             </p>
-            <p className="text-text-muted mt-0.5">{importStatus.message}</p>
+            <p className="text-ink-muted mt-0.5">{importStatus.message}</p>
           </div>
         </div>
       )}
-
-      <button
-        type="button"
-        onClick={() => setShowConfirmReset(true)}
-        className="w-full min-h-14 flex items-center gap-3 p-3.5 rounded-xl bg-warning/10 border border-warning/30 hover:bg-warning/15 transition-colors active:scale-[0.99]"
-      >
-        <RefreshCw
-          size={17}
-          className="text-warning shrink-0"
-          aria-hidden="true"
-        />
-        <div className="text-start">
-          <p className="text-sm font-semibold text-warning">
-            Reset to Defaults
-          </p>
-          <p className="text-xs text-text-muted">
-            Restore original exercises &amp; programs
-          </p>
-        </div>
-      </button>
-
-      <button
-        type="button"
-        onClick={() => setShowConfirmClear(true)}
-        className="w-full min-h-14 flex items-center gap-3 p-3.5 rounded-xl bg-danger/10 border border-danger/30 hover:bg-danger/15 transition-colors active:scale-[0.99]"
-      >
-        <Trash2 size={17} className="text-danger shrink-0" aria-hidden="true" />
-        <div className="text-start">
-          <p className="text-sm font-semibold text-danger">
-            Clear Workout History
-          </p>
-          <p className="text-xs text-text-muted">This cannot be undone</p>
-        </div>
-      </button>
 
       <ConfirmDialog
         isOpen={showConfirmClear}

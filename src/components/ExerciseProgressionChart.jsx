@@ -53,7 +53,7 @@ function ProgressionTooltip({ active, payload, metric, unit }) {
       : formatWeight(point[metric], unit);
 
   return (
-    <div className="rounded-input border border-edge-strong bg-surface-1/95 backdrop-blur-md px-3 py-2 shadow-elevated text-xs space-y-1">
+    <div className="rounded-input border border-edge-strong bg-surface-1/95 backdrop-blur-md px-3 py-2 shadow-elevated text-xs space-y-0.5">
       <p className="font-bold text-ink">{point.label}</p>
       <p className="font-extrabold text-brand tabular-nums text-sm">
         {displayVal}
@@ -170,7 +170,6 @@ export default function ExerciseProgressionChart() {
     return within.length > 0 ? within : allPoints;
   }, [allPoints, rangeDays, nowMs]);
 
-  // Muscle-volume breakdown within the selected time range
   const muscleVolume = useMemo(() => {
     const cutoff = nowMs - rangeDays * 24 * 60 * 60 * 1000;
     const totals = new Map();
@@ -212,7 +211,7 @@ export default function ExerciseProgressionChart() {
       <EmptyState
         icon={TrendingUp}
         title="No strength history yet"
-        description="Log working sets with weights to visualize your strength trend, PRs, and muscle volume over time."
+        description="Log working sets with weights to visualize your strength trend, PRs, and muscle volume."
       />
     );
   }
@@ -232,27 +231,26 @@ export default function ExerciseProgressionChart() {
     metric === "volume" ? formatVolume(v, unit) : formatWeight(v, unit);
 
   return (
-    <div className="space-y-4">
-      <Card padding="md" className="space-y-4">
-        {/* Range + Exercise Controls */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-start">
+      {/* Main Strength Trend Card */}
+      <Card
+        padding="none"
+        className={`${muscleVolume.length > 0 ? "lg:col-span-8" : "lg:col-span-12"} p-3.5 space-y-3`}
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="flex-1 min-w-0">
-            <label
-              htmlFor="progression-exercise-select"
-              className="type-label text-ink-muted block mb-1.5"
-            >
+            <label htmlFor="progression-exercise-select" className="sr-only">
               Exercise progression
             </label>
             <select
               id="progression-exercise-select"
               value={effectiveExId}
               onChange={(e) => setSelectedExId(e.target.value)}
-              className="min-h-11 w-full rounded-input border border-edge-strong bg-surface-2 px-3 text-sm font-semibold text-ink"
+              className="h-10 w-full rounded-input border border-edge-strong bg-surface-2 px-3 text-xs sm:text-sm font-semibold text-ink"
             >
               {loggedExercises.map((ex) => (
                 <option key={ex.id} value={ex.id}>
-                  {ex.name} ({ex.sessions}{" "}
-                  {ex.sessions === 1 ? "session" : "sessions"})
+                  {ex.name} ({ex.sessions})
                 </option>
               ))}
             </select>
@@ -269,7 +267,6 @@ export default function ExerciseProgressionChart() {
           />
         </div>
 
-        {/* Metric Selector */}
         <SegmentedControl
           label="Progression metric"
           value={metric}
@@ -279,32 +276,32 @@ export default function ExerciseProgressionChart() {
           fullWidth
         />
 
-        {/* Stat KPIs with Up/Down Delta Badges */}
-        <div className="grid grid-cols-3 gap-2.5 border-y border-edge py-3.5">
+        {/* Compact KPI Strip */}
+        <div className="grid grid-cols-3 gap-2 border-y border-edge py-2.5">
           <div>
-            <p className="type-caption text-ink-muted">Latest</p>
-            <p className="text-lg sm:text-xl font-extrabold tabular-nums text-ink mt-0.5">
+            <p className="text-[11px] text-ink-muted">Latest</p>
+            <p className="text-base sm:text-lg font-extrabold tabular-nums text-ink mt-0.5">
               {formatMetricVal(latestVal)}
             </p>
           </div>
 
           <div>
-            <p className="type-caption text-ink-muted flex items-center gap-1">
+            <p className="text-[11px] text-ink-muted flex items-center gap-1">
               <Trophy
-                size={12}
+                size={11}
                 className="text-highlight"
                 aria-hidden="true"
               />
               All-Time Best
             </p>
-            <p className="text-lg sm:text-xl font-extrabold tabular-nums text-ink mt-0.5">
+            <p className="text-base sm:text-lg font-extrabold tabular-nums text-ink mt-0.5">
               {formatMetricVal(bestVal)}
             </p>
           </div>
 
           <div>
-            <p className="type-caption text-ink-muted">Net Change</p>
-            <div className="mt-1 flex items-center gap-1.5 flex-wrap">
+            <p className="text-[11px] text-ink-muted">Net Change</p>
+            <div className="mt-1">
               <Badge
                 tone={delta > 0 ? "success" : delta < 0 ? "danger" : "neutral"}
               >
@@ -315,25 +312,27 @@ export default function ExerciseProgressionChart() {
                 ) : null}
                 <span className="tabular-nums">
                   {delta > 0 ? `+${delta}` : delta}
-                  {deltaPct !== 0 ? ` (${deltaPct > 0 ? `+${deltaPct}` : deltaPct}%)` : ""}
+                  {deltaPct !== 0
+                    ? ` (${deltaPct > 0 ? `+${deltaPct}` : deltaPct}%)`
+                    : ""}
                 </span>
               </Badge>
             </div>
           </div>
         </div>
 
-        {/* Token-Styled Recharts Area Chart (fixed height prevents CLS) */}
-        <div className="rounded-input border border-edge bg-base/50 p-3">
+        {/* Recharts Area Chart */}
+        <div className="rounded-input border border-edge bg-base/50 p-2.5">
           <p className="sr-only">
             {selectedExName} progression chart over {points.length} sessions.
             Latest {metric}: {formatMetricVal(latestVal)}, all-time best:{" "}
             {formatMetricVal(bestVal)}, change: {delta >= 0 ? `+${delta}` : delta}.
           </p>
-          <div className="h-52 w-full">
+          <div className="h-44 sm:h-48 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart
                 data={points}
-                margin={{ top: 10, right: 8, left: -18, bottom: 0 }}
+                margin={{ top: 8, right: 8, left: -20, bottom: 0 }}
               >
                 <defs>
                   <linearGradient
@@ -414,38 +413,36 @@ export default function ExerciseProgressionChart() {
         </div>
       </Card>
 
-      {/* Muscle-Volume Breakdown Bars */}
+      {/* Side-by-Side / Compact Muscle Volume Breakdown */}
       {muscleVolume.length > 0 && (
-        <Card padding="md" className="space-y-3.5">
+        <Card padding="none" className="lg:col-span-4 p-3.5 space-y-2.5">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="type-section text-ink flex items-center gap-2">
+            <h3 className="text-sm font-bold text-ink flex items-center gap-1.5">
               <BarChart3
-                size={16}
+                size={15}
                 className="text-brand"
                 aria-hidden="true"
               />
               Muscle Volume
             </h3>
-            <span className="type-caption text-ink-subtle uppercase">
-              Last {range.toUpperCase()}
+            <span className="text-[11px] text-ink-subtle font-semibold uppercase">
+              {range.toUpperCase()}
             </span>
           </div>
 
-          <div className="space-y-2.5">
+          <div className="grid grid-cols-2 lg:grid-cols-1 gap-x-3 gap-y-2">
             {muscleVolume.map((item) => (
               <div key={item.muscle} className="space-y-1">
-                <div className="flex items-center justify-between text-xs gap-2">
+                <div className="flex items-center justify-between text-xs gap-1.5">
                   <span className="font-semibold text-ink truncate">
                     {item.muscle}
                   </span>
-                  <span className="text-ink-muted tabular-nums shrink-0">
-                    {item.sets} sets
-                    {item.volume > 0
-                      ? ` · ${formatVolume(item.volume, unit)}`
-                      : ""}
+                  <span className="text-[11px] text-ink-muted tabular-nums shrink-0">
+                    {item.sets}s
+                    {item.volume > 0 ? ` · ${formatVolume(item.volume, unit)}` : ""}
                   </span>
                 </div>
-                <div className="h-2 w-full rounded-chip bg-surface-2 overflow-hidden">
+                <div className="h-1.5 w-full rounded-chip bg-surface-2 overflow-hidden">
                   <div
                     className="h-full rounded-chip bg-brand transition-[width] duration-250"
                     style={{ width: `${item.pct}%` }}
