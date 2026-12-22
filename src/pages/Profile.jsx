@@ -18,6 +18,7 @@ import AchievementsList from "../components/profile/AchievementsList";
 import PersonalRecordsTab from "../components/profile/PersonalRecordsTab";
 import DataManagement from "../components/profile/DataManagement";
 import BodyMeasurementsTab from "../components/profile/BodyMeasurementsTab";
+import GymMembershipCard from "../components/profile/GymMembershipCard";
 import ProgramSelector from "../components/ProgramSelector";
 import { useSafeTabParam } from "../utils/navigationStack";
 import { Button, Card, SegmentedControl } from "../components/ui";
@@ -271,6 +272,8 @@ export default function Profile() {
                 </p>
               </Card>
             )}
+
+            <GymMembershipCard className="lg:col-span-6" />
           </div>
         )}
 
