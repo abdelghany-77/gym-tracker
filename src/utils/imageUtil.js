@@ -11,6 +11,8 @@ const builtInExercises = new Map(
   exercisesDatabase.map((exercise) => [exercise.id, exercise]),
 );
 
+const LEGACY_STATIC_PNG_RE = /^\/?exercises\/.+\.png$/i;
+
 /**
  * Resolves the correct path for local assets, accounting for the Vite base path.
  * Works cleanly with relative base "./" inside Capacitor WebView and GitHub Pages.
@@ -37,8 +39,7 @@ export const getExerciseAnatomyUrl = (exercise) => {
 };
 
 /**
- * Resolves a supplemental anatomical illustration for built-in exercises
- * that have neither a legacy PNG nor a verified anatomy WebP entry.
+ * Resolves a supplemental anatomical illustration for built-in exercises.
  */
 export const getExerciseSupplementalUrl = (exercise) => {
   if (!exercise?.id) return undefined;
@@ -48,8 +49,8 @@ export const getExerciseSupplementalUrl = (exercise) => {
 };
 
 /**
- * Resolves MoveKit 3D animation URLs (poster + looping MP4 preview)
- * without polluting the legacy `videoUrl` field checked by pilotMedia.integrity.test.js.
+ * Resolves 3D animation URLs (poster + looping MP4 preview)
+ * without polluting the legacy `videoUrl` field.
  */
 const resolveMovekitMotion = (exercise) => {
   if (!exercise) return { motionVideoUrl: undefined, motionPosterUrl: undefined };
@@ -73,7 +74,8 @@ const resolveMovekitMotion = (exercise) => {
 
 /**
  * Computes anatomical & 3D motion media status for an exercise.
- * Note: Intentionally exposes `motionVideoUrl` / `motionPosterUrl` (never `videoUrl`).
+ * Legacy /exercises/*.png static strips have been retired in favor of
+ * 3D Motion + Verified/Supplemental Anatomy plates + Interactive SVG Atlas.
  */
 export const getExerciseMediaInfo = (exercise) => {
   const entry = exercise?.id ? PILOT_MEDIA_REGISTRY[exercise.id] : null;
@@ -91,31 +93,39 @@ export const getExerciseMediaInfo = (exercise) => {
     motionVideoUrl,
     motionPosterUrl,
     has3DAnimation,
-    motionAttribution: has3DAnimation ? "MoveKit (CC BY 4.0)" : undefined,
   };
 };
 
-/** Persisted built-ins cannot override the current catalog's audited image decision. */
+/**
+ * Resolves explicit custom user exercise images while rejecting retired
+ * legacy `/exercises/*.png` paths so stale localStorage entries never 404.
+ */
 export const getExerciseImageUrl = (exercise) => {
   if (!exercise) return undefined;
   const currentExercise = builtInExercises.get(exercise.id) || exercise;
   if (currentExercise.imageStatus === "unavailable") return undefined;
+  if (typeof currentExercise.image !== "string" || !currentExercise.image.trim()) {
+    return undefined;
+  }
+  if (LEGACY_STATIC_PNG_RE.test(currentExercise.image.trim())) {
+    return undefined;
+  }
   return getImageUrl(currentExercise.image);
 };
 
 /**
  * Best available display image for thumbnails, cards, modals, and previews:
- * prefers verified anatomy plate -> audited legacy static form image ->
- * supplemental anatomy plate -> MoveKit 3D WebP poster.
+ * prefers verified anatomy plate -> 3D studio WebP poster ->
+ * lightweight offline supplemental anatomy plate -> custom user image.
  */
 export const getExerciseDisplayImageUrl = (exercise) => {
   if (!exercise) return undefined;
   return (
     getExerciseAnatomyUrl(exercise) ||
-    getExerciseImageUrl(exercise) ||
-    getExerciseSupplementalUrl(exercise) ||
     exercise.posterUrl ||
     exercise.motionPosterUrl ||
-    resolveMovekitMotion(exercise).motionPosterUrl
+    resolveMovekitMotion(exercise).motionPosterUrl ||
+    getExerciseSupplementalUrl(exercise) ||
+    getExerciseImageUrl(exercise)
   );
 };

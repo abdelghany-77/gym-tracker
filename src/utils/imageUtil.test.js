@@ -1,13 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getExerciseImageUrl, getImageUrl } from "./imageUtil";
+import {
+  getExerciseDisplayImageUrl,
+  getExerciseImageUrl,
+  getImageUrl,
+} from "./imageUtil";
 import { exercisesDatabase } from "../data/exercises";
-
-const unavailableExercises = exercisesDatabase.filter(
-  (exercise) => exercise.imageStatus === "unavailable",
-);
-const availableExercises = exercisesDatabase.filter(
-  (exercise) => exercise.imageStatus === "available",
-);
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -21,17 +18,19 @@ describe("getImageUrl", () => {
 
   it("resolves local assets under the deployed base", () => {
     vi.stubEnv("BASE_URL", "/gym-tracker/");
-    expect(getImageUrl("/exercises/example.png")).toBe(
-      "/gym-tracker/exercises/example.png",
+    expect(getImageUrl("/media/anatomy/chest_bb_flat_bench.webp")).toBe(
+      "/gym-tracker/media/anatomy/chest_bb_flat_bench.webp",
     );
-    expect(getImageUrl("exercises/example.png")).toBe(
-      "/gym-tracker/exercises/example.png",
+    expect(getImageUrl("media/anatomy/chest_bb_flat_bench.webp")).toBe(
+      "/gym-tracker/media/anatomy/chest_bb_flat_bench.webp",
     );
   });
 
   it("supports a root base and external images", () => {
     vi.stubEnv("BASE_URL", "/");
-    expect(getImageUrl("exercises/example.png")).toBe("/exercises/example.png");
+    expect(getImageUrl("media/anatomy/chest_bb_flat_bench.webp")).toBe(
+      "/media/anatomy/chest_bb_flat_bench.webp",
+    );
     expect(getImageUrl("https://example.com/image.png")).toBe(
       "https://example.com/image.png",
     );
@@ -42,42 +41,27 @@ describe("getImageUrl", () => {
 });
 
 describe("getExerciseImageUrl", () => {
-  it.each(unavailableExercises)(
-    "rejects stale localStorage images for $id",
-    (exercise) => {
-      for (const image of [
-        `/exercises/${exercise.id}.png`,
-        "https://example.com/rejected.png",
-      ]) {
-        expect(getExerciseImageUrl({ id: exercise.id, image })).toBeUndefined();
-        expect(
-          getExerciseImageUrl({
-            id: exercise.id,
-            image,
-            imageStatus: "available",
-            isCustom: true,
-          }),
-        ).toBeUndefined();
-      }
-    },
-  );
+  it("blocks retired legacy /exercises/*.png paths across all built-in exercises and stale localStorage entries", () => {
+    for (const exercise of exercisesDatabase) {
+      expect(getExerciseImageUrl(exercise)).toBeUndefined();
+      expect(
+        getExerciseImageUrl({
+          id: exercise.id,
+          image: `/exercises/${exercise.id}.png`,
+          imageStatus: "available",
+        }),
+      ).toBeUndefined();
+    }
 
-  it.each(availableExercises)(
-    "uses the current authoritative image for $id",
-    (exercise) => {
-      vi.stubEnv("BASE_URL", "/gym-tracker/");
-      for (const stale of [
-        { image: "/exercises/old-wrong-variant.png", imageStatus: "available" },
-        { image: "https://example.com/override.png" },
-        { image: null, imageStatus: "unavailable" },
-        {},
-      ]) {
-        expect(getExerciseImageUrl({ id: exercise.id, ...stale })).toBe(
-          getImageUrl(exercise.image),
-        );
-      }
-    },
-  );
+    expect(
+      getExerciseImageUrl({
+        id: "stale-custom",
+        image: "/exercises/example.png",
+        imageStatus: "available",
+      }),
+    ).toBeUndefined();
+  });
+
   it("never guesses an ID-based image or revives an unavailable image", () => {
     expect(
       getExerciseImageUrl({
@@ -93,14 +77,8 @@ describe("getExerciseImageUrl", () => {
     expect(getExerciseImageUrl(null)).toBeUndefined();
   });
 
-  it("resolves explicitly supplied pictures, including custom exercises", () => {
+  it("preserves explicit custom user exercise images", () => {
     vi.stubEnv("BASE_URL", "/gym-tracker/");
-    expect(
-      getExerciseImageUrl({
-        image: "/exercises/example.png",
-        imageStatus: "available",
-      }),
-    ).toBe("/gym-tracker/exercises/example.png");
     expect(
       getExerciseImageUrl({
         id: "custom-exercise",
@@ -120,5 +98,30 @@ describe("getExerciseImageUrl", () => {
         image: "data:image/png;base64,test",
       }),
     ).toBe("data:image/png;base64,test");
+  });
+});
+
+describe("getExerciseDisplayImageUrl", () => {
+  it("prefers verified anatomy plate, then 3D poster, then supplemental plate, then custom image", () => {
+    vi.stubEnv("BASE_URL", "/");
+    const verified = exercisesDatabase.find(
+      (ex) => ex.id === "chest_bb_flat_bench",
+    );
+    expect(getExerciseDisplayImageUrl(verified)).toBe(
+      "/media/anatomy/chest_bb_flat_bench.webp",
+    );
+
+    const with3DOnly = exercisesDatabase.find(
+      (ex) => ex.id === "chest_bb_decline_press",
+    );
+    expect(getExerciseDisplayImageUrl(with3DOnly)).toMatch(/^https?:\/\//);
+
+    expect(
+      getExerciseDisplayImageUrl({
+        id: "custom_user_ex",
+        isCustom: true,
+        image: "https://example.com/my-exercise.webp",
+      }),
+    ).toBe("https://example.com/my-exercise.webp");
   });
 });

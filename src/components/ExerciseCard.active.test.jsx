@@ -1,11 +1,11 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import ExerciseCard from "./ExerciseCard";
 import useWorkoutStore from "../store/workoutStore";
 import exercisesDatabase from "../data/exercises";
 
-describe("Active Workout ExerciseCard Hero 3D Video & Minimalist Logger", () => {
+describe("Active Workout ExerciseCard Hero 3D Video, Overload & Swap", () => {
   beforeEach(() => {
     useWorkoutStore.setState({
       exercises: exercisesDatabase,
@@ -41,7 +41,7 @@ describe("Active Workout ExerciseCard Hero 3D Video & Minimalist Logger", () => 
     });
   });
 
-  it("renders full-bleed 3D Motion video by default and switches cleanly to Anatomy and Form pills", () => {
+  it("renders full-bleed 3D Motion video by default and switches cleanly to Anatomy without retired Form slide", () => {
     const active = useWorkoutStore.getState().activeWorkout;
     render(
       <MemoryRouter>
@@ -53,6 +53,9 @@ describe("Active Workout ExerciseCard Hero 3D Video & Minimalist Logger", () => 
     );
 
     expect(screen.getByTestId("exercise-motion-video")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Show Start / Peak Form slide" }),
+    ).toBeNull();
 
     fireEvent.click(
       screen.getByRole("button", { name: "Show Targeted Anatomy slide" }),
@@ -60,13 +63,6 @@ describe("Active Workout ExerciseCard Hero 3D Video & Minimalist Logger", () => 
     expect(screen.queryByTestId("exercise-motion-video")).toBeNull();
     expect(
       screen.getByRole("button", { name: "Zoom Targeted Anatomy" }),
-    ).toBeInTheDocument();
-
-    fireEvent.click(
-      screen.getByRole("button", { name: "Show Start / Peak Form slide" }),
-    );
-    expect(
-      screen.getByRole("button", { name: "Zoom Start / Peak Form" }),
     ).toBeInTheDocument();
   });
 
@@ -106,5 +102,87 @@ describe("Active Workout ExerciseCard Hero 3D Video & Minimalist Logger", () => 
     expect(
       useWorkoutStore.getState().activeWorkout.exercises[0].sets,
     ).toHaveLength(5);
+  });
+
+  it("shows Progressive Overload pill when all previous working sets hit target reps and applies +2.5 kg", () => {
+    useWorkoutStore.setState({
+      history: [
+        {
+          id: "prev_hit_target",
+          date: "2026-11-20",
+          exercises: [
+            {
+              exerciseId: "chest_bb_flat_bench",
+              sets: [
+                { weight: 85, reps: 12, type: "N" },
+                { weight: 85, reps: 12, type: "N" },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+
+    const active = useWorkoutStore.getState().activeWorkout;
+    render(
+      <MemoryRouter>
+        <ExerciseCard
+          exerciseIndex={0}
+          exerciseData={active.exercises[0]}
+        />
+      </MemoryRouter>,
+    );
+
+    const overloadBtn = screen.getByRole("button", {
+      name: /Apply progressive overload suggestion: Try 87\.5 kg \(\+2\.5\)/i,
+    });
+    expect(overloadBtn).toBeInTheDocument();
+
+    fireEvent.click(overloadBtn);
+
+    const sets = useWorkoutStore.getState().activeWorkout.exercises[0].sets;
+    expect(sets[0].weight).toBe("87.5");
+    expect(sets[1].weight).toBe("87.5");
+  });
+
+  it("filters Swap Exercise alternatives by Home vs Gym location", () => {
+    const active = useWorkoutStore.getState().activeWorkout;
+    render(
+      <MemoryRouter>
+        <ExerciseCard
+          exerciseIndex={0}
+          exerciseData={active.exercises[0]}
+        />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /Swap Barbell Bench Press for another exercise/i,
+      }),
+    );
+
+    const dialog = screen.getByRole("dialog");
+    const filterGroup = within(dialog).getByRole("group", {
+      name: "Swap training location filter",
+    });
+
+    const homeBtn = within(filterGroup).getByRole("button", {
+      name: /Home · البيت/i,
+    });
+    fireEvent.click(homeBtn);
+    expect(homeBtn).toHaveAttribute("aria-pressed", "true");
+    // Only the Gym filter button itself has the text "Gym" — zero Gym alternative rows
+    expect(within(dialog).getAllByText("Gym")).toHaveLength(1);
+    expect(within(dialog).getAllByText("Home").length).toBeGreaterThan(1);
+
+    const gymBtn = within(filterGroup).getByRole("button", {
+      name: /Gym · الجيم/i,
+    });
+    fireEvent.click(gymBtn);
+    expect(gymBtn).toHaveAttribute("aria-pressed", "true");
+    // Filter button + at least one Gym alternative row, and only the Home filter button says "Home"
+    expect(within(dialog).getAllByText("Gym").length).toBeGreaterThan(1);
+    expect(within(dialog).getAllByText("Home")).toHaveLength(1);
   });
 });

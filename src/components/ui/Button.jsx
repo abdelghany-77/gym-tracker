@@ -67,7 +67,9 @@ export const Button = forwardRef(function Button(
           </span>
         )
       )}
-      <span className="truncate">{children}</span>
+      <span className="inline-flex items-center justify-center gap-1.5 min-w-0 max-w-full">
+        {children}
+      </span>
       {!loading && resolvedRight && (
         <span className="shrink-0 flex items-center">
           {renderIcon(resolvedRight, 16)}

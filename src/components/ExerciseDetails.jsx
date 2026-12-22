@@ -28,7 +28,6 @@ import {
   getMuscleArLabel,
   getPatternArLabel,
   getDifficultyArLabel,
-  MOVEKIT_ATTRIBUTION,
 } from "../data/exerciseCatalog";
 import useWorkoutStore from "../store/workoutStore";
 import { formatWeight, useWeightUnit } from "../utils/uiPreferences";
@@ -153,11 +152,6 @@ export default function ExerciseDetails({
     updateProgram(program.id, { exercises: updated });
   };
 
-  const usesMovekit =
-    exercise.source === "movekit" ||
-    exercise.source === "curated+movekit" ||
-    media.has3DAnimation;
-
   return (
     <>
       <Modal
@@ -175,7 +169,7 @@ export default function ExerciseDetails({
                 <p
                   lang="ar"
                   dir="rtl"
-                  className="text-base font-semibold text-ink-muted leading-snug"
+                  className="text-[15px] font-semibold text-ink-muted leading-snug"
                 >
                   {exercise.nameAr}
                 </p>
@@ -229,7 +223,6 @@ export default function ExerciseDetails({
                 poster={media.motionPosterUrl}
                 exerciseName={exercise.name}
                 durationSec={exercise.durationSeconds}
-                attribution="MoveKit 3D Preview · CC BY 4.0"
               />
 
               {/* Simultaneous compact anatomical target card below 3D video */}
@@ -605,21 +598,6 @@ export default function ExerciseDetails({
             Visuals illustrate the movement pattern, not every detail of safe
             technique. Use a controlled range of motion and stop if you feel
             sharp pain.
-            {usesMovekit && (
-              <>
-                {" "}
-                Exercise data &amp; 3D preview metadata by{" "}
-                <a
-                  href={MOVEKIT_ATTRIBUTION.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="underline hover:text-text"
-                >
-                  MoveKit
-                </a>{" "}
-                ({MOVEKIT_ATTRIBUTION.license}).
-              </>
-            )}
           </p>
         </div>
       </Modal>

@@ -154,11 +154,11 @@ export default function AnatomyMuscleDiagram({
 
   const getZoneStyle = (muscleId) => {
     if (mode === "recovery") {
-      const state = recoveryByMuscle[muscleId] || "ready";
+      const state = recoveryByMuscle[muscleId] || "untrained";
       if (state === "trained") {
         return {
           role: "trained",
-          ariaStatus: "Trained today / تم تدريبها اليوم",
+          ariaStatus: "Fatigued / مرهقة",
           fill: "var(--token-highlight)",
           fillOpacity: 0.9,
           stroke: "var(--token-highlight)",
@@ -175,13 +175,23 @@ export default function AnatomyMuscleDiagram({
           strokeWidth: 1.0,
         };
       }
+      if (state === "ready") {
+        return {
+          role: "ready",
+          ariaStatus: "Recovered / مستعدة",
+          fill: "var(--token-brand)",
+          fillOpacity: 0.72,
+          stroke: "var(--token-brand)",
+          strokeWidth: 0.95,
+        };
+      }
       return {
-        role: "ready",
-        ariaStatus: "Ready / جاهزة",
-        fill: "var(--token-brand)",
-        fillOpacity: 0.55,
-        stroke: "var(--token-brand)",
-        strokeWidth: 0.9,
+        role: "untrained",
+        ariaStatus: "No recent sets / لم تُدرّب مؤخراً",
+        fill: "var(--token-surface-3)",
+        fillOpacity: 0.6,
+        stroke: "var(--token-border-strong)",
+        strokeWidth: 0.65,
       };
     }
 
@@ -299,7 +309,7 @@ export default function AnatomyMuscleDiagram({
                   className="h-2.5 w-2.5 rounded-full bg-brand"
                   aria-hidden="true"
                 />
-                Ready · جاهزة
+                Recovered · مستعدة
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span
@@ -313,7 +323,14 @@ export default function AnatomyMuscleDiagram({
                   className="h-2.5 w-2.5 rounded-full bg-highlight"
                   aria-hidden="true"
                 />
-                Trained · مُدرّبة
+                Fatigued · مرهقة
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span
+                  className="h-2.5 w-2.5 rounded-full bg-surface-3 border border-edge-strong"
+                  aria-hidden="true"
+                />
+                No log · بدون تمرين
               </span>
             </>
           ) : (

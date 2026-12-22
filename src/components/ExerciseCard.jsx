@@ -113,6 +113,46 @@ function ExerciseCard({ exerciseIndex, exerciseData, onAllSetsComplete }) {
 
   const activeSetIdx = useMemo(() => sets.findIndex((s) => !s.done), [sets]);
 
+  // Smart Progressive Overload Hint: when every working set last session hit the target rep ceiling
+  const overloadHint = useMemo(() => {
+    const prevSets = (ghostData?.sets || []).filter(
+      (s) => s.type !== "W" && Number(s.reps) > 0,
+    );
+    if (prevSets.length === 0) return null;
+
+    let targetMaxReps = Number(exercise?.default_reps) || 10;
+    if (typeof exercise?.reps === "string") {
+      const nums = exercise.reps.match(/\d+/g);
+      if (nums && nums.length > 0) {
+        targetMaxReps = Number(nums[nums.length - 1]);
+      }
+    }
+
+    const allHitTarget = prevSets.every(
+      (s) => Number(s.reps) >= targetMaxReps,
+    );
+    if (!allHitTarget) return null;
+
+    const maxWeight = Math.max(...prevSets.map((s) => Number(s.weight) || 0));
+    if (maxWeight > 0) {
+      const nextWeight = Math.round((maxWeight + 2.5) * 10) / 10;
+      return {
+        kind: "weight",
+        value: nextWeight,
+        deltaLabel: "+2.5 kg",
+        label: `Try ${nextWeight} kg (+2.5)`,
+      };
+    }
+
+    const minReps = Math.min(...prevSets.map((s) => Number(s.reps) || 0));
+    return {
+      kind: "reps",
+      value: minReps + 1,
+      deltaLabel: "+1 rep",
+      label: `Try ${minReps + 1} reps (+1)`,
+    };
+  }, [ghostData, exercise]);
+
   if (!exercise) return null;
 
   const handleToggleDone = (si) => {
@@ -211,8 +251,28 @@ function ExerciseCard({ exerciseIndex, exerciseData, onAllSetsComplete }) {
     activeSetIdx >= 0 &&
     !sets.some((s) => s.type === "W") &&
     (Number(ghostData?.sets[0]?.weight) >= 20 || Number(sets[0]?.weight) >= 20);
+
+  const handleApplyOverload = () => {
+    if (!overloadHint || activeSetIdx < 0) return;
+    sets.forEach((set, idx) => {
+      if (set.done || set.type === "W") return;
+      if (overloadHint.kind === "weight") {
+        if (idx === activeSetIdx || !set.weight) {
+          updateSet(exerciseIndex, idx, "weight", String(overloadHint.value));
+        }
+      } else if (idx === activeSetIdx || !set.reps) {
+        updateSet(exerciseIndex, idx, "reps", String(overloadHint.value));
+      }
+    });
+    haptics.light();
+  };
+
   const showUtilityBar =
-    Boolean(ghostData) || liveStats.workingVolume > 0 || canFill || canWarmup;
+    Boolean(ghostData) ||
+    liveStats.workingVolume > 0 ||
+    canFill ||
+    canWarmup ||
+    Boolean(overloadHint);
 
   const handleCycleActiveRpe = () => {
     if (activeSetIdx < 0 || !activeSet) return;
@@ -235,7 +295,7 @@ function ExerciseCard({ exerciseIndex, exerciseData, onAllSetsComplete }) {
             <div className="flex items-center justify-between gap-2 px-3 py-2">
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5">
-                  <h2 className="text-[15px] sm:text-base font-extrabold text-ink leading-tight truncate">
+                  <h2 className="text-[15px] sm:text-[16px] font-extrabold text-ink leading-tight truncate">
                     {exercise.name}
                   </h2>
                   {liveStats.beatPR && (
@@ -362,6 +422,18 @@ function ExerciseCard({ exerciseIndex, exerciseData, onAllSetsComplete }) {
                 </div>
 
                 <div className="flex items-center gap-1 shrink-0">
+                  {overloadHint && activeSetIdx >= 0 && (
+                    <button
+                      type="button"
+                      onClick={handleApplyOverload}
+                      aria-label={`Apply progressive overload suggestion: ${overloadHint.label}`}
+                      title="All working sets hit target last session — tap to apply"
+                      className="inline-flex h-7 items-center gap-1 rounded-lg border border-brand/40 bg-brand/12 px-2 text-[11px] font-bold text-brand hover:bg-brand/20 active:scale-[0.97] transition-all tabular-nums"
+                    >
+                      <TrendingUp size={11} aria-hidden="true" />
+                      {overloadHint.label}
+                    </button>
+                  )}
                   {canFill && (
                     <button
                       type="button"
@@ -549,7 +621,7 @@ function ExerciseCard({ exerciseIndex, exerciseData, onAllSetsComplete }) {
                           event.target.value,
                         )
                       }
-                      className="h-10 min-w-0 w-full rounded-lg border border-edge-strong bg-base/70 px-2 text-center text-base font-bold tabular-nums text-ink placeholder:text-ink-subtle disabled:opacity-75 disabled:border-transparent disabled:bg-transparent"
+                      className="h-10 min-w-0 w-full rounded-lg border border-edge-strong bg-base/70 px-2 text-center text-[15px] font-bold tabular-nums text-ink placeholder:text-ink-subtle disabled:opacity-75 disabled:border-transparent disabled:bg-transparent"
                       aria-label={`Set ${si + 1} weight in kg`}
                     />
 
@@ -567,7 +639,7 @@ function ExerciseCard({ exerciseIndex, exerciseData, onAllSetsComplete }) {
                       onChange={(event) =>
                         updateSet(exerciseIndex, si, "reps", event.target.value)
                       }
-                      className="h-10 min-w-0 w-full rounded-lg border border-edge-strong bg-base/70 px-2 text-center text-base font-bold tabular-nums text-ink placeholder:text-ink-subtle disabled:opacity-75 disabled:border-transparent disabled:bg-transparent"
+                      className="h-10 min-w-0 w-full rounded-lg border border-edge-strong bg-base/70 px-2 text-center text-[15px] font-bold tabular-nums text-ink placeholder:text-ink-subtle disabled:opacity-75 disabled:border-transparent disabled:bg-transparent"
                       aria-label={`Set ${si + 1} reps`}
                     />
 

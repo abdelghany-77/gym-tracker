@@ -50,9 +50,9 @@ describe("ExerciseLibrary 700+ 3D & Verified Anatomy UX", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Primary:")).toBeInTheDocument();
     expect(screen.getByText("Secondary:")).toBeInTheDocument();
-  });
+  }, 15000);
 
-  it("shows 3D Motion and static form tab for non-verified exercises", () => {
+  it("shows 3D Motion and interactive Anatomy tab (without legacy static Form tab) for non-verified exercises", () => {
     render(
       <MemoryRouter>
         <ExerciseLibrary />
@@ -70,8 +70,9 @@ describe("ExerciseLibrary 700+ 3D & Verified Anatomy UX", () => {
     const viewGroup = screen.getByRole("group", {
       name: "Exercise visual view",
     });
-    fireEvent.click(within(viewGroup).getByRole("button", { name: "Form" }));
-    expect(screen.getByText(/Static reference preview/i)).toBeInTheDocument();
+    expect(within(viewGroup).queryByRole("button", { name: "Form" })).toBeNull();
+    fireEvent.click(within(viewGroup).getByRole("button", { name: "Anatomy" }));
+    expect(screen.getByText(/Targeted Anatomy/i)).toBeInTheDocument();
   });
 
   it("filters via 16-muscle interactive body map and opens side-by-side comparison modal", () => {

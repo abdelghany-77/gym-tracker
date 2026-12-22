@@ -27,7 +27,6 @@ const PROFILE_TABS = ["overview", "inbody", "progress", "settings"];
 
 export default function Profile() {
   const history = useWorkoutStore((s) => s.history);
-  const exercises = useWorkoutStore((s) => s.exercises);
   const personalRecords = useWorkoutStore((s) => s.personalRecords);
   const userProfile = useWorkoutStore((s) => s.userProfile);
   const updateUserProfile = useWorkoutStore((s) => s.updateUserProfile);
@@ -365,10 +364,6 @@ export default function Profile() {
                 <DataManagement />
               </div>
             </div>
-
-            <p className="text-center text-[11px] text-ink-subtle tabular-nums pt-1">
-              GymTracker · {(exercises || []).length} exercises · Stored privately on your device
-            </p>
           </div>
         )}
       </div>

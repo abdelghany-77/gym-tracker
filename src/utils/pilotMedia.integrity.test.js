@@ -107,6 +107,8 @@ describe("41-exercise verified anatomy media integrity", () => {
     expect(legacyInfo.completionStatus).toBe("standard");
     expect(legacyInfo.hasVerifiedAnatomy).toBe(false);
     expect(legacyInfo.anatomyUrl).toBeUndefined();
-    expect(legacyInfo.fallbackImageUrl).toBeDefined();
+    expect(legacyInfo.fallbackImageUrl).toBeUndefined();
+    expect(legacyInfo.has3DAnimation).toBe(true);
+    expect(legacyInfo.motionPosterUrl).toBeDefined();
   });
 });

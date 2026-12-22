@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { exercisesDatabase } from "../data/exercises";
+import { enrichExercise } from "../data/exerciseCatalog";
 import { getExerciseDisplayImageUrl } from "./imageUtil";
 import {
   registerBackHandler,
@@ -9,11 +10,17 @@ import {
 import useWorkoutStore from "../store/workoutStore";
 
 describe("100% exercise visual clarity coverage", () => {
-  it("resolves a valid display illustration for all 140 built-in exercises", () => {
+  it("resolves 3D/Anatomy visual or interactive SVG anatomy fallback for all 140 built-in exercises", () => {
     expect(exercisesDatabase).toHaveLength(140);
-    const missing = exercisesDatabase.filter(
-      (ex) => !getExerciseDisplayImageUrl(ex),
-    );
+    const missing = exercisesDatabase.filter((ex) => {
+      const displayUrl = getExerciseDisplayImageUrl(ex);
+      if (displayUrl) {
+        expect(displayUrl).not.toMatch(/\/exercises\/.+\.png$/i);
+        return false;
+      }
+      const enriched = enrichExercise(ex);
+      return !(enriched.anatomicalPrimary?.length > 0 || enriched.muscle);
+    });
     expect(missing).toEqual([]);
   });
 });

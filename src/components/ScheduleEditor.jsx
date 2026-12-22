@@ -90,7 +90,7 @@ export default function ScheduleEditor() {
             aria-label={`Set ${DAYS[editingDay]} workout`}
           >
             <div className="p-4 sm:p-5 border-b border-border flex items-center justify-between">
-              <h3 className="font-bold text-text text-base">
+              <h3 className="font-bold text-text text-[15px]">
                 {DAYS[editingDay]}&apos;s Workout
               </h3>
               <IconButton

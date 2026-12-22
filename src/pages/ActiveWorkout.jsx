@@ -337,7 +337,7 @@ export default function ActiveWorkout() {
             />
 
             <div className="flex-1 min-w-0">
-              <h1 className="text-sm sm:text-base font-bold tracking-tight text-ink truncate leading-tight">
+              <h1 className="text-sm sm:text-[16px] font-bold tracking-tight text-ink truncate leading-tight">
                 {activeWorkout.programName || "Active Routine"}
               </h1>
               <p className="text-[11px] font-medium text-ink-muted tabular-nums truncate">
@@ -355,7 +355,7 @@ export default function ActiveWorkout() {
               aria-label="Workout elapsed time"
             >
               <Clock size={14} aria-hidden="true" />
-              <span className="text-sm sm:text-base font-extrabold tabular-nums leading-none">
+              <span className="text-sm sm:text-[16px] font-extrabold tabular-nums leading-none">
                 {formatTime(elapsed)}
               </span>
             </div>

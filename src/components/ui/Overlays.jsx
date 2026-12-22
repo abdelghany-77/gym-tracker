@@ -340,7 +340,7 @@ export function PageHeader({
           <div className="min-w-0">
             <h1
               className={`font-extrabold tracking-tight text-ink truncate transition-[font-size] duration-150 ease-out ${
-                collapsed ? "text-base leading-snug" : "type-title"
+                collapsed ? "text-[16px] leading-snug" : "type-title"
               }`}
             >
               {title}
