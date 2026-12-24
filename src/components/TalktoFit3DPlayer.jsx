@@ -344,14 +344,19 @@ export default function TalktoFit3DPlayer({
           interactive={false}
         />
         {status === "error" && (
-          <button
-            type="button"
-            onClick={() => setRetryToken((t) => t + 1)}
-            className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-surface-1 px-3 py-1.5 text-[11px] font-semibold text-ink border border-edge hover:border-brand/50 transition-colors"
-          >
-            <RefreshCw size={12} aria-hidden="true" />
-            Retry 3D
-          </button>
+          <div className="mt-2 flex flex-col items-center gap-1.5 text-center">
+            <p className="text-[10px] text-ink-muted">
+              Offline · حمّل التمارين للعمل بدون إنترنت من Profile → Settings
+            </p>
+            <button
+              type="button"
+              onClick={() => setRetryToken((t) => t + 1)}
+              className="inline-flex items-center gap-1.5 rounded-full bg-surface-1 px-3 py-1.5 text-[11px] font-semibold text-ink border border-edge hover:border-brand/50 transition-colors"
+            >
+              <RefreshCw size={12} aria-hidden="true" />
+              Retry 3D
+            </button>
+          </div>
         )}
       </div>
     );

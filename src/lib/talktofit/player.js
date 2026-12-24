@@ -114,6 +114,11 @@ function stretchPart(mesh, ends, at) {
   mesh.quaternion.setFromUnitVectors(_up, _head.sub(_tail).divideScalar(length));
 }
 
+function placePart(mesh, at, i) {
+  mesh.position.set(at[i], at[i + 1], at[i + 2]);
+  mesh.quaternion.set(at[i + 3], at[i + 4], at[i + 5], at[i + 6]).normalize();
+}
+
 function buildFloorShadow(spots) {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 512;
@@ -254,12 +259,14 @@ export class ExercisePlayer {
     this.request?.abort();
     const request = (this.request = new AbortController());
     const clip = await this.library.clip(id, sex, request.signal);
-    const { rig, prop, stationary } = clip.header;
-    const [bones, moving, fixed, texture] = await Promise.all([
+    const { rig, prop, stationary, pieces = [], rigid = [] } = clip.header;
+    const machineNames = [...pieces.map(([name]) => name), ...rigid];
+    const [bones, moving, fixed, texture, ...machine] = await Promise.all([
       this.library.rig(rig),
       prop ? this.library.equipment(prop) : null,
       stationary ? this.library.equipment(stationary) : null,
       this.texture(sex),
+      ...machineNames.map((name) => this.library.equipment(name)),
     ]);
     if (request.signal.aborted || this.disposed) return false;
 
@@ -291,6 +298,15 @@ export class ExercisePlayer {
 
     if (fixed) group.add(buildEquipment(fixed));
 
+    const turning = [];
+    machine.forEach((asset, i) => {
+      if (!asset) return;
+      const mesh = buildEquipment(asset);
+      if (i < pieces.length) placePart(mesh, pieces[i], 1);
+      else turning.push(mesh);
+      group.add(mesh);
+    });
+
     const props = [];
     if (moving) {
       const mesh = buildEquipment(moving);
@@ -310,7 +326,7 @@ export class ExercisePlayer {
     if (clip.header.shadows) group.add(buildFloorShadow(clip.header.shadows));
 
     this.scene.add(group);
-    this.loaded = { skin, group, body, props, parts };
+    this.loaded = { skin, group, body, props, parts, rigid: turning };
     this.clock = 0;
     this.last = 0;
     this.weights = { good: 1 };
@@ -452,17 +468,27 @@ export class ExercisePlayer {
     if (!skin) {
       const loader = new THREE.TextureLoader();
       loader.setCrossOrigin("anonymous");
-      skin = loader.loadAsync(this.library.skin(sex)).then((texture) => {
-        texture.colorSpace = THREE.SRGBColorSpace;
-        texture.flipY = false;
-        texture.needsUpdate = true;
-        texture.anisotropy = Math.min(
-          4,
-          this.renderer.capabilities.getMaxAnisotropy(),
-        );
-        return texture;
-      });
-      skin.catch(() => this.skins.delete(sex));
+      skin = this.library
+        .skinBlobUrl(sex)
+        .then(async (blobUrl) => {
+          try {
+            const texture = await loader.loadAsync(blobUrl);
+            texture.colorSpace = THREE.SRGBColorSpace;
+            texture.flipY = false;
+            texture.needsUpdate = true;
+            texture.anisotropy = Math.min(
+              4,
+              this.renderer.capabilities.getMaxAnisotropy(),
+            );
+            return texture;
+          } finally {
+            URL.revokeObjectURL(blobUrl);
+          }
+        })
+        .catch((err) => {
+          this.skins.delete(sex);
+          throw err;
+        });
       this.skins.set(sex, skin);
     }
     return skin;
@@ -532,7 +558,7 @@ export class ExercisePlayer {
 
   draw() {
     if (!this.loaded) return;
-    const { skin, body, props, parts } = this.loaded;
+    const { skin, body, props, parts, rigid } = this.loaded;
     skin.pose(this.frame, this.weights);
     const position = body.getAttribute("position").array;
     const normal = body.getAttribute("normal").array;
@@ -550,6 +576,7 @@ export class ExercisePlayer {
       else skin.hold(joint, object.position, object.quaternion);
     }
     parts.forEach((part, i) => stretchPart(part, skin.ends, 6 * i));
+    rigid.forEach((part, i) => placePart(part, skin.places, 7 * i));
     this.options.onFrame?.(this.frame);
   }
 

@@ -54,35 +54,38 @@ export default defineConfig({
       workbox: {
         importScripts: ["sw-notifications.js"],
         cleanupOutdatedCaches: true,
-        maximumFileSizeToCacheInBytes: 2 * 1024 * 1024,
-        globPatterns: ["**/*.{js,css,html,ico,png,webp,svg,jpg,jpeg}"],
+        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
+        globPatterns: ["**/*.{js,css,html,ico,png,webp,svg,jpg,jpeg,woff,woff2}"],
         navigateFallback: "index.html",
         runtimeCaching: [
           {
-            // Cache static images and fonts for offline resilience without caching stale HTML/JS chunks
+            // Cache static images and fonts for offline resilience
             urlPattern: ({ url }) =>
               url.origin === self.location.origin &&
               /\.(?:png|webp|svg|jpg|jpeg|ico|woff2?)$/i.test(url.pathname),
             handler: "CacheFirst",
             options: {
-              cacheName: "gym-media-v5",
+              cacheName: "gym-media-v6",
               expiration: {
-                maxEntries: 250,
-                maxAgeSeconds: 60 * 60 * 24 * 30, // 30 Days
+                maxEntries: 300,
+                maxAgeSeconds: 60 * 60 * 24 * 365, // 1 Year
               },
             },
           },
           {
-            // Cache MoveKit 3D WebP preview posters for fast repeat/offline browsing
+            // Cache all TalktoFit 3D clips, rigs, equipment & skins permanently for zero-internet offline workouts
             urlPattern: ({ url }) =>
-              url.origin === "https://previews.movekit.com" &&
-              /\.webp$/i.test(url.pathname),
+              url.origin === "https://cihataykas.github.io" &&
+              url.pathname.startsWith("/talktofit-3d-exercises/"),
             handler: "CacheFirst",
             options: {
-              cacheName: "movekit-posters-v1",
+              cacheName: "talktofit-3d-offline-v1",
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
               expiration: {
-                maxEntries: 350,
-                maxAgeSeconds: 60 * 60 * 24 * 30, // 30 Days
+                maxEntries: 3500,
+                maxAgeSeconds: 60 * 60 * 24 * 365, // 1 Year
               },
             },
           },

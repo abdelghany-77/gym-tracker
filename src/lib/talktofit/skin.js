@@ -143,6 +143,8 @@ export class Skin {
 
     const moving = (h.parts ?? []).filter((p) => p.length === 4).length;
     this.ends = new Float32Array(moving * 6);
+    const rigidCount = (h.rigid ?? []).length;
+    this.places = new Float32Array(rigidCount * 7);
 
     for (const [mode, key] of Object.entries(h.paths)) {
       const samples = clip.floats(key);
@@ -155,6 +157,10 @@ export class Skin {
         keys,
         bar: h.prop && !h.propJoints ? clip.floats(key + "Bar") : null,
         parts: moving ? clip.floats(key + "Parts") : null,
+        rigid:
+          rigidCount && clip.has(key + "Rigid")
+            ? clip.floats(key + "Rigid")
+            : null,
       });
     }
 
@@ -224,10 +230,11 @@ export class Skin {
   }
 
   pose(frame, weights = { good: 1 }) {
-    const { joints, now, ends } = this;
+    const { joints, now, ends, places } = this;
     const n = joints.length;
     now.fill(0);
     ends.fill(0);
+    places.fill(0);
     this.bar.set(0, 0, 0);
     let total = 0;
 
@@ -281,6 +288,14 @@ export class Skin {
           const a = path.parts[start + c];
           ends[c] +=
             weight * (a + t * (path.parts[start + ends.length + c] - a));
+        }
+      }
+      if (path.rigid) {
+        const start = places.length * key;
+        for (let c = 0; c < places.length; c++) {
+          const a = path.rigid[start + c];
+          places[c] +=
+            weight * (a + t * (path.rigid[start + places.length + c] - a));
         }
       }
       const ramp = this.ramps.get(mode);

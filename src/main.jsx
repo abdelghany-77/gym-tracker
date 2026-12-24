@@ -8,13 +8,23 @@ import "@fontsource/inter/latin-800.css";
 import "./index.css";
 import App from "./App.jsx";
 import ErrorBoundary from "./components/ErrorBoundary.jsx";
-import { initStatusBar, ensureNotificationChannel } from "./utils/nativeBridge";
+import { registerSW } from "virtual:pwa-register";
+import {
+  initStatusBar,
+  ensureNotificationChannel,
+  isNative,
+} from "./utils/nativeBridge";
 import { initThemeSystem, initDirection } from "./utils/uiPreferences";
 import { triggerGuardedChunkReload } from "./utils/lazyWithRetry";
 
 // Initialize native platform integrations (status bar style, Android notification channel)
 void initStatusBar();
 void ensureNotificationChannel();
+
+// Register offline PWA service worker on web/browser (native Capacitor bundles dist/ locally)
+if (!isNative() && typeof window !== "undefined" && "serviceWorker" in navigator) {
+  registerSW({ immediate: true });
+}
 
 // Initialize theme (dark / light / system) and text direction (ltr / rtl)
 initThemeSystem();

@@ -17,6 +17,7 @@ import ScheduleEditor from "../components/ScheduleEditor";
 import AchievementsList from "../components/profile/AchievementsList";
 import PersonalRecordsTab from "../components/profile/PersonalRecordsTab";
 import DataManagement from "../components/profile/DataManagement";
+import OfflineExercisesCard from "../components/profile/OfflineExercisesCard";
 import BodyMeasurementsTab from "../components/profile/BodyMeasurementsTab";
 import GymMembershipCard from "../components/profile/GymMembershipCard";
 import ProgramSelector from "../components/ProgramSelector";
@@ -363,6 +364,7 @@ export default function Profile() {
               </div>
 
               <div className="space-y-3.5">
+                <OfflineExercisesCard />
                 <ReminderSettings />
                 <DataManagement />
               </div>
