@@ -1,11 +1,11 @@
 // ════════════════════════════════════════════════════════════════════════════════
-// UNIFIED 700+ EXERCISE CATALOG
+// UNIFIED 680+ INTERACTIVE 3D EXERCISE CATALOG
 // Merges the 140 curated biomechanical exercises (untouched in exercises.js)
-// with all 697 MoveKit Open Exercise Database entries (CC BY 4.0) — EN + AR.
-// Never persists MoveKit's 570+ extra entries into localStorage.
+// with all 680 TalktoFit interactive 360° 3D exercises (MIT) — EN + AR.
+// Never persists extra catalog entries into localStorage.
 // ════════════════════════════════════════════════════════════════════════════════
 
-import movekitData from "./movekitCatalog.json";
+import talktofitData from "./talktofitCatalog.json";
 import { exercisesDatabase, angleLabels, getSwapAlternatives } from "./exercises.js";
 import {
   ANATOMICAL_MUSCLES,
@@ -14,31 +14,26 @@ import {
   normalizeAnatomicalMuscle,
 } from "./anatomySvgPaths.js";
 
-export const MOVEKIT_PREVIEW_BASE = "https://previews.movekit.com/exercises";
-export const MOVEKIT_ATTRIBUTION = {
-  source: movekitData.meta?.source || "MoveKit",
-  url: movekitData.meta?.url || "https://movekit.com",
-  license: movekitData.meta?.license || "CC BY 4.0",
+export const TALKTOFIT_CATALOG_META = {
+  source: talktofitData.meta?.source || "TalktoFit 3D Exercises",
+  url:
+    talktofitData.meta?.url ||
+    "https://cihataykas.github.io/talktofit-3d-exercises",
+  license: talktofitData.meta?.license || "MIT",
   licenseUrl:
-    movekitData.meta?.licenseUrl ||
-    "https://creativecommons.org/licenses/by/4.0/",
-  count: movekitData.meta?.count || movekitData.exercises?.length || 0,
-  syncedAt: movekitData.meta?.syncedAt || "",
+    talktofitData.meta?.licenseUrl || "https://opensource.org/licenses/MIT",
+  count: talktofitData.meta?.count || talktofitData.exercises?.length || 0,
+  syncedAt: talktofitData.meta?.syncedAt || "",
 };
 
-export const MOVEKIT_TAXONOMIES = movekitData.taxonomies || {
+// Backwards-compatible taxonomy export consumed across filters & modals
+export const MOVEKIT_TAXONOMIES = talktofitData.taxonomies || {
   muscles: ANATOMICAL_MUSCLES.map((m) => m.id),
   musclesAr: {},
   equipmentAr: {},
   patternsAr: {},
   difficultiesAr: {},
 };
-
-export const getMovekitPosterUrl = (slug) =>
-  slug ? `${MOVEKIT_PREVIEW_BASE}/${slug}/poster-thumb.webp` : undefined;
-
-export const getMovekitVideoUrl = (slug) =>
-  slug ? `${MOVEKIT_PREVIEW_BASE}/${slug}/video.mp4` : undefined;
 
 // Normalize EN & AR search text (strip Arabic diacritics, unify alef/taa marbuta/ya)
 export const normalizeSearchText = (value) => {
@@ -55,13 +50,13 @@ export const normalizeSearchText = (value) => {
     .trim();
 };
 
-const CURATED_MATCHES = movekitData.curatedMatches || {};
-const movekitBySlug = new Map(
-  (movekitData.exercises || []).map((ex) => [ex.slug, ex]),
+const CURATED_MATCHES = talktofitData.curatedMatches || {};
+const talktofitById = new Map(
+  (talktofitData.exercises || []).map((ex) => [ex.id, ex]),
 );
-const matchedSlugs = new Set(Object.values(CURATED_MATCHES));
+const matchedIds = new Set(Object.values(CURATED_MATCHES));
 
-// Map MoveKit primary muscle -> top-level app muscle group
+// Map anatomical primary muscle -> top-level app muscle group
 const ANATOMICAL_TO_GROUP = {
   Chest: { muscle: "Chest", primaryMuscle: "chest" },
   Back: { muscle: "Back", primaryMuscle: "back" },
@@ -81,7 +76,7 @@ const ANATOMICAL_TO_GROUP = {
   Tibialis: { muscle: "Legs", primaryMuscle: "legs" },
 };
 
-// Normalize MoveKit equipment list into the app's primary equipment token
+// Normalize equipment list into the app's primary equipment token
 const normalizeEquipmentToken = (equipmentList = []) => {
   const joined = equipmentList.join(" ").toLowerCase();
   if (/barbell|ez bar|trap bar|landmine/.test(joined)) return "barbell";
@@ -118,11 +113,11 @@ export const isHomeFriendlyExercise = (exercise) => {
 export const getExerciseLocation = (exercise) =>
   isHomeFriendlyExercise(exercise) ? "home" : "gym";
 
-// Deterministic targetAngle inference so AngleBadge, Swap & Compare work on all 700+ exercises
-const inferTargetAngle = (mk) => {
-  const primary = mk.primaryMuscles?.[0] || "";
-  const name = `${mk.name || ""} ${(mk.aliases || []).join(" ")}`.toLowerCase();
-  const patterns = (mk.movementPattern || []).map((p) => p.toLowerCase());
+// Deterministic targetAngle inference so AngleBadge, Swap & Compare work on all 680+ exercises
+const inferTargetAngle = (entry) => {
+  const primary = entry.primaryMuscles?.[0] || "";
+  const name = `${entry.name || ""} ${(entry.aliases || []).join(" ")}`.toLowerCase();
+  const patterns = (entry.movementPattern || []).map((p) => p.toLowerCase());
 
   switch (primary) {
     case "Chest":
@@ -180,7 +175,7 @@ const inferTargetAngle = (mk) => {
     case "Tibialis":
       return "calves";
     case "Core":
-      if (/rotation|twist|woodchop|pallof|oblique|side plank/.test(name))
+      if (/rotation|twist|woodchop|wood chop|pallof|oblique|side plank/.test(name))
         return "core_obliques_rotation";
       if (/leg raise|knee raise|reverse crunch/.test(name))
         return "core_lower_pelvic";
@@ -199,7 +194,11 @@ const inferCuratedAnatomicalPrimary = (ex) => {
   if (fromTarget.length > 0) return fromTarget;
 
   const angle = ex.targetAngle || "";
-  if (angle === "bicep_long_head" || angle === "bicep_short_head" || angle === "brachialis") {
+  if (
+    angle === "bicep_long_head" ||
+    angle === "bicep_short_head" ||
+    angle === "brachialis"
+  ) {
     return ["Biceps"];
   }
   if (angle === "tricep_long_head" || angle === "tricep_lateral_medial") {
@@ -229,14 +228,14 @@ const inferCuratedAnatomicalSecondary = (ex, primarySet) => {
   return Array.from(out);
 };
 
-// Build a clean app-shape MoveKit exercise object (id: "mk_<slug>")
-const buildMovekitExercise = (mk) => {
-  const primaryAnat = (mk.primaryMuscles || []).filter((m) =>
+// Build a clean app-shape TalktoFit exercise object (preserves mk_<slug> ID format for saved-program compatibility)
+const buildTalktoFitExercise = (ttf) => {
+  const primaryAnat = (ttf.primaryMuscles || []).filter((m) =>
     ANATOMICAL_MUSCLE_MAP.has(m),
   );
   const safePrimary = primaryAnat.length > 0 ? primaryAnat : ["Core"];
   const primarySet = new Set(safePrimary);
-  const secondaryAnat = (mk.secondaryMuscles || []).filter(
+  const secondaryAnat = (ttf.secondaryMuscles || []).filter(
     (m) => ANATOMICAL_MUSCLE_MAP.has(m) && !primarySet.has(m),
   );
 
@@ -244,22 +243,23 @@ const buildMovekitExercise = (mk) => {
     muscle: "Core",
     primaryMuscle: "core",
   };
-  const equipToken = normalizeEquipmentToken(mk.equipment);
-  const isCompound = mk.mechanic === "compound";
-  const targetAngle = inferTargetAngle(mk);
-  const motionPosterUrl = getMovekitPosterUrl(mk.slug);
-  const motionVideoUrl = getMovekitVideoUrl(mk.slug);
+  const equipToken = normalizeEquipmentToken(ttf.equipment);
+  const isCompound = ttf.mechanic === "compound";
+  const targetAngle = inferTargetAngle(ttf);
 
   return {
-    id: `mk_${mk.slug}`,
-    movekitId: mk.id,
-    movekitSlug: mk.slug,
-    source: "movekit",
-    name: mk.name,
-    nameAr: mk.nameAr || "",
-    aliases: mk.aliases || [],
-    aliasesAr: mk.aliasesAr || [],
-    descriptionAr: mk.descriptionAr || "",
+    id: `mk_${ttf.slug}`,
+    talktofitId: ttf.id,
+    talktofitMuscles: ttf.muscles || [],
+    talktofitMistakes: ttf.mistakes || [],
+    talktofitFrames: ttf.frames || 0,
+    talktofitFps: ttf.fps || 30,
+    source: "talktofit",
+    name: ttf.name,
+    nameAr: ttf.nameAr || "",
+    aliases: ttf.aliases || [],
+    aliasesAr: ttf.aliasesAr || [],
+    descriptionAr: ttf.descriptionAr || "",
     primaryMuscle: groupInfo.primaryMuscle,
     muscle: groupInfo.muscle,
     anatomicalPrimary: safePrimary,
@@ -268,29 +268,29 @@ const buildMovekitExercise = (mk) => {
     secondaryMuscles: secondaryAnat,
     targetAngle,
     equipment: equipToken,
-    equipmentList: mk.equipment || ["Bodyweight"],
-    equipmentAr: (mk.equipment || []).map(
+    equipmentList: ttf.equipment || ["Bodyweight"],
+    equipmentAr: (ttf.equipment || []).map(
       (eq) => MOVEKIT_TAXONOMIES.equipmentAr[eq] || eq,
     ),
-    movementPattern: mk.movementPattern || [],
-    movementPatternAr: (mk.movementPattern || []).map(
+    movementPattern: ttf.movementPattern || [],
+    movementPatternAr: (ttf.movementPattern || []).map(
       (p) => MOVEKIT_TAXONOMIES.patternsAr[p] || p,
     ),
-    difficulty: mk.difficulty || "intermediate",
+    difficulty: ttf.difficulty || "intermediate",
     category:
       equipToken === "machine"
         ? "machine"
         : isCompound
           ? "compound"
-          : (mk.movementPattern || []).includes("Stretch")
+          : (ttf.movementPattern || []).includes("Stretch")
             ? "stretch"
             : "isolation",
-    mechanic: mk.mechanic || (isCompound ? "compound" : "isolation"),
-    forceType: mk.forceType || null,
-    isUnilateral: Boolean(mk.isUnilateral),
-    met: typeof mk.met === "number" ? mk.met : null,
+    mechanic: ttf.mechanic || (isCompound ? "compound" : "isolation"),
+    forceType: ttf.forceType || null,
+    isUnilateral: Boolean(ttf.isUnilateral),
+    met: typeof ttf.met === "number" ? ttf.met : null,
     durationSeconds:
-      typeof mk.durationSeconds === "number" ? mk.durationSeconds : null,
+      typeof ttf.durationSeconds === "number" ? ttf.durationSeconds : null,
     defaultSets: 3,
     defaultReps: isCompound ? 10 : 12,
     default_sets: 3,
@@ -298,48 +298,44 @@ const buildMovekitExercise = (mk) => {
     restSeconds: isCompound ? 90 : 60,
     image: null,
     imageStatus: "available",
-    posterUrl: motionPosterUrl,
-    motionPosterUrl,
-    motionVideoUrl,
-    tips: mk.descriptionAr ? "" : `${mk.name} — focus on controlled tempo and full range of motion.`,
+    tips: ttf.descriptionAr
+      ? ""
+      : `${ttf.name} — focus on controlled tempo and full range of motion.`,
   };
 };
 
-// Look up the matched MoveKit record for any curated exercise ID
-export const getMatchedMovekitForExercise = (exerciseId) => {
+// Look up the matched TalktoFit 3D record for any curated exercise ID
+export const getMatchedTalktoFitForExercise = (exerciseId) => {
   if (!exerciseId) return null;
-  const slug = CURATED_MATCHES[exerciseId];
-  if (!slug) return null;
-  return movekitBySlug.get(slug) || null;
+  const ttfId = CURATED_MATCHES[exerciseId];
+  if (!ttfId) return null;
+  return talktofitById.get(ttfId) || null;
 };
 
+// Backwards-compatible alias
+export const getMatchedMovekitForExercise = getMatchedTalktoFitForExercise;
+
 /**
- * Returns an enriched copy of any exercise (curated, custom, or MoveKit)
+ * Returns an enriched copy of any exercise (curated, custom, or TalktoFit)
  * with normalized 16-muscle anatomical targets, Arabic descriptions,
- * movement patterns, MET/mechanic flags, and 3D MoveKit animation URLs.
+ * movement patterns, and interactive 360° TalktoFit 3D clip metadata.
  * Never mutates the input object.
  */
 export const enrichExercise = (exercise) => {
   if (!exercise) return null;
 
-  // Already a MoveKit native entry
-  if (exercise.source === "movekit" && exercise.movekitSlug) {
-    return {
-      ...exercise,
-      motionPosterUrl:
-        exercise.motionPosterUrl || getMovekitPosterUrl(exercise.movekitSlug),
-      motionVideoUrl:
-        exercise.motionVideoUrl || getMovekitVideoUrl(exercise.movekitSlug),
-    };
+  // Already a native TalktoFit entry
+  if (exercise.source === "talktofit" && exercise.talktofitId) {
+    return exercise;
   }
 
-  const mk = exercise.movekitSlug
-    ? movekitBySlug.get(exercise.movekitSlug)
-    : getMatchedMovekitForExercise(exercise.id);
+  const ttf = exercise.talktofitId
+    ? talktofitById.get(exercise.talktofitId)
+    : getMatchedTalktoFitForExercise(exercise.id);
 
   // Merge anatomical primary/secondary muscles cleanly
-  const primaryList = mk?.primaryMuscles?.length
-    ? mk.primaryMuscles.filter((m) => ANATOMICAL_MUSCLE_MAP.has(m))
+  const primaryList = ttf?.primaryMuscles?.length
+    ? ttf.primaryMuscles.filter((m) => ANATOMICAL_MUSCLE_MAP.has(m))
     : inferCuratedAnatomicalPrimary(exercise);
   const safePrimary =
     primaryList.length > 0 ? primaryList : inferCuratedAnatomicalPrimary(exercise);
@@ -348,16 +344,16 @@ export const enrichExercise = (exercise) => {
   const secondarySet = new Set(
     inferCuratedAnatomicalSecondary(exercise, primarySet),
   );
-  if (mk?.secondaryMuscles?.length) {
-    for (const m of mk.secondaryMuscles) {
+  if (ttf?.secondaryMuscles?.length) {
+    for (const m of ttf.secondaryMuscles) {
       if (ANATOMICAL_MUSCLE_MAP.has(m) && !primarySet.has(m)) {
         secondarySet.add(m);
       }
     }
   }
 
-  const equipmentList = mk?.equipment?.length
-    ? mk.equipment
+  const equipmentList = ttf?.equipment?.length
+    ? ttf.equipment
     : exercise.equipment
       ? [exercise.equipment.charAt(0).toUpperCase() + exercise.equipment.slice(1)]
       : ["Bodyweight"];
@@ -365,47 +361,58 @@ export const enrichExercise = (exercise) => {
   const equipmentAr = equipmentList.map(
     (eq) => MOVEKIT_TAXONOMIES.equipmentAr[eq] || eq,
   );
-  const movementPattern = mk?.movementPattern || exercise.movementPattern || [];
+  const movementPattern = ttf?.movementPattern || exercise.movementPattern || [];
   const movementPatternAr = movementPattern.map(
     (p) => MOVEKIT_TAXONOMIES.patternsAr[p] || p,
   );
 
   return {
     ...exercise,
-    source: exercise.isCustom ? "custom" : mk ? "curated+movekit" : "curated",
-    movekitSlug: mk?.slug || exercise.movekitSlug || null,
-    movekitId: mk?.id || exercise.movekitId || null,
-    motionPosterUrl: mk ? getMovekitPosterUrl(mk.slug) : exercise.motionPosterUrl,
-    motionVideoUrl: mk ? getMovekitVideoUrl(mk.slug) : exercise.motionVideoUrl,
+    source: exercise.isCustom ? "custom" : ttf ? "curated+3d" : "curated",
+    talktofitId: ttf?.id || exercise.talktofitId || null,
+    talktofitMuscles: ttf?.muscles || exercise.talktofitMuscles || [],
+    talktofitMistakes: ttf?.mistakes || exercise.talktofitMistakes || [],
+    talktofitFrames: ttf?.frames || exercise.talktofitFrames || 0,
+    talktofitFps: ttf?.fps || exercise.talktofitFps || 30,
     anatomicalPrimary: safePrimary,
     anatomicalSecondary: Array.from(secondarySet),
-    aliases: mk?.aliases || exercise.aliases || [],
-    aliasesAr: mk?.aliasesAr || exercise.aliasesAr || [],
-    descriptionAr: mk?.descriptionAr || exercise.descriptionAr || "",
+    aliases: ttf?.aliases || exercise.aliases || [],
+    aliasesAr: ttf?.aliasesAr || exercise.aliasesAr || [],
+    descriptionAr: ttf?.descriptionAr || exercise.descriptionAr || "",
     equipmentList,
     equipmentAr,
     movementPattern,
     movementPatternAr,
-    mechanic: mk?.mechanic || exercise.mechanic || (exercise.category === "compound" ? "compound" : exercise.category === "isolation" ? "isolation" : null),
-    forceType: mk?.forceType || exercise.forceType || null,
-    isUnilateral: Boolean(mk?.isUnilateral || exercise.isUnilateral),
-    met: typeof mk?.met === "number" ? mk.met : exercise.met ?? null,
+    mechanic:
+      ttf?.mechanic ||
+      exercise.mechanic ||
+      (exercise.category === "compound"
+        ? "compound"
+        : exercise.category === "isolation"
+          ? "isolation"
+          : null),
+    forceType: ttf?.forceType || exercise.forceType || null,
+    isUnilateral: Boolean(ttf?.isUnilateral || exercise.isUnilateral),
+    met: typeof ttf?.met === "number" ? ttf.met : exercise.met ?? null,
     durationSeconds:
-      typeof mk?.durationSeconds === "number"
-        ? mk.durationSeconds
+      typeof ttf?.durationSeconds === "number"
+        ? ttf.durationSeconds
         : exercise.durationSeconds ?? null,
   };
 };
 
-// All unmatched MoveKit exercises prepared once at module load
-export const movekitExtraExercises = (movekitData.exercises || [])
-  .filter((mk) => !matchedSlugs.has(mk.slug))
-  .map(buildMovekitExercise);
+// All unmatched TalktoFit exercises prepared once at module load
+export const talktofitExtraExercises = (talktofitData.exercises || [])
+  .filter((ttf) => !matchedIds.has(ttf.id))
+  .map(buildTalktoFitExercise);
 
-// Full static encyclopedia: 140 enriched curated + all unique unmatched MoveKit exercises
+// Backwards-compatible alias
+export const movekitExtraExercises = talktofitExtraExercises;
+
+// Full static encyclopedia: 140 enriched curated + all unique unmatched TalktoFit 3D exercises
 export const fullExerciseCatalog = [
   ...exercisesDatabase.map(enrichExercise),
-  ...movekitExtraExercises,
+  ...talktofitExtraExercises,
 ];
 
 export const fullCatalogById = new Map(
@@ -417,7 +424,7 @@ export const getCatalogExerciseById = (id) =>
 
 /**
  * Merges the persisted store exercises (140 curated + any user custom exercises)
- * with the extra MoveKit 3D exercises without mutating or persisting MoveKit rows.
+ * with the extra TalktoFit 3D exercises without mutating or persisting extra rows.
  */
 export const getUnifiedExercises = (storeExercises = exercisesDatabase) => {
   const baseList = Array.isArray(storeExercises) ? storeExercises : [];
@@ -430,10 +437,10 @@ export const getUnifiedExercises = (storeExercises = exercisesDatabase) => {
     result.push(enrichExercise(ex));
   }
 
-  for (const mkEx of movekitExtraExercises) {
-    if (seen.has(mkEx.id)) continue;
-    seen.add(mkEx.id);
-    result.push(mkEx);
+  for (const extraEx of talktofitExtraExercises) {
+    if (seen.has(extraEx.id)) continue;
+    seen.add(extraEx.id);
+    result.push(extraEx);
   }
 
   return result;
@@ -511,7 +518,7 @@ export const getSmartSwapAlternatives = (
     if (sameAngle) score += 10;
     if (sharesAnat) score += 6;
     if (cand.equipment !== current.equipment) score += 3;
-    if (cand.motionVideoUrl) score += 2;
+    if (cand.talktofitId) score += 2;
     if (cand.mechanic && cand.mechanic === current.mechanic) score += 1;
 
     scored.push({ cand, score });

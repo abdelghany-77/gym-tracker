@@ -8,7 +8,7 @@ import {
   Layers,
 } from "lucide-react";
 import ImageLightbox from "./ImageLightbox";
-import ExerciseVideoPlayer from "./ExerciseVideoPlayer";
+import TalktoFit3DPlayer from "./TalktoFit3DPlayer";
 import AnatomyMuscleDiagram from "./AnatomyMuscleDiagram";
 import { getExerciseMediaInfo } from "../utils/imageUtil";
 import { enrichExercise } from "../data/exerciseCatalog";
@@ -35,14 +35,15 @@ export default function ActiveExerciseMediaPanel({
 
   const slides = useMemo(() => {
     const list = [];
-    if (media.has3DAnimation && media.motionVideoUrl) {
+    if (media.has3DAnimation && media.talktofitId) {
       list.push({
         id: "motion",
         shortLabel: "3D",
-        type: "video",
+        type: "3d",
         label: "3D Motion",
-        src: media.motionVideoUrl,
-        poster: media.motionPosterUrl,
+        talktofitId: media.talktofitId,
+        muscles: media.talktofitMuscles,
+        mistakes: media.talktofitMistakes,
       });
     }
 
@@ -85,8 +86,9 @@ export default function ActiveExerciseMediaPanel({
     return list;
   }, [
     media.has3DAnimation,
-    media.motionVideoUrl,
-    media.motionPosterUrl,
+    media.talktofitId,
+    media.talktofitMuscles,
+    media.talktofitMistakes,
     media.anatomyUrl,
     media.supplementalUrl,
     media.fallbackImageUrl,
@@ -100,6 +102,7 @@ export default function ActiveExerciseMediaPanel({
   const activeSlide = slides[safeIndex] || null;
   const primaryAnat = exercise.anatomicalPrimary || [];
   const secondaryAnat = exercise.anatomicalSecondary || [];
+  const is3DSlide = activeSlide?.type === "3d";
 
   const goPrev = () => {
     if (slides.length < 2) return;
@@ -112,13 +115,15 @@ export default function ActiveExerciseMediaPanel({
   };
 
   const handleTouchStart = (e) => {
+    // Allow 1-finger touch drag to orbit the 3D camera smoothly instead of flipping slides
+    if (is3DSlide) return;
     if (e.touches.length === 1) {
       touchStartX.current = e.touches[0].clientX;
     }
   };
 
   const handleTouchEnd = (e) => {
-    if (touchStartX.current === null) return;
+    if (is3DSlide || touchStartX.current === null) return;
     const dx = e.changedTouches[0].clientX - touchStartX.current;
     touchStartX.current = null;
     if (Math.abs(dx) > 36) {
@@ -137,7 +142,7 @@ export default function ActiveExerciseMediaPanel({
       >
         <span className="flex items-center gap-1.5 text-ink font-semibold">
           <Layers size={13} className="text-brand" aria-hidden="true" />
-          {media.has3DAnimation ? "Show 3D Video" : "Show Anatomy"}
+          {media.has3DAnimation ? "Show 3D Model" : "Show Anatomy"}
         </span>
         <ChevronDown size={14} className="text-ink-muted" aria-hidden="true" />
       </button>
@@ -148,18 +153,18 @@ export default function ActiveExerciseMediaPanel({
     <div className="relative w-full overflow-hidden border-y border-edge bg-surface-2">
       {/* Full-bleed Hero Media Stage */}
       <div
-        className={`relative h-64 sm:h-72 lg:h-80 w-full flex items-center justify-center overflow-hidden select-none ${
-          activeSlide?.type === "video" ? "bg-[#f4f4f1]" : "bg-surface-2"
-        }`}
+        className="relative h-64 sm:h-72 lg:h-80 w-full flex items-center justify-center overflow-hidden select-none bg-surface-2"
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
       >
-        {activeSlide?.type === "video" && (
-          <ExerciseVideoPlayer
-            src={activeSlide.src}
-            poster={activeSlide.poster}
+        {is3DSlide && (
+          <TalktoFit3DPlayer
+            talktofitId={activeSlide.talktofitId}
             exerciseName={exercise.name}
-            bgClass="bg-[#f4f4f1]"
+            muscles={activeSlide.muscles}
+            mistakes={activeSlide.mistakes}
+            primaryAnat={primaryAnat}
+            secondaryAnat={secondaryAnat}
             compact
           />
         )}
@@ -196,16 +201,16 @@ export default function ActiveExerciseMediaPanel({
                 }))
               }
             />
-            <span className="absolute bottom-2 end-2 flex h-7 w-7 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-sm">
+            <span className="absolute bottom-2 end-2 flex h-7 w-7 items-center justify-center rounded-full bg-black/75 text-white">
               <ZoomIn size={13} aria-hidden="true" />
             </span>
           </button>
         )}
 
-        {/* Top-start floating minimal slide pills */}
+        {/* Top-start floating minimal slide pills (solid bg over WebGL — no backdrop-blur) */}
         {slides.length > 1 && (
           <div
-            className="absolute top-2 start-2 z-10 inline-flex items-center gap-0.5 rounded-full bg-black/60 p-0.5 backdrop-blur-sm"
+            className="absolute top-2 start-2 z-10 inline-flex items-center gap-0.5 rounded-full bg-black/80 p-0.5"
             role="group"
             aria-label="Visual mode"
           >
@@ -234,7 +239,7 @@ export default function ActiveExerciseMediaPanel({
           onClick={() => setExpanded(false)}
           aria-expanded={true}
           aria-label="Hide visual"
-          className="absolute top-2 end-2 z-10 flex h-7 w-7 items-center justify-center rounded-full bg-black/55 text-white/90 hover:bg-black/75 transition-colors backdrop-blur-sm"
+          className="absolute top-2 end-2 z-10 flex h-7 w-7 items-center justify-center rounded-full bg-black/75 text-white/90 hover:bg-black transition-colors"
         >
           <ChevronUp size={15} aria-hidden="true" />
         </button>
@@ -246,7 +251,7 @@ export default function ActiveExerciseMediaPanel({
               type="button"
               onClick={goPrev}
               aria-label="Previous image slide"
-              className="absolute start-1.5 top-1/2 -translate-y-1/2 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-black/35 text-white/90 hover:bg-black/60 transition-colors backdrop-blur-sm"
+              className="absolute start-1.5 top-1/2 -translate-y-1/2 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white/90 hover:bg-black/80 transition-colors"
             >
               <ChevronLeft size={16} aria-hidden="true" />
             </button>
@@ -254,7 +259,7 @@ export default function ActiveExerciseMediaPanel({
               type="button"
               onClick={goNext}
               aria-label="Next image slide"
-              className="absolute end-1.5 top-1/2 -translate-y-1/2 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-black/35 text-white/90 hover:bg-black/60 transition-colors backdrop-blur-sm"
+              className="absolute end-1.5 top-1/2 -translate-y-1/2 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white/90 hover:bg-black/80 transition-colors"
             >
               <ChevronRight size={16} aria-hidden="true" />
             </button>
@@ -263,7 +268,7 @@ export default function ActiveExerciseMediaPanel({
 
         {/* Bottom-start minimal primary muscle dot pill */}
         {primaryAnat.length > 0 && (
-          <span className="pointer-events-none absolute bottom-2 start-2 z-10 inline-flex items-center gap-1.5 rounded-full bg-black/60 px-2.5 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm">
+          <span className="pointer-events-none absolute bottom-2 start-2 z-10 inline-flex items-center gap-1.5 rounded-full bg-black/80 px-2.5 py-0.5 text-[10px] font-semibold text-white">
             <span
               className="h-1.5 w-1.5 rounded-full bg-highlight"
               aria-hidden="true"

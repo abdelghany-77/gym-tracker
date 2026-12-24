@@ -1,10 +1,10 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
-import movekitData from "./movekitCatalog.json";
+import talktofitData from "./talktofitCatalog.json";
 import { exercisesDatabase, trainingPlans } from "./exercises";
 import {
   fullExerciseCatalog,
-  movekitExtraExercises,
+  talktofitExtraExercises,
   ANATOMICAL_MUSCLE_MAP,
   normalizeSearchText,
   buildExerciseSearchText,
@@ -13,7 +13,7 @@ import {
 import AnatomyMuscleDiagram from "../components/AnatomyMuscleDiagram";
 import useWorkoutStore from "../store/workoutStore";
 
-describe("MoveKit 700+ Encyclopedia & Anatomy Integrity", () => {
+describe("TalktoFit 680+ Interactive 3D Encyclopedia & Anatomy Integrity", () => {
   beforeEach(() => {
     localStorage.clear();
     useWorkoutStore.setState({
@@ -25,21 +25,22 @@ describe("MoveKit 700+ Encyclopedia & Anatomy Integrity", () => {
     });
   });
 
-  it("ships all 697 MoveKit exercises with Arabic localization and CC BY 4.0 metadata", () => {
-    expect(movekitData.meta.license).toBe("CC BY 4.0");
-    expect(movekitData.exercises).toHaveLength(697);
-    const withArabic = movekitData.exercises.filter((e) => e.nameAr && e.nameAr.length > 0);
+  it("ships all 680 TalktoFit interactive 3D exercises with Arabic names, mistakes clips, and MIT metadata", () => {
+    expect(talktofitData.meta.license).toBe("MIT");
+    expect(talktofitData.exercises).toHaveLength(680);
+    expect(Object.keys(talktofitData.curatedMatches).length).toBeGreaterThanOrEqual(138);
+    const withArabic = talktofitData.exercises.filter((e) => e.nameAr && e.nameAr.length > 0);
     expect(withArabic.length).toBeGreaterThan(600);
-    const withDescriptions = movekitData.exercises.filter(
-      (e) => e.descriptionAr && e.descriptionAr.length > 10,
+    const withMistakes = talktofitData.exercises.filter(
+      (e) => Array.isArray(e.mistakes) && e.mistakes.length > 0,
     );
-    expect(withDescriptions.length).toBeGreaterThan(600);
+    expect(withMistakes.length).toBe(680);
   });
 
   it("keeps legacy 140-item exercisesDatabase intact while expanding fullExerciseCatalog > 650 unique entries", () => {
     expect(exercisesDatabase).toHaveLength(140);
     expect(fullExerciseCatalog.length).toBeGreaterThan(650);
-    expect(movekitExtraExercises.length).toBeGreaterThan(500);
+    expect(talktofitExtraExercises.length).toBeGreaterThan(500);
 
     const ids = fullExerciseCatalog.map((e) => e.id);
     expect(new Set(ids).size).toBe(fullExerciseCatalog.length);
@@ -91,8 +92,8 @@ describe("MoveKit 700+ Encyclopedia & Anatomy Integrity", () => {
     expect(screen.getByRole("status")).toHaveTextContent(/الصدر/);
   });
 
-  it("runs a full quick freestyle workout lifecycle with a MoveKit 3D exercise, warm-ups, drop set, RPE, favorites, and PR tracking", () => {
-    const mkEx = movekitExtraExercises[0];
+  it("runs a full quick freestyle workout lifecycle with a TalktoFit 3D exercise, warm-ups, drop set, RPE, favorites, and PR tracking", () => {
+    const mkEx = talktofitExtraExercises[0];
     expect(mkEx.id.startsWith("mk_")).toBe(true);
 
     const store = useWorkoutStore.getState();

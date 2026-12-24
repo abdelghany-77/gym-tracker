@@ -23,17 +23,19 @@ describe("GymMembershipCard", () => {
     await waitFor(() => {
       expect(screen.getByAltText("Gym membership card")).toBeInTheDocument();
     });
+    expect(screen.queryByText(/zoom/i)).toBeNull();
     expect(localStorage.getItem("gym_membership_pass_v1")).toContain(
       "data:image/png;base64,",
     );
 
-    // Open full-screen zoom viewer
+    // Open full-screen viewer without hint overlay text
     fireEvent.click(
       screen.getByRole("button", {
         name: "Open gym membership card full screen",
       }),
     );
     expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.queryByText(/pinch or double-tap to zoom/i)).toBeNull();
 
     // Close lightbox and remove card
     fireEvent.click(screen.getByRole("button", { name: "Close image viewer" }));

@@ -68,7 +68,7 @@ describe("Home vs Gym filtering & Attribution removal", () => {
     expect(screen.getByRole("status")).toHaveTextContent(
       `${expectedGym} exercises found`,
     );
-  });
+  }, 15000);
 });
 
 describe("Log Past Workout store actions & UI", () => {

@@ -591,7 +591,7 @@ export default function ActiveWorkout() {
           <EmptyState
             icon={Dumbbell}
             title="Empty freestyle workout"
-            description="Add any exercise from the 700+ 3D-animated library to start logging sets."
+            description="Add any exercise from the 680+ 3D-animated library to start logging sets."
             action={
               <Button
                 variant="primary"
@@ -755,7 +755,7 @@ export default function ActiveWorkout() {
           <div className="border-t border-edge pt-3 space-y-2.5">
             <p className="type-label text-ink-muted flex items-center gap-1.5">
               <Plus size={13} className="text-brand" aria-hidden="true" /> Add
-              exercise from 700+ library
+              exercise from 680+ library
             </p>
             <div className="relative">
               <Search

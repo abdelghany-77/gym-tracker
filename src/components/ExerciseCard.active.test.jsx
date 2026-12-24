@@ -41,7 +41,7 @@ describe("Active Workout ExerciseCard Hero 3D Video, Overload & Swap", () => {
     });
   });
 
-  it("renders full-bleed 3D Motion video by default and switches cleanly to Anatomy without retired Form slide", () => {
+  it("renders full-bleed interactive 3D stage by default and switches cleanly to Anatomy without retired Form slide", () => {
     const active = useWorkoutStore.getState().activeWorkout;
     render(
       <MemoryRouter>
@@ -52,7 +52,9 @@ describe("Active Workout ExerciseCard Hero 3D Video, Overload & Swap", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByTestId("exercise-motion-video")).toBeInTheDocument();
+    const stage = screen.getByTestId("exercise-3d-stage");
+    expect(stage).toBeInTheDocument();
+    expect(stage).toHaveAttribute("data-talktofit-id", "barbell-bench-press");
     expect(
       screen.queryByRole("button", { name: "Show Start / Peak Form slide" }),
     ).toBeNull();
@@ -60,7 +62,7 @@ describe("Active Workout ExerciseCard Hero 3D Video, Overload & Swap", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Show Targeted Anatomy slide" }),
     );
-    expect(screen.queryByTestId("exercise-motion-video")).toBeNull();
+    expect(screen.queryByTestId("exercise-3d-stage")).toBeNull();
     expect(
       screen.getByRole("button", { name: "Zoom Targeted Anatomy" }),
     ).toBeInTheDocument();

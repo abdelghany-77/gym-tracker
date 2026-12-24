@@ -1,11 +1,7 @@
 import { exercisesDatabase } from "../data/exercises";
 import { PILOT_MEDIA_REGISTRY } from "../data/pilotMediaData";
 import { SUPPLEMENTAL_MEDIA_REGISTRY } from "../data/supplementalMediaData";
-import {
-  getMatchedMovekitForExercise,
-  getMovekitPosterUrl,
-  getMovekitVideoUrl,
-} from "../data/exerciseCatalog";
+import { getMatchedTalktoFitForExercise } from "../data/exerciseCatalog";
 
 const builtInExercises = new Map(
   exercisesDatabase.map((exercise) => [exercise.id, exercise]),
@@ -49,39 +45,57 @@ export const getExerciseSupplementalUrl = (exercise) => {
 };
 
 /**
- * Resolves 3D animation URLs (poster + looping MP4 preview)
- * without polluting the legacy `videoUrl` field.
+ * Resolves interactive 360° TalktoFit 3D animation clip metadata.
  */
-const resolveMovekitMotion = (exercise) => {
-  if (!exercise) return { motionVideoUrl: undefined, motionPosterUrl: undefined };
-
-  if (exercise.motionVideoUrl || exercise.motionPosterUrl) {
+const resolveTalktoFit3D = (exercise) => {
+  if (!exercise) {
     return {
-      motionVideoUrl: exercise.motionVideoUrl,
-      motionPosterUrl: exercise.motionPosterUrl || exercise.posterUrl,
+      talktofitId: undefined,
+      talktofitMuscles: [],
+      talktofitMistakes: [],
+      talktofitFrames: 0,
+      talktofitFps: 30,
     };
   }
 
-  const slug =
-    exercise.movekitSlug || getMatchedMovekitForExercise(exercise.id)?.slug;
-  if (!slug) return { motionVideoUrl: undefined, motionPosterUrl: undefined };
+  if (exercise.talktofitId) {
+    return {
+      talktofitId: exercise.talktofitId,
+      talktofitMuscles: exercise.talktofitMuscles || [],
+      talktofitMistakes: exercise.talktofitMistakes || [],
+      talktofitFrames: exercise.talktofitFrames || 0,
+      talktofitFps: exercise.talktofitFps || 30,
+    };
+  }
+
+  const matched = getMatchedTalktoFitForExercise(exercise.id);
+  if (!matched) {
+    return {
+      talktofitId: undefined,
+      talktofitMuscles: [],
+      talktofitMistakes: [],
+      talktofitFrames: 0,
+      talktofitFps: 30,
+    };
+  }
 
   return {
-    motionVideoUrl: getMovekitVideoUrl(slug),
-    motionPosterUrl: getMovekitPosterUrl(slug),
+    talktofitId: matched.id,
+    talktofitMuscles: matched.muscles || [],
+    talktofitMistakes: matched.mistakes || [],
+    talktofitFrames: matched.frames || 0,
+    talktofitFps: matched.fps || 30,
   };
 };
 
 /**
- * Computes anatomical & 3D motion media status for an exercise.
- * Legacy /exercises/*.png static strips have been retired in favor of
- * 3D Motion + Verified/Supplemental Anatomy plates + Interactive SVG Atlas.
+ * Computes anatomical & interactive 360° 3D media status for an exercise.
  */
 export const getExerciseMediaInfo = (exercise) => {
   const entry = exercise?.id ? PILOT_MEDIA_REGISTRY[exercise.id] : null;
   const hasVerifiedAnatomy = entry?.anatomy?.status === "verified";
-  const { motionVideoUrl, motionPosterUrl } = resolveMovekitMotion(exercise);
-  const has3DAnimation = Boolean(motionVideoUrl);
+  const ttf = resolveTalktoFit3D(exercise);
+  const has3DAnimation = Boolean(ttf.talktofitId);
 
   return {
     completionStatus: hasVerifiedAnatomy ? "verified_anatomy" : "standard",
@@ -90,8 +104,11 @@ export const getExerciseMediaInfo = (exercise) => {
     anatomyUrl: hasVerifiedAnatomy ? getImageUrl(entry.anatomy.path) : undefined,
     supplementalUrl: getExerciseSupplementalUrl(exercise),
     fallbackImageUrl: getExerciseImageUrl(exercise),
-    motionVideoUrl,
-    motionPosterUrl,
+    talktofitId: ttf.talktofitId,
+    talktofitMuscles: ttf.talktofitMuscles,
+    talktofitMistakes: ttf.talktofitMistakes,
+    talktofitFrames: ttf.talktofitFrames,
+    talktofitFps: ttf.talktofitFps,
     has3DAnimation,
   };
 };
@@ -115,16 +132,13 @@ export const getExerciseImageUrl = (exercise) => {
 
 /**
  * Best available display image for thumbnails, cards, modals, and previews:
- * prefers verified anatomy plate -> 3D studio WebP poster ->
- * lightweight offline supplemental anatomy plate -> custom user image.
+ * prefers verified anatomy plate -> lightweight offline supplemental anatomy plate
+ * -> custom user image. When unavailable, ExerciseImage renders crisp vector Anatomy SVG.
  */
 export const getExerciseDisplayImageUrl = (exercise) => {
   if (!exercise) return undefined;
   return (
     getExerciseAnatomyUrl(exercise) ||
-    exercise.posterUrl ||
-    exercise.motionPosterUrl ||
-    resolveMovekitMotion(exercise).motionPosterUrl ||
     getExerciseSupplementalUrl(exercise) ||
     getExerciseImageUrl(exercise)
   );

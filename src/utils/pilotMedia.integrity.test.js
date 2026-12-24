@@ -109,6 +109,6 @@ describe("41-exercise verified anatomy media integrity", () => {
     expect(legacyInfo.anatomyUrl).toBeUndefined();
     expect(legacyInfo.fallbackImageUrl).toBeUndefined();
     expect(legacyInfo.has3DAnimation).toBe(true);
-    expect(legacyInfo.motionPosterUrl).toBeDefined();
+    expect(legacyInfo.talktofitId).toBe("decline-barbell-bench-press");
   });
 });

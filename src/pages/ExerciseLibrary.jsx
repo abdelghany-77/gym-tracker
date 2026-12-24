@@ -507,7 +507,7 @@ export default function ExerciseLibrary() {
                 type="search"
                 value={searchTerm}
                 onChange={(event) => setSearchTerm(event.target.value)}
-                placeholder="Search 700+ exercises (EN / AR), muscle, pattern, or equipment…"
+                placeholder="Search 680+ exercises (EN / AR), muscle, pattern, or equipment…"
                 className="min-h-11 w-full rounded-xl border border-border bg-surface-2 py-2.5 ps-10 pe-11 text-sm text-text placeholder:text-text-subtle focus:border-brand focus:outline-none transition-colors"
               />
               {searchTerm && (

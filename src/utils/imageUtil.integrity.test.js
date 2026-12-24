@@ -23,7 +23,7 @@ describe("unified 3D & anatomy media integrity", () => {
 
   it("never emits legacy /exercises/*.png URLs for any built-in or catalog exercise", () => {
     const unified = getUnifiedExercises(exercisesDatabase);
-    expect(unified.length).toBeGreaterThan(700);
+    expect(unified.length).toBeGreaterThanOrEqual(680);
 
     for (const exercise of unified) {
       const legacyUrl = getExerciseImageUrl(exercise);
@@ -51,7 +51,7 @@ describe("unified 3D & anatomy media integrity", () => {
       expect(hasVisual, `Missing visual/anatomy for ${exercise.id}`).toBe(true);
     }
 
-    expect(with3D).toBeGreaterThanOrEqual(690);
+    expect(with3D).toBeGreaterThanOrEqual(680);
   });
 
   it("verifies all verified anatomy and supplemental plates exist under public/media", async () => {

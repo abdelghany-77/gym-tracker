@@ -13,7 +13,13 @@ const DOUBLE_TAP_SCALE = 2.5;
  * Pinch-to-zoom (touch), double-tap zoom, mouse-wheel zoom (1x–3x),
  * pan/drag while zoomed, close button + backdrop tap to dismiss.
  */
-export default function ImageLightbox({ src, alt = "", isOpen, onClose }) {
+export default function ImageLightbox({
+  src,
+  alt = "",
+  isOpen,
+  onClose,
+  showHint = true,
+}) {
   const [scale, setScale] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [dragging, setDragging] = useState(false);
@@ -201,12 +207,14 @@ export default function ImageLightbox({ src, alt = "", isOpen, onClose }) {
       />
 
       {/* Zoom hint */}
-      <p
-        style={{ bottom: "calc(1.5rem + var(--safe-bottom))" }}
-        className="absolute left-1/2 -translate-x-1/2 w-full max-w-xs text-[11px] text-white/60 font-medium text-center px-4"
-      >
-        Pinch or double-tap to zoom · Drag to pan
-      </p>
+      {showHint && (
+        <p
+          style={{ bottom: "calc(1.5rem + var(--safe-bottom))" }}
+          className="absolute left-1/2 -translate-x-1/2 w-full max-w-xs text-[11px] text-white/60 font-medium text-center px-4"
+        >
+          Pinch or double-tap to zoom · Drag to pan
+        </p>
+      )}
     </div>,
     document.body,
   );

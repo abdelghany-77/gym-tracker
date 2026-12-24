@@ -1,16 +1,12 @@
 import { useRef, useState } from "react";
-import {
-  CreditCard,
-  Upload,
-  Trash2,
-  Maximize2,
-  RefreshCw,
-} from "lucide-react";
+import { CreditCard, Upload, Trash2, RefreshCw } from "lucide-react";
 import { Card } from "../ui";
 import ImageLightbox from "../ImageLightbox";
 
 const STORAGE_KEY = "gym_membership_pass_v1";
-const MAX_DIMENSION = 1200;
+const HIGH_RES_MAX_DIM = 2048;
+const COMPACT_MAX_DIM = 1600;
+const RAW_PASSTHROUGH_BYTES = 900 * 1024;
 
 function readSavedPass() {
   try {
@@ -20,7 +16,7 @@ function readSavedPass() {
   }
 }
 
-function compressImageFile(file) {
+function readFileAsDataUrl(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error("Could not read image file."));
@@ -30,56 +26,68 @@ function compressImageFile(file) {
         reject(new Error("Empty image data."));
         return;
       }
-
-      if (
-        file.size < 250 * 1024 ||
-        typeof Image === "undefined" ||
-        typeof document === "undefined"
-      ) {
-        resolve(dataUrl);
-        return;
-      }
-
-      let settled = false;
-      const finish = (url) => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(timer);
-        resolve(url);
-      };
-      const timer = setTimeout(() => finish(dataUrl), 2500);
-
-      const img = new Image();
-      img.onload = () => {
-        try {
-          const { naturalWidth: w, naturalHeight: h } = img;
-          if (!w || !h) {
-            finish(dataUrl);
-            return;
-          }
-          const scale = Math.min(1, MAX_DIMENSION / Math.max(w, h));
-          const targetW = Math.max(1, Math.round(w * scale));
-          const targetH = Math.max(1, Math.round(h * scale));
-          const canvas = document.createElement("canvas");
-          canvas.width = targetW;
-          canvas.height = targetH;
-          const ctx = canvas.getContext?.("2d");
-          if (!ctx) {
-            finish(dataUrl);
-            return;
-          }
-          ctx.drawImage(img, 0, 0, targetW, targetH);
-          const compressed = canvas.toDataURL("image/jpeg", 0.85);
-          finish(compressed.length < dataUrl.length ? compressed : dataUrl);
-        } catch {
-          finish(dataUrl);
-        }
-      };
-      img.onerror = () => finish(dataUrl);
-      img.src = dataUrl;
+      resolve(dataUrl);
     };
     reader.readAsDataURL(file);
   });
+}
+
+function encodeImageQuality(dataUrl, maxDimension, quality) {
+  return new Promise((resolve) => {
+    if (typeof Image === "undefined" || typeof document === "undefined") {
+      resolve(dataUrl);
+      return;
+    }
+
+    let settled = false;
+    const finish = (url) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(url);
+    };
+    const timer = setTimeout(() => finish(dataUrl), 2500);
+
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const { naturalWidth: w, naturalHeight: h } = img;
+        if (!w || !h) {
+          finish(dataUrl);
+          return;
+        }
+        const scale = Math.min(1, maxDimension / Math.max(w, h));
+        const targetW = Math.max(1, Math.round(w * scale));
+        const targetH = Math.max(1, Math.round(h * scale));
+        const canvas = document.createElement("canvas");
+        canvas.width = targetW;
+        canvas.height = targetH;
+        const ctx = canvas.getContext?.("2d");
+        if (!ctx) {
+          finish(dataUrl);
+          return;
+        }
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(img, 0, 0, targetW, targetH);
+        const encoded = canvas.toDataURL("image/jpeg", quality);
+        finish(encoded.length < dataUrl.length ? encoded : dataUrl);
+      } catch {
+        finish(dataUrl);
+      }
+    };
+    img.onerror = () => finish(dataUrl);
+    img.src = dataUrl;
+  });
+}
+
+async function prepareCrispPassImage(file) {
+  const rawUrl = await readFileAsDataUrl(file);
+  // Keep original crisp lossless quality for standard card photos / screenshots / QR codes
+  if (file.size <= RAW_PASSTHROUGH_BYTES) {
+    return rawUrl;
+  }
+  return encodeImageQuality(rawUrl, HIGH_RES_MAX_DIM, 0.94);
 }
 
 export default function GymMembershipCard({ className = "" }) {
@@ -100,9 +108,20 @@ export default function GymMembershipCard({ className = "" }) {
 
     setError("");
     try {
-      const dataUrl = await compressImageFile(file);
-      localStorage.setItem(STORAGE_KEY, dataUrl);
-      setPassImage(dataUrl);
+      const dataUrl = await prepareCrispPassImage(file);
+      try {
+        localStorage.setItem(STORAGE_KEY, dataUrl);
+        setPassImage(dataUrl);
+      } catch {
+        // Fallback gently if device storage quota is tight
+        const fallbackUrl = await encodeImageQuality(
+          dataUrl,
+          COMPACT_MAX_DIM,
+          0.86,
+        );
+        localStorage.setItem(STORAGE_KEY, fallbackUrl);
+        setPassImage(fallbackUrl);
+      }
     } catch {
       setError("Image is too large to save on this device.");
     }
@@ -182,17 +201,13 @@ export default function GymMembershipCard({ className = "" }) {
           type="button"
           onClick={() => setLightboxOpen(true)}
           aria-label="Open gym membership card full screen"
-          className="group relative block w-full h-32 rounded-input border border-edge-strong bg-base overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+          className="block w-full rounded-input border border-edge-strong bg-base overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
         >
           <img
             src={passImage}
             alt="Gym membership card"
-            className="w-full h-full object-contain"
+            className="block w-full h-auto max-h-56 object-contain"
           />
-          <span className="absolute bottom-2 end-2 inline-flex items-center gap-1 rounded-chip bg-black/75 border border-white/15 px-2 py-0.5 text-[10px] font-semibold text-white">
-            <Maximize2 size={10} aria-hidden="true" />
-            Zoom
-          </span>
         </button>
       ) : (
         <button
@@ -223,6 +238,7 @@ export default function GymMembershipCard({ className = "" }) {
         alt="Gym membership card"
         isOpen={lightboxOpen}
         onClose={() => setLightboxOpen(false)}
+        showHint={false}
       />
     </Card>
   );

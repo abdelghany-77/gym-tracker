@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import Modal from "./Modal";
 import ExerciseImage from "./ExerciseImage";
-import ExerciseVideoPlayer from "./ExerciseVideoPlayer";
+import TalktoFit3DPlayer from "./TalktoFit3DPlayer";
 import AnatomyMuscleDiagram from "./AnatomyMuscleDiagram";
 import ImageLightbox from "./ImageLightbox";
 import { getExerciseMediaInfo } from "../utils/imageUtil";
@@ -215,14 +215,16 @@ export default function ExerciseDetails({
             />
           )}
 
-          {/* ── 3D Motion Tab ── */}
+          {/* ── Interactive 360° 3D Motion Tab ── */}
           {effectiveTab === "motion" && media.has3DAnimation && (
             <div className="space-y-3">
-              <ExerciseVideoPlayer
-                src={media.motionVideoUrl}
-                poster={media.motionPosterUrl}
+              <TalktoFit3DPlayer
+                talktofitId={media.talktofitId}
                 exerciseName={exercise.name}
-                durationSec={exercise.durationSeconds}
+                muscles={media.talktofitMuscles}
+                mistakes={media.talktofitMistakes}
+                primaryAnat={primaryAnat}
+                secondaryAnat={secondaryAnat}
               />
 
               {/* Simultaneous compact anatomical target card below 3D video */}

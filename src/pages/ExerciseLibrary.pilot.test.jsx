@@ -34,8 +34,8 @@ describe("ExerciseLibrary 700+ 3D & Verified Anatomy UX", () => {
       screen.getByRole("button", { name: /View Barbell Bench Press details/i }),
     );
 
-    // 3D Motion tab is active by default for matched MoveKit exercises
-    expect(screen.getByTestId("exercise-motion-video")).toBeInTheDocument();
+    // Interactive 3D Motion tab is active by default for matched TalktoFit exercises
+    expect(screen.getByTestId("exercise-3d-stage")).toBeInTheDocument();
     expect(screen.getByText(/Targeted Muscles/i)).toBeInTheDocument();
 
     // Switch to full Anatomy tab to inspect verified plate & SVG atlas
@@ -65,7 +65,7 @@ describe("ExerciseLibrary 700+ 3D & Verified Anatomy UX", () => {
       }),
     );
 
-    expect(screen.getByTestId("exercise-motion-video")).toBeInTheDocument();
+    expect(screen.getByTestId("exercise-3d-stage")).toBeInTheDocument();
 
     const viewGroup = screen.getByRole("group", {
       name: "Exercise visual view",

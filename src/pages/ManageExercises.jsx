@@ -546,7 +546,7 @@ export default function ManageExercises() {
                         </div>
                       </div>
 
-                      {ex.source !== "movekit" && (
+                      {ex.source !== "talktofit" && ex.source !== "movekit" && (
                         <div className="flex gap-1 shrink-0">
                           <IconButton
                             size="sm"
@@ -567,7 +567,7 @@ export default function ManageExercises() {
                           </IconButton>
                         </div>
                       )}
-                      {ex.source === "movekit" && (
+                      {(ex.source === "talktofit" || ex.source === "movekit") && (
                         <span className="shrink-0 rounded-full border border-brand/30 bg-brand/10 px-2 py-0.5 text-[10px] font-bold text-brand">
                           3D
                         </span>

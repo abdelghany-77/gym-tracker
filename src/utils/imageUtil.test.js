@@ -102,7 +102,7 @@ describe("getExerciseImageUrl", () => {
 });
 
 describe("getExerciseDisplayImageUrl", () => {
-  it("prefers verified anatomy plate, then 3D poster, then supplemental plate, then custom image", () => {
+  it("prefers verified anatomy plate, then supplemental plate, then custom image (never external watermarked posters)", () => {
     vi.stubEnv("BASE_URL", "/");
     const verified = exercisesDatabase.find(
       (ex) => ex.id === "chest_bb_flat_bench",
@@ -111,10 +111,11 @@ describe("getExerciseDisplayImageUrl", () => {
       "/media/anatomy/chest_bb_flat_bench.webp",
     );
 
+    // Built-in exercises without raster anatomy plates return undefined so ExerciseImage renders vector SVG anatomy
     const with3DOnly = exercisesDatabase.find(
       (ex) => ex.id === "chest_bb_decline_press",
     );
-    expect(getExerciseDisplayImageUrl(with3DOnly)).toMatch(/^https?:\/\//);
+    expect(getExerciseDisplayImageUrl(with3DOnly)).toBeUndefined();
 
     expect(
       getExerciseDisplayImageUrl({
