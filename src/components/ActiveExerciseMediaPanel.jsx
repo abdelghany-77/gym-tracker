@@ -1,17 +1,13 @@
 import { useState, useRef, useMemo } from "react";
-import {
-  ChevronLeft,
-  ChevronRight,
-  ChevronDown,
-  ChevronUp,
-  ZoomIn,
-  Layers,
-} from "lucide-react";
+import { ChevronDown, ChevronUp, Layers } from "lucide-react";
 import ImageLightbox from "./ImageLightbox";
 import TalktoFit3DPlayer from "./TalktoFit3DPlayer";
 import AnatomyMuscleDiagram from "./AnatomyMuscleDiagram";
 import { getExerciseMediaInfo } from "../utils/imageUtil";
 import { enrichExercise } from "../data/exerciseCatalog";
+
+const HERO_STAGE_HEIGHT =
+  "h-[46svh] min-h-[330px] max-h-[480px] sm:h-[420px] lg:h-[500px]";
 
 export default function ActiveExerciseMediaPanel({
   exercise: rawExercise,
@@ -115,7 +111,6 @@ export default function ActiveExerciseMediaPanel({
   };
 
   const handleTouchStart = (e) => {
-    // Allow 1-finger touch drag to orbit the 3D camera smoothly instead of flipping slides
     if (is3DSlide) return;
     if (e.touches.length === 1) {
       touchStartX.current = e.touches[0].clientX;
@@ -149,134 +144,119 @@ export default function ActiveExerciseMediaPanel({
     );
   }
 
+  const modeSwitcher =
+    slides.length > 1 ? (
+      <div
+        className="inline-flex items-center gap-0.5 rounded-lg border border-edge bg-surface-2 p-0.5 shrink-0"
+        role="group"
+        aria-label="Visual mode"
+      >
+        {slides.map((s, idx) => (
+          <button
+            key={s.id}
+            type="button"
+            onClick={() => setSlideIndex(idx)}
+            aria-label={`Show ${s.label} slide`}
+            aria-pressed={idx === safeIndex}
+            className={`h-7 rounded-md px-2.5 text-[11px] font-bold transition-colors whitespace-nowrap shrink-0 ${
+              idx === safeIndex
+                ? "bg-brand text-brand-ink"
+                : "text-ink-muted hover:text-ink"
+            }`}
+          >
+            {s.shortLabel}
+          </button>
+        ))}
+      </div>
+    ) : null;
+
+  const collapseBtn = (
+    <button
+      type="button"
+      onClick={() => setExpanded(false)}
+      aria-expanded={true}
+      aria-label="Hide visual"
+      className="flex h-8 w-8 items-center justify-center rounded-lg border border-edge bg-surface-2 text-ink-muted hover:text-ink transition-colors shrink-0"
+    >
+      <ChevronUp size={15} aria-hidden="true" />
+    </button>
+  );
+
   return (
     <div className="relative w-full overflow-hidden border-y border-edge bg-surface-2">
-      {/* Full-bleed Hero Media Stage */}
-      <div
-        className="relative h-64 sm:h-72 lg:h-80 w-full flex items-center justify-center overflow-hidden select-none bg-surface-2"
-        onTouchStart={handleTouchStart}
-        onTouchEnd={handleTouchEnd}
-      >
-        {is3DSlide && (
-          <TalktoFit3DPlayer
-            talktofitId={activeSlide.talktofitId}
-            exerciseName={exercise.name}
-            muscles={activeSlide.muscles}
-            mistakes={activeSlide.mistakes}
-            primaryAnat={primaryAnat}
-            secondaryAnat={secondaryAnat}
-            compact
-          />
-        )}
-
-        {activeSlide?.type === "diagram" && (
-          <div className="flex h-full w-full items-center justify-center p-3">
-            <AnatomyMuscleDiagram
-              primaryMuscles={primaryAnat}
-              secondaryMuscles={secondaryAnat}
-              size="md"
-              showLegend={false}
-              interactive={false}
-            />
-          </div>
-        )}
-
-        {activeSlide?.type === "image" && (
-          <button
-            type="button"
-            onClick={() => setLightboxSlide(activeSlide)}
-            aria-label={`Zoom ${activeSlide.label}`}
-            className="group relative h-full w-full flex items-center justify-center"
-          >
-            <img
-              src={activeSlide.src}
-              alt={activeSlide.alt}
-              className="h-full w-full object-contain"
-              loading="eager"
-              decoding="async"
-              onError={() =>
-                setFailedSrcs((prev) => ({
-                  ...prev,
-                  [activeSlide.src]: true,
-                }))
-              }
-            />
-            <span className="absolute bottom-2 end-2 flex h-7 w-7 items-center justify-center rounded-full bg-black/75 text-white">
-              <ZoomIn size={13} aria-hidden="true" />
-            </span>
-          </button>
-        )}
-
-        {/* Top-start floating minimal slide pills (solid bg over WebGL — no backdrop-blur) */}
-        {slides.length > 1 && (
+      {is3DSlide ? (
+        <TalktoFit3DPlayer
+          talktofitId={activeSlide.talktofitId}
+          exerciseName={exercise.name}
+          muscles={activeSlide.muscles}
+          mistakes={activeSlide.mistakes}
+          primaryAnat={primaryAnat}
+          secondaryAnat={secondaryAnat}
+          compact
+          stageClassName={HERO_STAGE_HEIGHT}
+          footerSlotStart={modeSwitcher}
+          footerSlotEnd={collapseBtn}
+        />
+      ) : (
+        <div className="flex flex-col w-full">
+          {/* 100% Pure, Unobstructed Anatomy / Image Stage */}
           <div
-            className="absolute top-2 start-2 z-10 inline-flex items-center gap-0.5 rounded-full bg-black/80 p-0.5"
-            role="group"
-            aria-label="Visual mode"
+            className={`relative ${HERO_STAGE_HEIGHT} w-full flex items-center justify-center overflow-hidden select-none bg-surface-2`}
+            onTouchStart={handleTouchStart}
+            onTouchEnd={handleTouchEnd}
           >
-            {slides.map((s, idx) => (
+            {activeSlide?.type === "diagram" && (
+              <div className="flex h-full w-full items-center justify-center p-4">
+                <AnatomyMuscleDiagram
+                  primaryMuscles={primaryAnat}
+                  secondaryMuscles={secondaryAnat}
+                  size="md"
+                  showLegend={false}
+                  interactive={false}
+                />
+              </div>
+            )}
+
+            {activeSlide?.type === "image" && (
               <button
-                key={s.id}
                 type="button"
-                onClick={() => setSlideIndex(idx)}
-                aria-label={`Show ${s.label} slide`}
-                aria-pressed={idx === safeIndex}
-                className={`h-6 rounded-full px-2.5 text-[10px] font-bold transition-colors ${
-                  idx === safeIndex
-                    ? "bg-brand text-brand-ink"
-                    : "text-white/80 hover:text-white"
-                }`}
+                onClick={() => setLightboxSlide(activeSlide)}
+                aria-label={`Zoom ${activeSlide.label}`}
+                className="relative h-full w-full flex items-center justify-center cursor-zoom-in"
               >
-                {s.shortLabel}
+                <img
+                  src={activeSlide.src}
+                  alt={activeSlide.alt}
+                  className="h-full w-full object-contain"
+                  loading="eager"
+                  decoding="async"
+                  onError={() =>
+                    setFailedSrcs((prev) => ({
+                      ...prev,
+                      [activeSlide.src]: true,
+                    }))
+                  }
+                />
               </button>
-            ))}
+            )}
           </div>
-        )}
 
-        {/* Top-end tiny collapse button */}
-        <button
-          type="button"
-          onClick={() => setExpanded(false)}
-          aria-expanded={true}
-          aria-label="Hide visual"
-          className="absolute top-2 end-2 z-10 flex h-7 w-7 items-center justify-center rounded-full bg-black/75 text-white/90 hover:bg-black transition-colors"
-        >
-          <ChevronUp size={15} aria-hidden="true" />
-        </button>
-
-        {/* Subtle side chevrons */}
-        {slides.length > 1 && (
-          <>
-            <button
-              type="button"
-              onClick={goPrev}
-              aria-label="Previous image slide"
-              className="absolute start-1.5 top-1/2 -translate-y-1/2 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white/90 hover:bg-black/80 transition-colors"
-            >
-              <ChevronLeft size={16} aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              onClick={goNext}
-              aria-label="Next image slide"
-              className="absolute end-1.5 top-1/2 -translate-y-1/2 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white/90 hover:bg-black/80 transition-colors"
-            >
-              <ChevronRight size={16} aria-hidden="true" />
-            </button>
-          </>
-        )}
-
-        {/* Bottom-start minimal primary muscle dot pill */}
-        {primaryAnat.length > 0 && (
-          <span className="pointer-events-none absolute bottom-2 start-2 z-10 inline-flex items-center gap-1.5 rounded-full bg-black/80 px-2.5 py-0.5 text-[10px] font-semibold text-white">
-            <span
-              className="h-1.5 w-1.5 rounded-full bg-highlight"
-              aria-hidden="true"
-            />
-            {primaryAnat[0]}
-          </span>
-        )}
-      </div>
+          {/* Clean External Control Dock strictly BELOW the visual */}
+          <div className="flex items-center justify-between gap-2 border-t border-edge bg-surface-1 px-2.5 py-1.5">
+            <div className="flex items-center gap-2 min-w-0">
+              {modeSwitcher}
+              {primaryAnat.length > 0 && (
+                <span className="truncate text-[11px] font-semibold text-ink-muted">
+                  {primaryAnat[0]}
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-1 shrink-0">
+              {collapseBtn}
+            </div>
+          </div>
+        </div>
+      )}
 
       {lightboxSlide && (
         <ImageLightbox
@@ -284,6 +264,7 @@ export default function ActiveExerciseMediaPanel({
           alt={lightboxSlide.alt}
           isOpen={Boolean(lightboxSlide)}
           onClose={() => setLightboxSlide(null)}
+          showHint={false}
         />
       )}
     </div>

@@ -6,7 +6,6 @@ import {
   RefreshCw,
   AlertTriangle,
   CheckCircle2,
-  Move3d,
   Loader2,
   Eye,
 } from "lucide-react";
@@ -91,8 +90,8 @@ function canUseWebGL() {
 
 /**
  * Interactive 360° 3D Exercise Player powered by TalktoFit WebGL skeletal engine.
- * Supports smooth touch/mouse orbit, Front/Side/Back/3-4 presets, Male/Female body,
- * slow-motion speed, frame scrubbing, working-muscle isolation, and 3D mistake comparison.
+ * Renders a completely unobstructed, zero-overlay 3D stage with all controls cleanly
+ * docked below the canvas for maximum clarity.
  */
 export default function TalktoFit3DPlayer({
   talktofitId,
@@ -102,6 +101,9 @@ export default function TalktoFit3DPlayer({
   primaryAnat = [],
   secondaryAnat = [],
   compact = false,
+  stageClassName = "",
+  footerSlotStart = null,
+  footerSlotEnd = null,
 }) {
   const canvasRef = useRef(null);
   const playerRef = useRef(null);
@@ -119,7 +121,6 @@ export default function TalktoFit3DPlayer({
     canUseWebGL() ? "loading" : "unsupported",
   );
   const [retryToken, setRetryToken] = useState(0);
-  const [hasInteracted, setHasInteracted] = useState(false);
 
   const opacityKey = useMemo(
     () => muscles.map((m) => Number(m?.share ?? 1)).join(","),
@@ -246,7 +247,6 @@ export default function TalktoFit3DPlayer({
   const handleAnglePreset = useCallback((presetId) => {
     const player = playerRef.current;
     if (!player) return;
-    setHasInteracted(true);
     setAnglePreset(presetId);
     setActiveMistake(null);
     player.compare(null, false);
@@ -299,7 +299,6 @@ export default function TalktoFit3DPlayer({
   const handleToggleMistake = useCallback((mistake) => {
     const player = playerRef.current;
     if (!player) return;
-    setHasInteracted(true);
     setSelectedMuscleIdx(0);
     player.select(0);
 
@@ -326,148 +325,218 @@ export default function TalktoFit3DPlayer({
   // Graceful fallback when WebGL is unavailable (tests / legacy WebViews) or offline
   if (status === "unsupported" || status === "error") {
     return (
-      <div
-        data-testid="exercise-3d-stage"
-        data-talktofit-id={talktofitId}
-        aria-label={`${exerciseName} interactive 3D exercise demonstration`}
-        className={`relative flex flex-col items-center justify-center overflow-hidden bg-surface-2 ${
-          compact
-            ? "h-full w-full p-3"
-            : "aspect-[16/10] sm:aspect-[4/3] w-full rounded-2xl border border-border p-4"
-        }`}
-      >
-        <AnatomyMuscleDiagram
-          primaryMuscles={primaryAnat}
-          secondaryMuscles={secondaryAnat}
-          size={compact ? "sm" : "md"}
-          showLegend={false}
-          interactive={false}
-        />
-        {status === "error" && (
-          <div className="mt-2 flex flex-col items-center gap-1.5 text-center">
-            <p className="text-[10px] text-ink-muted">
-              Offline · حمّل التمارين للعمل بدون إنترنت من Profile → Settings
-            </p>
-            <button
-              type="button"
-              onClick={() => setRetryToken((t) => t + 1)}
-              className="inline-flex items-center gap-1.5 rounded-full bg-surface-1 px-3 py-1.5 text-[11px] font-semibold text-ink border border-edge hover:border-brand/50 transition-colors"
-            >
-              <RefreshCw size={12} aria-hidden="true" />
-              Retry 3D
-            </button>
+      <div className="flex flex-col w-full">
+        <div
+          data-testid="exercise-3d-stage"
+          data-talktofit-id={talktofitId}
+          aria-label={`${exerciseName} interactive 3D exercise demonstration`}
+          className={`relative flex flex-col items-center justify-center overflow-hidden bg-surface-2 ${
+            compact
+              ? stageClassName || "h-[46svh] min-h-[330px] max-h-[480px] sm:h-[420px] lg:h-[500px] w-full p-3"
+              : "h-[48svh] min-h-[340px] max-h-[520px] sm:h-[460px] w-full rounded-2xl border border-border p-4"
+          }`}
+        >
+          <AnatomyMuscleDiagram
+            primaryMuscles={primaryAnat}
+            secondaryMuscles={secondaryAnat}
+            size={compact ? "md" : "md"}
+            showLegend={false}
+            interactive={false}
+          />
+          {status === "error" && (
+            <div className="mt-2 flex flex-col items-center gap-1.5 text-center">
+              <p className="text-[10px] text-ink-muted">
+                Offline · حمّل التمارين للعمل بدون إنترنت من Profile → Settings
+              </p>
+              <button
+                type="button"
+                onClick={() => setRetryToken((t) => t + 1)}
+                className="inline-flex items-center gap-1.5 rounded-full bg-surface-1 px-3 py-1.5 text-[11px] font-semibold text-ink border border-edge hover:border-brand/50 transition-colors"
+              >
+                <RefreshCw size={12} aria-hidden="true" />
+                Retry 3D
+              </button>
+            </div>
+          )}
+        </div>
+        {compact && (footerSlotStart || footerSlotEnd) && (
+          <div className="flex items-center justify-between gap-2 border-t border-edge bg-surface-1 px-2.5 py-1.5">
+            <div className="flex items-center gap-1.5 min-w-0">{footerSlotStart}</div>
+            <div className="flex items-center gap-1 shrink-0">{footerSlotEnd}</div>
           </div>
         )}
       </div>
     );
   }
 
-  // ── COMPACT MODE (Active Workout Hero Stage) ───────────────────────────────
+  // ── COMPACT MODE (Active Workout Dominant Hero Stage — Zero Overlays) ──────
   if (compact) {
     const currentPresetLabel =
       ANGLE_PRESETS.find((p) => p.id === anglePreset)?.label || "3/4";
 
     return (
-      <div
-        data-testid="exercise-3d-stage"
-        data-talktofit-id={talktofitId}
-        aria-label={`${exerciseName} interactive 3D exercise demonstration`}
-        className="relative h-full w-full overflow-hidden bg-[radial-gradient(ellipse_at_50%_40%,rgba(52,211,153,0.1)_0%,rgba(15,23,42,0.92)_68%,#0b111b_100%)]"
-        onPointerDown={() => setHasInteracted(true)}
-      >
-        <canvas
-          ref={canvasRef}
-          className="block h-full w-full touch-none cursor-grab active:cursor-grabbing"
-        />
+      <div className="flex flex-col w-full">
+        {/* 100% Pure, Unobstructed 3D Canvas Stage */}
+        <div
+          data-testid="exercise-3d-stage"
+          data-talktofit-id={talktofitId}
+          aria-label={`${exerciseName} interactive 3D exercise demonstration`}
+          className={`relative w-full overflow-hidden bg-[radial-gradient(ellipse_at_50%_42%,rgba(52,211,153,0.09)_0%,rgba(15,23,42,0.94)_66%,#0b111b_100%)] ${
+            stageClassName ||
+            "h-[46svh] min-h-[330px] max-h-[480px] sm:h-[420px] lg:h-[500px]"
+          }`}
+        >
+          <canvas
+            ref={canvasRef}
+            className="block h-full w-full touch-none cursor-grab active:cursor-grabbing"
+          />
 
-        {/* Loading indicator */}
-        {status === "loading" && (
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-black/75 px-3 py-1.5 text-[11px] font-semibold text-white">
-              <Loader2 size={13} className="animate-spin text-brand" aria-hidden="true" />
-              Loading 3D…
-            </span>
+          {/* Quiet centered loader while initially fetching clip */}
+          {status === "loading" && (
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-black/75 px-3 py-1.5 text-[11px] font-semibold text-white">
+                <Loader2
+                  size={13}
+                  className="animate-spin text-brand"
+                  aria-hidden="true"
+                />
+                Loading 3D…
+              </span>
+            </div>
+          )}
+        </div>
+
+        {/* Sleek External Control Dock strictly BELOW the 3D canvas */}
+        <div className="flex items-center justify-between gap-2 border-t border-edge bg-surface-1 px-2.5 py-1.5">
+          <div className="flex items-center gap-1.5 min-w-0">
+            {footerSlotStart}
           </div>
-        )}
 
-        {/* Subtle 360° drag cue (fades once user rotates or picks an angle) */}
-        {status === "ready" && !hasInteracted && (
-          <span className="pointer-events-none absolute top-2.5 left-1/2 -translate-x-1/2 z-10 inline-flex items-center gap-1 rounded-full bg-black/70 px-2.5 py-0.5 text-[10px] font-semibold text-white/90">
-            <Move3d size={11} className="text-brand" aria-hidden="true" />
-            360° Drag
-          </span>
-        )}
+          <div className="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              onClick={handleCycleAngle}
+              aria-label={`Switch camera angle (current: ${currentPresetLabel})`}
+              className="flex h-8 items-center gap-1 rounded-lg border border-edge bg-surface-2 px-2 text-[11px] font-bold text-ink hover:bg-surface-3 transition-colors whitespace-nowrap shrink-0"
+            >
+              <Eye size={12} className="text-brand" aria-hidden="true" />
+              {currentPresetLabel}
+            </button>
 
-        {/* Bottom-end solid ergonomic controls (no backdrop-blur over WebGL) */}
-        <div className="absolute bottom-2 end-2 z-10 flex items-center gap-1">
-          <button
-            type="button"
-            onClick={handleCycleAngle}
-            aria-label={`Switch camera angle (current: ${currentPresetLabel})`}
-            className="flex h-7 items-center gap-1 rounded-full bg-black/80 px-2.5 text-[10px] font-bold text-white hover:bg-black transition-colors"
-          >
-            <Eye size={11} className="text-brand" aria-hidden="true" />
-            {currentPresetLabel}
-          </button>
+            <button
+              type="button"
+              onClick={handleToggleSex}
+              aria-label={`Switch 3D model to ${sex === "male" ? "female" : "male"}`}
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-edge bg-surface-2 text-xs font-bold text-ink hover:bg-surface-3 transition-colors shrink-0"
+            >
+              {sex === "male" ? "♂" : "♀"}
+            </button>
 
-          <button
-            type="button"
-            onClick={handleToggleSex}
-            aria-label={`Switch 3D model to ${sex === "male" ? "female" : "male"}`}
-            className="flex h-7 w-7 items-center justify-center rounded-full bg-black/80 text-xs font-bold text-white hover:bg-black transition-colors"
-          >
-            {sex === "male" ? "♂" : "♀"}
-          </button>
+            <button
+              type="button"
+              onClick={handleCycleCompactSpeed}
+              aria-label={`Playback speed ${speed}x`}
+              className={`flex h-8 items-center justify-center rounded-lg border px-2 text-[11px] font-bold tabular-nums transition-colors shrink-0 ${
+                speed < 1
+                  ? "border-brand bg-brand text-brand-ink"
+                  : "border-edge bg-surface-2 text-ink hover:bg-surface-3"
+              }`}
+            >
+              {speed}×
+            </button>
 
-          <button
-            type="button"
-            onClick={handleCycleCompactSpeed}
-            aria-label={`Playback speed ${speed}x`}
-            className={`flex h-7 items-center justify-center rounded-full px-2 text-[10px] font-bold tabular-nums transition-colors ${
-              speed < 1
-                ? "bg-brand text-brand-ink"
-                : "bg-black/80 text-white hover:bg-black"
-            }`}
-          >
-            {speed}×
-          </button>
+            <button
+              type="button"
+              onClick={handleTogglePlay}
+              aria-label={isPlaying ? "Pause 3D animation" : "Play 3D animation"}
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-edge bg-surface-2 text-ink hover:bg-surface-3 transition-colors shrink-0"
+            >
+              {isPlaying ? (
+                <Pause size={13} aria-hidden="true" />
+              ) : (
+                <Play size={13} fill="currentColor" aria-hidden="true" />
+              )}
+            </button>
 
-          <button
-            type="button"
-            onClick={handleTogglePlay}
-            aria-label={isPlaying ? "Pause 3D animation" : "Play 3D animation"}
-            className="flex h-7 w-7 items-center justify-center rounded-full bg-black/80 text-white hover:bg-black transition-colors"
-          >
-            {isPlaying ? (
-              <Pause size={12} aria-hidden="true" />
-            ) : (
-              <Play size={12} fill="currentColor" aria-hidden="true" />
-            )}
-          </button>
+            {footerSlotEnd}
+          </div>
         </div>
       </div>
     );
   }
 
-  // ── FULL INTERACTIVE MODE (Exercise Details Modal) ─────────────────────────
+  // ── FULL INTERACTIVE MODE (Exercise Details — Dominant Zero-Overlay Stage) ─
   return (
     <div className="space-y-2.5">
-      {/* 360° Interactive WebGL Stage */}
+      {/* 100% Pure, Unobstructed Hero 360° WebGL Stage */}
       <div
         data-testid="exercise-3d-stage"
         data-talktofit-id={talktofitId}
         aria-label={`${exerciseName} interactive 3D exercise demonstration`}
-        className="relative aspect-[16/10] sm:aspect-[4/3] w-full overflow-hidden rounded-2xl border border-border bg-[radial-gradient(ellipse_at_50%_40%,rgba(52,211,153,0.1)_0%,rgba(15,23,42,0.92)_68%,#0b111b_100%)]"
-        onPointerDown={() => setHasInteracted(true)}
+        className="relative h-[48svh] min-h-[340px] max-h-[520px] sm:h-[460px] w-full overflow-hidden rounded-2xl border border-border bg-[radial-gradient(ellipse_at_50%_42%,rgba(52,211,153,0.09)_0%,rgba(15,23,42,0.94)_66%,#0b111b_100%)]"
       >
         <canvas
           ref={canvasRef}
           className="block h-full w-full touch-none cursor-grab active:cursor-grabbing"
         />
 
-        {/* Top-start: 1-tap Angle Presets */}
+        {/* Loading indicator (only while fetching initial clip) */}
+        {status === "loading" && (
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+            <span className="inline-flex items-center gap-2 rounded-full bg-black/80 px-3.5 py-1.5 text-xs font-semibold text-white">
+              <Loader2
+                size={14}
+                className="animate-spin text-brand"
+                aria-hidden="true"
+              />
+              Loading 3D model…
+            </span>
+          </div>
+        )}
+      </div>
+
+      {/* Active Mistake / Good Form status bar (cleanly below stage, never covering the figure) */}
+      {activeMistake && (
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-surface-2 px-2.5 py-1.5">
+          <span
+            className={`inline-flex items-center gap-1.5 text-xs font-bold ${
+              activeMistake.wrong ? "text-rose-400" : "text-emerald-400"
+            }`}
+          >
+            {activeMistake.wrong ? (
+              <AlertTriangle size={13} className="shrink-0" aria-hidden="true" />
+            ) : (
+              <CheckCircle2 size={13} className="shrink-0" aria-hidden="true" />
+            )}
+            {activeMistake.wrong ? "Mistake" : "Good Form"} ·{" "}
+            {activeMistake.mistake.label}
+          </span>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => handleToggleMistake(activeMistake.mistake)}
+              className="whitespace-nowrap rounded-lg bg-surface-1 border border-border px-2.5 py-1 text-[11px] font-bold text-text hover:border-brand/50 transition-colors"
+            >
+              {activeMistake.wrong ? "Good Form" : "Done"}
+            </button>
+            <button
+              type="button"
+              onClick={handleClearMistake}
+              aria-label="Exit mistake focus"
+              className="flex h-7 w-7 items-center justify-center rounded-lg bg-surface-1 border border-border text-xs font-bold text-text-muted hover:text-text transition-colors"
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* External Camera & Model Dock (below stage — zero occlusion) */}
+      <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-surface-2/80 px-2 py-1.5">
+        {/* 1-tap Angle Presets */}
         <div
-          className="absolute top-2.5 start-2.5 z-10 inline-flex items-center gap-0.5 rounded-full bg-black/80 p-0.5"
+          className="inline-flex items-center gap-0.5 rounded-lg bg-surface-1 border border-border p-0.5"
           role="group"
           aria-label="3D camera angle"
         >
@@ -479,10 +548,10 @@ export default function TalktoFit3DPlayer({
                 type="button"
                 onClick={() => handleAnglePreset(preset.id)}
                 aria-pressed={active}
-                className={`h-6 rounded-full px-2 text-[10px] font-bold transition-colors ${
+                className={`h-7 rounded-md px-2.5 text-[11px] font-bold transition-colors whitespace-nowrap shrink-0 ${
                   active
                     ? "bg-brand text-brand-ink"
-                    : "text-white/80 hover:text-white"
+                    : "text-text-muted hover:text-text"
                 }`}
               >
                 {preset.label}
@@ -491,92 +560,48 @@ export default function TalktoFit3DPlayer({
           })}
         </div>
 
-        {/* Top-end: Male / Female Model Toggle */}
-        <div
-          className="absolute top-2.5 end-2.5 z-10 inline-flex items-center gap-0.5 rounded-full bg-black/80 p-0.5"
-          role="group"
-          aria-label="3D body model"
-        >
-          {[
-            { id: "male", label: "♂" },
-            { id: "female", label: "♀" },
-          ].map((opt) => (
-            <button
-              key={opt.id}
-              type="button"
-              onClick={() => handleSwitchSex(opt.id)}
-              aria-pressed={sex === opt.id}
-              aria-label={opt.id === "male" ? "Male 3D model" : "Female 3D model"}
-              className={`h-6 w-7 rounded-full text-xs font-bold transition-colors ${
-                sex === opt.id
-                  ? "bg-white text-slate-950"
-                  : "text-white/75 hover:text-white"
-              }`}
-            >
-              {opt.label}
-            </button>
-          ))}
+        {/* Male / Female Toggle + Reset Camera */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          <div
+            className="inline-flex items-center gap-0.5 rounded-lg bg-surface-1 border border-border p-0.5"
+            role="group"
+            aria-label="3D body model"
+          >
+            {[
+              { id: "male", label: "♂" },
+              { id: "female", label: "♀" },
+            ].map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => handleSwitchSex(opt.id)}
+                aria-pressed={sex === opt.id}
+                aria-label={
+                  opt.id === "male" ? "Male 3D model" : "Female 3D model"
+                }
+                className={`h-7 w-8 rounded-md text-xs font-bold transition-colors ${
+                  sex === opt.id
+                    ? "bg-white text-slate-950"
+                    : "text-text-muted hover:text-text"
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => handleAnglePreset("iso")}
+            aria-label="Reset camera angle"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-1 text-text-muted hover:text-text transition-colors"
+          >
+            <RotateCcw size={13} aria-hidden="true" />
+          </button>
         </div>
-
-        {/* Active Mistake / Good Form status pill */}
-        {activeMistake && (
-          <div className="absolute bottom-2 inset-x-2 z-10 flex items-center justify-between gap-1.5">
-            <span
-              className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-[10px] font-bold ${
-                activeMistake.wrong
-                  ? "bg-rose-500 text-white"
-                  : "bg-emerald-500 text-slate-950"
-              }`}
-            >
-              {activeMistake.wrong ? (
-                <AlertTriangle size={11} className="shrink-0" aria-hidden="true" />
-              ) : (
-                <CheckCircle2 size={11} className="shrink-0" aria-hidden="true" />
-              )}
-              {activeMistake.wrong ? "Mistake" : "Good Form"} ·{" "}
-              {activeMistake.mistake.label}
-            </span>
-
-            <div className="flex items-center gap-1 shrink-0">
-              <button
-                type="button"
-                onClick={() => handleToggleMistake(activeMistake.mistake)}
-                className="whitespace-nowrap rounded-full bg-black/85 px-2.5 py-1 text-[10px] font-bold text-white hover:bg-black transition-colors"
-              >
-                {activeMistake.wrong ? "Good Form" : "Done"}
-              </button>
-              <button
-                type="button"
-                onClick={handleClearMistake}
-                aria-label="Exit mistake focus"
-                className="flex h-6 w-6 items-center justify-center rounded-full bg-black/85 text-[10px] font-bold text-white/80 hover:text-white transition-colors"
-              >
-                ✕
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Loading overlay */}
-        {status === "loading" && (
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <span className="inline-flex items-center gap-2 rounded-full bg-black/80 px-3.5 py-1.5 text-xs font-semibold text-white">
-              <Loader2 size={14} className="animate-spin text-brand" aria-hidden="true" />
-              Loading 3D model…
-            </span>
-          </div>
-        )}
-
-        {/* Drag 360° hint */}
-        {status === "ready" && !hasInteracted && !activeMistake && (
-          <span className="pointer-events-none absolute bottom-2.5 left-1/2 -translate-x-1/2 z-10 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-black/75 px-3 py-1 text-[10px] font-semibold text-white/90">
-            <Move3d size={12} className="text-brand shrink-0" aria-hidden="true" />
-            Drag 360° · اسحب للتدوير
-          </span>
-        )}
       </div>
 
-      {/* Unified Playback & Scrubber Bar (below stage — zero occlusion) */}
+      {/* Unified Playback & Scrubber Bar */}
       <div className="flex items-center gap-2 rounded-xl border border-border bg-surface-2/80 px-2.5 py-2">
         <button
           type="button"
@@ -622,18 +647,9 @@ export default function TalktoFit3DPlayer({
             </button>
           ))}
         </div>
-
-        <button
-          type="button"
-          onClick={() => handleAnglePreset("iso")}
-          aria-label="Reset camera angle"
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-1 text-text-muted hover:text-text transition-colors"
-        >
-          <RotateCcw size={13} aria-hidden="true" />
-        </button>
       </div>
 
-      {/* Interactive Working Muscles Isolation Chips */}
+      {/* Interactive Working Muscles Isolation Controls */}
       {muscles.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-[11px] font-semibold text-text-subtle me-0.5">

@@ -3,7 +3,6 @@ import { useNavigate } from "react-router-dom";
 import {
   AlertTriangle,
   ArrowLeftRight,
-  ZoomIn,
   Layers,
   Star,
   Plus,
@@ -161,7 +160,7 @@ export default function ExerciseDetails({
         maxWidth="max-w-2xl"
         position="bottom"
       >
-        <div className="p-4 sm:p-5 space-y-5 text-sm">
+        <div className="p-3 sm:p-4 space-y-3.5 text-sm">
           {/* Header: Arabic name, meta, Favorite star */}
           <div className="flex items-start justify-between gap-3">
             <div className="space-y-1 min-w-0">
@@ -350,7 +349,7 @@ export default function ExerciseDetails({
                     type="button"
                     onClick={() => setAnatomyZoomOpen(true)}
                     aria-label={`Zoom ${exercise.name} anatomical muscle diagram`}
-                    className="group relative block aspect-[4/3] w-full overflow-hidden bg-surface-2"
+                    className="block aspect-[4/3] w-full overflow-hidden bg-surface-2 cursor-zoom-in"
                   >
                     <img
                       src={media.anatomyUrl}
@@ -358,9 +357,6 @@ export default function ExerciseDetails({
                       className="h-full w-full object-contain"
                       loading="eager"
                     />
-                    <span className="absolute bottom-2 end-2 flex items-center gap-1 rounded-lg bg-black/75 px-2.5 py-1 text-[11px] font-semibold text-white opacity-90 transition-opacity group-hover:opacity-100">
-                      <ZoomIn size={12} aria-hidden="true" /> Zoom plate
-                    </span>
                   </button>
                 </div>
               )}

@@ -161,7 +161,7 @@ export class ExercisePlayer {
     });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 0.9;
+    this.renderer.toneMappingExposure = 0.96;
     this.renderer.setPixelRatio(
       this.isSoftwareGl ? 1 : Math.min(2, window.devicePixelRatio || 1),
     );
@@ -201,11 +201,11 @@ export class ExercisePlayer {
     this.setColors(options.accent ?? 0xf43f5e, options.background ?? null);
 
     // 3-point balanced studio rig tuned for crisp anatomical muscle shading on dark stage
-    this.scene.add(new THREE.HemisphereLight(0xf1f5f9, 0x334155, 0.75));
+    this.scene.add(new THREE.HemisphereLight(0xf8fafc, 0x334155, 0.85));
     for (const [strength, x, y, z] of [
-      [1.35, -2.5, 5, 3.5],
-      [0.6, 2.2, 2.2, -3],
-      [0.3, 1.2, -0.5, 2.2],
+      [1.45, -2.5, 5, 3.5],
+      [0.68, 2.2, 2.2, -3],
+      [0.35, 1.2, -0.5, 2.2],
     ]) {
       const light = new THREE.DirectionalLight(0xffffff, strength);
       light.position.set(x, y, z);
@@ -678,7 +678,7 @@ export class ExercisePlayer {
   }
 
   view({ center, from, height, width }) {
-    const tall = Math.max(height, width / this.camera.aspect);
+    const tall = Math.max(height, width / this.camera.aspect) * 0.88;
     return {
       target: new THREE.Vector3(...center),
       from: new THREE.Vector3(...from).normalize(),

@@ -291,7 +291,7 @@ function ExerciseCard({ exerciseIndex, exerciseData, onAllSetsComplete }) {
       <Card padding="none" className="overflow-hidden">
         <div className="grid grid-cols-1 lg:grid-cols-12 lg:divide-x lg:divide-edge">
           {/* ── HERO COLUMN: Minimal Header + Edge-to-Edge 3D Video ── */}
-          <div className="lg:col-span-6 flex flex-col">
+          <div className="lg:col-span-7 flex flex-col">
             <div className="flex items-center justify-between gap-2 px-3 py-2">
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5">
@@ -397,7 +397,7 @@ function ExerciseCard({ exerciseIndex, exerciseData, onAllSetsComplete }) {
           </div>
 
           {/* ── SET LOGGER COLUMN: Clean & Distraction-Free ── */}
-          <div className="lg:col-span-6 flex flex-col">
+          <div className="lg:col-span-5 flex flex-col">
             {showUtilityBar && (
               <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 border-b border-edge bg-surface-2/40 text-[11px]">
                 <div className="min-w-0 flex items-center gap-2 truncate">
