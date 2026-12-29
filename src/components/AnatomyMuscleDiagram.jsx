@@ -179,9 +179,9 @@ export default function AnatomyMuscleDiagram({
         return {
           role: "ready",
           ariaStatus: "Recovered / مستعدة",
-          fill: "var(--token-brand)",
+          fill: "var(--token-success)",
           fillOpacity: 0.72,
-          stroke: "var(--token-brand)",
+          stroke: "var(--token-success)",
           strokeWidth: 0.95,
         };
       }
@@ -306,7 +306,7 @@ export default function AnatomyMuscleDiagram({
             <>
               <span className="inline-flex items-center gap-1.5">
                 <span
-                  className="h-2.5 w-2.5 rounded-full bg-brand"
+                  className="h-2.5 w-2.5 rounded-full bg-success"
                   aria-hidden="true"
                 />
                 Recovered · مستعدة

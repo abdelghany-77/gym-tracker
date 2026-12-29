@@ -37,20 +37,20 @@ export default function ReminderWidget({ compact = false }) {
             <div className="flex items-center gap-2 min-w-0">
               <Droplets
                 size={15}
-                className={waterComplete ? "text-brand shrink-0" : "text-info shrink-0"}
+                className={waterComplete ? "text-success-text shrink-0" : "text-info-text shrink-0"}
                 aria-hidden="true"
               />
               <span className="text-xs font-bold text-ink truncate">
                 Water Intake
               </span>
               <span
-                className={`text-xs font-extrabold tabular-nums transition-transform ${
+                className={`font-mono-num text-xs font-bold transition-transform ${
                   animatingCup ? "scale-110" : "scale-100"
-                } ${waterComplete ? "text-brand" : "text-info"}`}
+                } ${waterComplete ? "text-success-text" : "text-info-text"}`}
               >
                 {waterCount}/{waterGoal}
               </span>
-              <span className="text-[11px] text-ink-subtle tabular-nums hidden sm:inline">
+              <span className="font-mono-num text-[11px] text-ink-subtle hidden sm:inline">
                 ({(waterCount * 0.25).toFixed(2)}L)
               </span>
             </div>
@@ -60,7 +60,7 @@ export default function ReminderWidget({ compact = false }) {
                 type="button"
                 onClick={decrementWater}
                 disabled={waterCount === 0}
-                className="min-w-11 min-h-11 rounded-input bg-surface-2 border border-edge text-ink-muted hover:text-ink hover:bg-surface-3 disabled:opacity-35 disabled:cursor-not-allowed flex items-center justify-center transition-colors active:scale-[0.97]"
+                className="min-w-10 min-h-10 rounded-[10px] bg-surface-2 border border-edge text-ink-muted hover:text-ink hover:bg-surface-3 disabled:opacity-35 disabled:cursor-not-allowed flex items-center justify-center transition-colors active:scale-[0.97]"
                 aria-label="Remove a cup of water"
               >
                 <Minus size={14} aria-hidden="true" />
@@ -68,10 +68,10 @@ export default function ReminderWidget({ compact = false }) {
               <button
                 type="button"
                 onClick={handleAddCup}
-                className={`min-h-11 px-3 rounded-input text-xs font-bold flex items-center justify-center gap-1 transition-all active:scale-[0.97] ${
+                className={`min-h-10 px-3 rounded-[10px] text-xs font-bold flex items-center justify-center gap-1 transition-all active:scale-[0.97] ${
                   waterComplete
-                    ? "bg-brand/15 text-brand border border-brand/35 hover:bg-brand/20"
-                    : "bg-brand text-brand-ink hover:bg-brand-hover"
+                    ? "bg-success-soft text-success-text border border-success-border hover:bg-success/20"
+                    : "bg-brand-fill text-brand-ink hover:bg-brand-hover"
                 }`}
                 aria-label="Add a cup of water"
               >
@@ -92,7 +92,7 @@ export default function ReminderWidget({ compact = false }) {
           >
             <div
               className={`h-full rounded-chip transition-all duration-250 ease-out ${
-                waterComplete ? "bg-brand" : "bg-info"
+                waterComplete ? "bg-success" : "bg-info"
               }`}
               style={{ width: `${waterPercent}%` }}
             />
@@ -113,9 +113,9 @@ export default function ReminderWidget({ compact = false }) {
         >
           <div className="flex items-center gap-2.5 min-w-0">
             <span
-              className={`w-8 h-8 rounded-input flex items-center justify-center shrink-0 transition-colors ${
+              className={`w-8 h-8 rounded-[10px] flex items-center justify-center shrink-0 transition-colors ${
                 vitaminTaken
-                  ? "bg-brand text-brand-ink"
+                  ? "bg-success text-base"
                   : "bg-surface-2 border border-edge text-ink-muted"
               }`}
             >
@@ -124,7 +124,7 @@ export default function ReminderWidget({ compact = false }) {
             <div className="min-w-0">
               <p
                 className={`text-xs font-bold leading-tight ${
-                  vitaminTaken ? "text-brand" : "text-ink"
+                  vitaminTaken ? "text-success-text" : "text-ink"
                 }`}
               >
                 Multivitamins
@@ -135,9 +135,9 @@ export default function ReminderWidget({ compact = false }) {
             </div>
           </div>
           <span
-            className={`w-6 h-6 rounded-chip flex items-center justify-center shrink-0 transition-colors ${
+            className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 transition-colors ${
               vitaminTaken
-                ? "bg-brand text-brand-ink"
+                ? "bg-success text-base"
                 : "border-2 border-edge-strong text-transparent group-hover:border-brand/60"
             }`}
             aria-hidden="true"
@@ -155,13 +155,13 @@ export default function ReminderWidget({ compact = false }) {
       <Card padding="md">
         <div className="flex items-center justify-between mb-3">
           <h3 className="type-section text-ink flex items-center gap-2">
-            <Droplets size={16} className="text-info" aria-hidden="true" />
+            <Droplets size={16} className="text-info-text" aria-hidden="true" />
             Water Intake
           </h3>
           {waterComplete ? (
-            <span className="text-xs font-bold text-brand">Goal reached</span>
+            <span className="text-xs font-bold text-success-text">Goal reached</span>
           ) : (
-            <span className="text-xs text-ink-muted tabular-nums">
+            <span className="font-mono-num text-xs text-ink-muted">
               {waterGoal - waterCount} cups left
             </span>
           )}
@@ -170,26 +170,26 @@ export default function ReminderWidget({ compact = false }) {
         <div className="flex items-center gap-3.5">
           <div className="shrink-0">
             <div
-              className={`w-16 h-16 rounded-card border flex flex-col items-center justify-center relative overflow-hidden transition-colors ${
+              className={`w-16 h-16 rounded-[14px] border flex flex-col items-center justify-center relative overflow-hidden transition-colors ${
                 waterComplete
-                  ? "border-brand/45 bg-brand/10"
+                  ? "border-success-border bg-success-soft"
                   : "border-edge bg-surface-2"
               }`}
             >
               <div
                 className={`absolute bottom-0 inset-x-0 transition-all duration-250 ease-out ${
-                  waterComplete ? "bg-brand/25" : "bg-info/20"
+                  waterComplete ? "bg-success/20" : "bg-info/18"
                 }`}
                 style={{ height: `${waterPercent}%` }}
               />
               <span
-                className={`text-lg font-extrabold tabular-nums relative z-10 transition-transform ${
+                className={`font-display text-2xl font-extrabold tabular-nums relative z-10 leading-none transition-transform ${
                   animatingCup ? "scale-110" : "scale-100"
-                } ${waterComplete ? "text-brand" : "text-info"}`}
+                } ${waterComplete ? "text-success-text" : "text-info-text"}`}
               >
                 {waterCount}
               </span>
-              <span className="text-[11px] text-ink-muted tabular-nums relative z-10">
+              <span className="font-mono-num text-[11px] text-ink-muted relative z-10 mt-0.5">
                 /{waterGoal}
               </span>
             </div>
@@ -197,12 +197,12 @@ export default function ReminderWidget({ compact = false }) {
 
           <div className="flex-1 min-w-0 space-y-2.5">
             <div className="space-y-1">
-              <div className="flex justify-between text-xs text-ink-muted tabular-nums">
+              <div className="flex justify-between font-mono-num text-xs text-ink-muted">
                 <span>
                   {(waterCount * 0.25).toFixed(2)}L /{" "}
                   {(waterGoal * 0.25).toFixed(2)}L
                 </span>
-                <span className="font-semibold text-ink">
+                <span className="font-bold text-ink">
                   {Math.round(waterPercent)}%
                 </span>
               </div>
@@ -217,7 +217,7 @@ export default function ReminderWidget({ compact = false }) {
               >
                 <div
                   className={`h-full rounded-chip transition-all duration-250 ease-out ${
-                    waterComplete ? "bg-brand" : "bg-info"
+                    waterComplete ? "bg-success" : "bg-info"
                   }`}
                   style={{ width: `${waterPercent}%` }}
                 />
@@ -229,7 +229,7 @@ export default function ReminderWidget({ compact = false }) {
                 type="button"
                 onClick={decrementWater}
                 disabled={waterCount === 0}
-                className="flex-1 flex items-center justify-center min-h-11 rounded-input bg-surface-2 border border-edge text-ink-muted hover:text-ink hover:bg-surface-3 disabled:opacity-35 disabled:cursor-not-allowed transition-colors active:scale-[0.98]"
+                className="flex-1 flex items-center justify-center min-h-11 rounded-[11px] bg-surface-2 border border-edge text-ink-muted hover:text-ink hover:bg-surface-3 disabled:opacity-35 disabled:cursor-not-allowed transition-colors active:scale-[0.98]"
                 aria-label="Remove a cup of water"
               >
                 <Minus size={15} aria-hidden="true" />
@@ -237,10 +237,10 @@ export default function ReminderWidget({ compact = false }) {
               <button
                 type="button"
                 onClick={handleAddCup}
-                className={`flex-[2] flex items-center justify-center gap-1.5 min-h-11 rounded-input text-xs font-bold transition-all active:scale-[0.98] ${
+                className={`flex-[2] flex items-center justify-center gap-1.5 min-h-11 rounded-[11px] text-xs font-bold transition-all active:scale-[0.98] ${
                   waterComplete
-                    ? "bg-brand/15 text-brand border border-brand/35 hover:bg-brand/20"
-                    : "bg-brand text-brand-ink hover:bg-brand-hover"
+                    ? "bg-success-soft text-success-text border border-success-border hover:bg-success/20"
+                    : "bg-brand-fill text-brand-ink hover:bg-brand-hover"
                 }`}
                 aria-label="Add a cup of water"
               >
@@ -256,9 +256,9 @@ export default function ReminderWidget({ compact = false }) {
       <button
         type="button"
         onClick={() => toggleChecklistItem("vitamin")}
-        className={`w-full min-h-14 rounded-card p-3.5 border transition-all duration-150 active:scale-[0.99] text-start ${
+        className={`w-full min-h-14 rounded-[15px] p-3.5 border transition-all duration-150 active:scale-[0.99] text-start ${
           vitaminTaken
-            ? "border-brand/45 bg-brand/8"
+            ? "border-success-border bg-success-soft"
             : "border-edge bg-surface-1 hover:border-edge-strong"
         }`}
         aria-pressed={vitaminTaken}
@@ -270,9 +270,9 @@ export default function ReminderWidget({ compact = false }) {
       >
         <div className="flex items-center gap-3.5">
           <div
-            className={`w-10 h-10 rounded-input flex items-center justify-center shrink-0 transition-colors ${
+            className={`w-10 h-10 rounded-[11px] flex items-center justify-center shrink-0 transition-colors ${
               vitaminTaken
-                ? "bg-brand text-brand-ink"
+                ? "bg-success text-base"
                 : "bg-surface-2 border border-edge text-ink-muted"
             }`}
           >
@@ -281,7 +281,7 @@ export default function ReminderWidget({ compact = false }) {
           <div className="flex-1 min-w-0">
             <p
               className={`text-sm font-bold ${
-                vitaminTaken ? "text-brand" : "text-ink"
+                vitaminTaken ? "text-success-text" : "text-ink"
               }`}
             >
               Multivitamins
@@ -289,9 +289,9 @@ export default function ReminderWidget({ compact = false }) {
             <p className="type-caption text-ink-muted">1 Tablet / Day</p>
           </div>
           <div
-            className={`w-6 h-6 rounded-chip flex items-center justify-center shrink-0 transition-colors ${
+            className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 transition-colors ${
               vitaminTaken
-                ? "bg-brand text-brand-ink"
+                ? "bg-success text-base"
                 : "border-2 border-edge-strong text-transparent"
             }`}
             aria-hidden="true"

@@ -5,50 +5,81 @@ export function getAngleLabel(angle) {
   return angleLabels[angle] || { en: angle, ar: "" };
 }
 
-// Color mapping for angle badges
+const TONE_BRAND = {
+  bg: "bg-brand-soft",
+  text: "text-brand-text",
+  border: "border-brand-border",
+};
+const TONE_INFO = {
+  bg: "bg-info-soft",
+  text: "text-info-text",
+  border: "border-info/30",
+};
+const TONE_SUCCESS = {
+  bg: "bg-success-soft",
+  text: "text-success-text",
+  border: "border-success-border",
+};
+const TONE_HIGHLIGHT = {
+  bg: "bg-highlight-tint",
+  text: "text-highlight-text",
+  border: "border-highlight-soft",
+};
+const TONE_WARNING = {
+  bg: "bg-warning-soft",
+  text: "text-warning-text",
+  border: "border-warning/30",
+};
+const TONE_NEUTRAL = {
+  bg: "bg-surface-2",
+  text: "text-ink-muted",
+  border: "border-border-strong",
+};
+
+// Semantic token color mapping for angle badges (zero legacy neon/slate classes)
 export const angleColors = {
   // Back
-  vertical_pull:        { bg: "bg-neon-cyan/10",    text: "text-neon-cyan",    border: "border-neon-cyan/20" },
-  horizontal_row:       { bg: "bg-neon-blue/10",    text: "text-neon-blue",    border: "border-neon-blue/20" },
-  unilateral_row:       { bg: "bg-neon-emerald/10", text: "text-neon-emerald", border: "border-neon-emerald/20" },
-  lat_isolation:        { bg: "bg-vivid-purple/10", text: "text-vivid-purple", border: "border-vivid-purple/20" },
-  upper_back_rear_delt: { bg: "bg-amber-accent/10", text: "text-amber-accent", border: "border-amber-accent/20" },
-  lower_back_posterior: { bg: "bg-orange-500/10",   text: "text-orange-400",   border: "border-orange-500/20" },
+  vertical_pull: TONE_BRAND,
+  horizontal_row: TONE_INFO,
+  unilateral_row: TONE_SUCCESS,
+  lat_isolation: TONE_HIGHLIGHT,
+  upper_back_rear_delt: TONE_WARNING,
+  lower_back_posterior: TONE_BRAND,
   // Chest
-  upper_chest:      { bg: "bg-neon-cyan/10",    text: "text-neon-cyan",    border: "border-neon-cyan/20" },
-  mid_chest:        { bg: "bg-neon-blue/10",    text: "text-neon-blue",    border: "border-neon-blue/20" },
-  lower_chest:      { bg: "bg-neon-emerald/10", text: "text-neon-emerald", border: "border-neon-emerald/20" },
-  inner_chest:      { bg: "bg-vivid-purple/10", text: "text-vivid-purple", border: "border-vivid-purple/20" },
-  machine_compound: { bg: "bg-amber-accent/10", text: "text-amber-accent", border: "border-amber-accent/20" },
+  upper_chest: TONE_BRAND,
+  mid_chest: TONE_INFO,
+  lower_chest: TONE_SUCCESS,
+  inner_chest: TONE_HIGHLIGHT,
+  machine_compound: TONE_WARNING,
   // Shoulders
-  anterior_delt:  { bg: "bg-neon-cyan/10",    text: "text-neon-cyan",    border: "border-neon-cyan/20" },
-  lateral_delt:   { bg: "bg-neon-blue/10",    text: "text-neon-blue",    border: "border-neon-blue/20" },
-  posterior_delt: { bg: "bg-vivid-purple/10", text: "text-vivid-purple", border: "border-vivid-purple/20" },
-  upper_traps:    { bg: "bg-amber-accent/10", text: "text-amber-accent", border: "border-amber-accent/20" },
+  anterior_delt: TONE_BRAND,
+  lateral_delt: TONE_INFO,
+  posterior_delt: TONE_HIGHLIGHT,
+  upper_traps: TONE_WARNING,
   // Legs
-  quad_compound:   { bg: "bg-neon-cyan/10",    text: "text-neon-cyan",    border: "border-neon-cyan/20" },
-  quad_isolation:  { bg: "bg-neon-blue/10",    text: "text-neon-blue",    border: "border-neon-blue/20" },
-  hamstring_hinge: { bg: "bg-neon-emerald/10", text: "text-neon-emerald", border: "border-neon-emerald/20" },
-  hamstring_curl:  { bg: "bg-vivid-purple/10", text: "text-vivid-purple", border: "border-vivid-purple/20" },
-  calves:          { bg: "bg-amber-accent/10", text: "text-amber-accent", border: "border-amber-accent/20" },
+  quad_compound: TONE_BRAND,
+  quad_isolation: TONE_INFO,
+  hamstring_hinge: TONE_SUCCESS,
+  hamstring_curl: TONE_HIGHLIGHT,
+  calves: TONE_WARNING,
   // Arms
-  bicep_long_head:      { bg: "bg-neon-cyan/10",    text: "text-neon-cyan",    border: "border-neon-cyan/20" },
-  bicep_short_head:     { bg: "bg-neon-blue/10",    text: "text-neon-blue",    border: "border-neon-blue/20" },
-  brachialis:           { bg: "bg-neon-emerald/10", text: "text-neon-emerald", border: "border-neon-emerald/20" },
-  tricep_long_head:     { bg: "bg-vivid-purple/10", text: "text-vivid-purple", border: "border-vivid-purple/20" },
-  tricep_lateral_medial:{ bg: "bg-amber-accent/10", text: "text-amber-accent", border: "border-amber-accent/20" },
+  bicep_long_head: TONE_BRAND,
+  bicep_short_head: TONE_INFO,
+  brachialis: TONE_SUCCESS,
+  tricep_long_head: TONE_HIGHLIGHT,
+  tricep_lateral_medial: TONE_WARNING,
   // Legs (extended)
-  hip_adductors:        { bg: "bg-slate-800/80",     text: "text-slate-200",    border: "border-slate-700" },
+  hip_adductors: TONE_NEUTRAL,
   // Glutes
-  glutes_thrust:        { bg: "bg-slate-800/80",     text: "text-slate-200",    border: "border-slate-700" },
-  glutes_abduction:     { bg: "bg-slate-800/80",     text: "text-slate-200",    border: "border-slate-700" },
+  glutes_thrust: TONE_HIGHLIGHT,
+  glutes_abduction: TONE_NEUTRAL,
   // Forearms
-  forearms_flexors:     { bg: "bg-slate-800/80",     text: "text-slate-200",    border: "border-slate-700" },
-  forearms_extensors:   { bg: "bg-slate-800/80",     text: "text-slate-200",    border: "border-slate-700" },
+  forearms_flexors: TONE_NEUTRAL,
+  forearms_extensors: TONE_NEUTRAL,
   // Core
-  core_abs:             { bg: "bg-neon-emerald/10", text: "text-neon-emerald", border: "border-neon-emerald/20" },
-  core_upper_flexion:   { bg: "bg-slate-800/80",     text: "text-slate-200",    border: "border-slate-700" },
-  core_lower_pelvic:    { bg: "bg-slate-800/80",     text: "text-slate-200",    border: "border-slate-700" },
-  core_obliques_rotation:{ bg: "bg-slate-800/80",    text: "text-slate-200",    border: "border-slate-700" },
-  core_anti_extension:  { bg: "bg-slate-800/80",     text: "text-slate-200",    border: "border-slate-700" },
+  core_abs: TONE_SUCCESS,
+  core_upper_flexion: TONE_NEUTRAL,
+  core_lower_pelvic: TONE_NEUTRAL,
+  core_obliques_rotation: TONE_NEUTRAL,
+  core_anti_extension: TONE_NEUTRAL,
 };

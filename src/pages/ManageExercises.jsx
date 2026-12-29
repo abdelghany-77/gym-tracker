@@ -232,10 +232,10 @@ export default function ManageExercises() {
           <ArrowLeft size={18} />
         </IconButton>
         <div className="flex-1 min-w-0">
-          <h1 className="text-[20px] sm:text-[22px] font-extrabold text-text truncate tracking-tight">
+          <h1 className="type-display text-ink truncate leading-none">
             Manage Exercises
           </h1>
-          <p className="text-xs text-text-muted">
+          <p className="text-xs text-ink-muted mt-1">
             Customize program lineups and add custom movements
           </p>
         </div>
@@ -496,12 +496,11 @@ export default function ManageExercises() {
           <div className="space-y-6">
             {Object.entries(allExercisesGrouped).map(([muscle, items]) => (
               <section key={muscle} className="space-y-2.5">
-                <div className="flex items-center gap-2 px-1">
-                  <span className="w-2 h-2 rounded-full bg-brand" />
-                  <h2 className="text-xs font-bold text-text-muted uppercase tracking-[0.06em]">
+                <div className="flex items-center gap-2.5 px-1">
+                  <h2 className="font-display text-lg font-extrabold text-ink uppercase tracking-wide">
                     {muscle}
                   </h2>
-                  <span className="text-[11px] text-text-subtle bg-surface-2 border border-border px-2 py-0.5 rounded-full tabular-nums">
+                  <span className="font-mono-num text-xs font-semibold text-ink-subtle">
                     {items.length}
                   </span>
                   <div className="h-px bg-border flex-1" />

@@ -4,8 +4,8 @@ import { renderIcon } from "./renderIcon";
 const CARD_VARIANTS = {
   default: "bg-surface-1 border-border",
   interactive:
-    "bg-surface-1 border-border hover:border-border-strong hover:bg-surface-2/60 active:scale-[0.99] cursor-pointer",
-  selected: "bg-brand-soft/60 border-brand-border",
+    "bg-surface-1 border-border hover:border-border-strong hover:bg-surface-2/50 active:scale-[0.99] cursor-pointer",
+  selected: "bg-brand-soft/55 border-brand-border",
   elevated: "bg-surface-2 border-border-strong",
 };
 
@@ -50,30 +50,33 @@ export function StatTile({
 }) {
   return (
     <div
-      className={`rounded-[16px] border bg-surface-1 p-3 sm:p-3.5 shadow-[var(--shadow-card)] flex flex-col justify-between gap-2 min-w-0 ${
+      className={`rounded-[15px] border bg-surface-1 px-3 sm:px-3.5 py-3 shadow-[var(--shadow-card)] flex flex-col justify-between gap-1.5 min-w-0 ${
         highlight ? "border-brand-border" : "border-border"
       } ${className}`}
     >
       <div className="flex items-center justify-between gap-1 min-w-0">
-        <span className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-muted truncate">
+        <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.03em] sm:tracking-[0.07em] text-ink-muted truncate">
           {label}
         </span>
         {icon && (
-          <span className="text-ink-subtle shrink-0" aria-hidden="true">
+          <span
+            className={highlight ? "text-brand-text shrink-0" : "text-ink-subtle shrink-0"}
+            aria-hidden="true"
+          >
             {renderIcon(icon, 14)}
           </span>
         )}
       </div>
 
       <div className="flex items-baseline justify-between gap-1.5 flex-wrap">
-        <p className="text-lg sm:text-2xl font-extrabold tracking-tight tabular-nums text-ink leading-none whitespace-nowrap">
+        <p className="font-display text-[26px] sm:text-[30px] font-extrabold tracking-tight tabular-nums text-ink leading-none whitespace-nowrap">
           {value}
         </p>
         {delta !== undefined && delta !== null && (
           <span
-            className={`inline-flex items-center gap-0.5 text-xs font-semibold tabular-nums ${
+            className={`inline-flex items-center gap-0.5 text-xs font-bold tabular-nums ${
               deltaPositive === true
-                ? "text-brand-text"
+                ? "text-success-text"
                 : deltaPositive === false
                   ? "text-highlight-text"
                   : "text-ink-muted"
@@ -91,7 +94,9 @@ export function StatTile({
       </div>
 
       {subtext && (
-        <p className="type-caption text-ink-subtle truncate">{subtext}</p>
+        <p className="text-[11px] font-medium text-ink-subtle truncate">
+          {subtext}
+        </p>
       )}
     </div>
   );
@@ -113,13 +118,13 @@ export function ListRow({
     <Tag
       type={onClick ? "button" : undefined}
       onClick={onClick}
-      className={`w-full min-h-14 flex items-center gap-3 rounded-[16px] border px-3.5 py-3 text-start transition-[background-color,border-color,transform] duration-150 ease-out ${
+      className={`w-full min-h-14 flex items-center gap-3 rounded-[15px] border px-3.5 py-2.5 text-start transition-[background-color,border-color,transform] duration-150 ease-out ${
         selected
           ? "bg-brand-soft border-brand-border"
           : "bg-surface-1 border-border"
       } ${
         onClick
-          ? "hover:border-border-strong hover:bg-surface-2/70 active:scale-[0.99]"
+          ? "hover:border-border-strong hover:bg-surface-2/60 active:scale-[0.99]"
           : ""
       } ${className}`}
       {...props}

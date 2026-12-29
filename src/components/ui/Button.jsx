@@ -4,7 +4,7 @@ import { renderIcon } from "./renderIcon";
 
 const VARIANT_CLASSES = {
   primary:
-    "bg-brand-fill text-brand-ink hover:bg-brand-hover border border-transparent font-bold",
+    "bg-brand-fill text-brand-ink hover:bg-brand-hover border border-transparent font-bold tracking-[0.01em] shadow-[0_1px_0_rgba(255,255,255,0.18)_inset]",
   secondary:
     "bg-surface-2 text-ink hover:bg-surface-3 border border-border-strong font-semibold",
   ghost:
@@ -14,7 +14,7 @@ const VARIANT_CLASSES = {
 };
 
 const SIZE_CLASSES = {
-  sm: "min-h-11 px-3.5 py-2 text-xs gap-1.5 rounded-[12px]",
+  sm: "min-h-10 px-3.5 py-2 text-xs gap-1.5 rounded-[11px]",
   md: "min-h-11 px-4 py-2.5 text-sm gap-2 rounded-[12px]",
   lg: "min-h-12 px-5 py-3 text-sm gap-2 rounded-[12px]",
 };
@@ -106,7 +106,12 @@ export const IconButton = forwardRef(function IconButton(
   },
   ref,
 ) {
-  const sizeClass = size === "lg" ? "min-h-12 min-w-12" : "min-h-11 min-w-11";
+  const sizeClass =
+    size === "lg"
+      ? "min-h-12 min-w-12"
+      : size === "sm"
+        ? "min-h-9 min-w-9"
+        : "min-h-11 min-w-11";
   const resolvedLabel = ariaLabel || label;
   const resolvedContent = children ?? renderIcon(icon, size === "lg" ? 20 : 18);
 
@@ -115,7 +120,7 @@ export const IconButton = forwardRef(function IconButton(
       ref={ref}
       type={type}
       aria-label={resolvedLabel}
-      className={`inline-flex items-center justify-center shrink-0 rounded-[12px] transition-[background-color,border-color,color,transform,opacity] duration-150 ease-out active:scale-[0.98] disabled:opacity-40 disabled:active:scale-100 ${sizeClass} ${
+      className={`inline-flex items-center justify-center shrink-0 rounded-[11px] transition-[background-color,border-color,color,transform,opacity] duration-150 ease-out active:scale-[0.97] disabled:opacity-40 disabled:active:scale-100 ${sizeClass} ${
         ICON_VARIANT_CLASSES[variant] || ICON_VARIANT_CLASSES.default
       } ${className}`}
       {...props}

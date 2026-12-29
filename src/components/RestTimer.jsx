@@ -187,14 +187,14 @@ export default function RestTimer({ inline = false }) {
   const dashOffset = CIRCUMFERENCE * (1 - progress);
 
   const getStrokeColor = () => {
-    if (timeLeft === 0) return "stroke-brand";
+    if (timeLeft === 0) return "stroke-success";
     if (timeLeft < 10) return "stroke-highlight";
     return "stroke-brand";
   };
 
   const getTextColor = () => {
-    if (timeLeft === 0) return "text-brand";
-    if (timeLeft < 10) return "text-highlight";
+    if (timeLeft === 0) return "text-success-text";
+    if (timeLeft < 10) return "text-highlight-text";
     return "text-ink";
   };
 

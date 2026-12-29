@@ -324,10 +324,10 @@ export default function ActiveWorkout() {
   return (
     <div className="max-w-6xl mx-auto min-w-0 bg-base pb-24 lg:pb-10">
       {/* ═══ COMPACT STICKY SESSION HEADER ═══ */}
-      <header className="sticky top-0 z-30 bg-base/92 backdrop-blur-xl border-b border-edge px-2.5 sm:px-5 lg:px-8 pt-2 pb-1.5 space-y-1.5">
+      <header className="sticky top-0 z-30 bg-base/95 backdrop-blur-md border-b border-edge px-3 sm:px-5 lg:px-8 pt-2.5 pb-2 space-y-2">
         {/* Row 1: Back, Session Title + Hero Elapsed Timer, Actions */}
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0 flex-1">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
             <IconButton
               icon={ArrowLeft}
               label="Go back"
@@ -337,10 +337,10 @@ export default function ActiveWorkout() {
             />
 
             <div className="flex-1 min-w-0">
-              <h1 className="text-sm sm:text-[16px] font-bold tracking-tight text-ink truncate leading-tight">
+              <h1 className="font-display text-lg sm:text-xl font-extrabold tracking-wide text-ink truncate leading-none">
                 {activeWorkout.programName || "Active Routine"}
               </h1>
-              <p className="text-[11px] font-medium text-ink-muted tabular-nums truncate">
+              <p className="font-mono-num text-[11px] font-medium text-ink-muted truncate mt-0.5">
                 {progress.doneSets}/{progress.totalSets} sets
                 {progress.workingVolume > 0 && (
                   <span> · {formatVolume(progress.workingVolume, unit)}</span>
@@ -349,13 +349,13 @@ export default function ActiveWorkout() {
             </div>
           </div>
 
-          <div className="flex items-center gap-1 shrink-0 w-full sm:w-auto justify-between sm:justify-end">
+          <div className="flex items-center gap-1.5 shrink-0 w-full sm:w-auto justify-between sm:justify-end">
             <div
-              className="flex items-center gap-1.5 rounded-input border border-brand/30 bg-brand/10 px-2.5 py-1.5 text-brand shrink-0"
+              className="flex items-center gap-1.5 rounded-[10px] border border-brand-border bg-brand-soft px-2.5 py-1.5 text-brand-text shrink-0"
               aria-label="Workout elapsed time"
             >
-              <Clock size={14} aria-hidden="true" />
-              <span className="text-sm sm:text-[16px] font-extrabold tabular-nums leading-none">
+              <Clock size={13} aria-hidden="true" />
+              <span className="font-mono-num text-sm font-bold leading-none">
                 {formatTime(elapsed)}
               </span>
             </div>
@@ -368,7 +368,7 @@ export default function ActiveWorkout() {
                 variant="ghost"
                 size="sm"
                 onClick={() => setShowHydrationMenu((open) => !open)}
-                className={hydrationIntervalMinutes ? "text-info" : ""}
+                className={hydrationIntervalMinutes ? "text-info-text" : ""}
               />
 
               <IconButton
@@ -386,7 +386,7 @@ export default function ActiveWorkout() {
                   onClick={() => setShowConfirmFinish(true)}
                   aria-label="Finish session early"
                   title="Finish and save workout"
-                  className="min-h-11 px-3 shrink-0 rounded-input bg-brand/12 border border-brand/35 text-brand hover:bg-brand/20 transition-colors flex items-center gap-1.5 text-xs font-bold"
+                  className="min-h-9 px-3 shrink-0 rounded-[10px] bg-brand-soft border border-brand-border text-brand-text hover:bg-brand/20 transition-colors flex items-center gap-1.5 text-xs font-bold"
                 >
                   <Flag size={13} aria-hidden="true" />
                   <span>Finish</span>
@@ -399,14 +399,14 @@ export default function ActiveWorkout() {
                 variant="ghost"
                 size="sm"
                 onClick={() => setShowConfirmCancel(true)}
-                className="hover:text-danger hover:bg-danger/10"
+                className="hover:text-danger-text hover:bg-danger-soft"
               />
             </div>
           </div>
         </div>
 
         {/* Row 2: Exercise Switcher */}
-        <div className="flex items-center gap-1.5 rounded-input bg-surface-1 border border-edge p-1">
+        <div className="flex items-center gap-1.5 rounded-[11px] bg-surface-1 border border-edge p-1">
           <button
             type="button"
             onClick={() => setCurrentIndex((index) => Math.max(0, index - 1))}
@@ -486,7 +486,9 @@ export default function ActiveWorkout() {
           aria-valuenow={progress.percent}
         >
           <div
-            className="h-full rounded-chip bg-brand transition-[width] duration-250"
+            className={`h-full rounded-chip transition-[width] duration-250 ${
+              progress.percent >= 100 ? "bg-success" : "bg-brand"
+            }`}
             style={{ width: `${progress.percent}%` }}
           />
         </div>

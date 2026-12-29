@@ -16,9 +16,9 @@ export function Chip({
       type="button"
       disabled={disabled}
       aria-pressed={isActive}
-      className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold whitespace-nowrap shrink-0 transition-[background-color,border-color,color,transform] duration-150 ease-out active:scale-[0.98] disabled:opacity-40 ${
+      className={`inline-flex min-h-10 items-center justify-center gap-1.5 rounded-[10px] border px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-[background-color,border-color,color,transform] duration-150 ease-out active:scale-[0.98] disabled:opacity-40 ${
         isActive
-          ? "bg-brand-fill text-brand-ink border-transparent"
+          ? "bg-brand-fill text-brand-ink border-transparent font-bold"
           : "bg-surface-2 text-ink-muted border-border hover:border-border-strong hover:text-ink"
       } ${className}`}
       {...props}
@@ -43,7 +43,7 @@ export function SegmentedControl({
   size = "md",
   className = "",
 }) {
-  const heightClass = size === "sm" ? "min-h-11" : "min-h-11";
+  const heightClass = size === "sm" ? "min-h-9" : "min-h-10";
   const resolvedLabel = ariaLabel || label || "Select option";
   return (
     <div
@@ -62,9 +62,9 @@ export function SegmentedControl({
             disabled={opt.disabled}
             aria-pressed={isActive}
             onClick={() => onChange(opt.value)}
-            className={`flex-1 ${heightClass} inline-flex items-center justify-center gap-1.5 rounded-[9px] px-3 text-xs font-semibold whitespace-nowrap transition-[background-color,color,transform] duration-150 ease-out active:scale-[0.98] disabled:opacity-40 ${
+            className={`flex-1 ${heightClass} inline-flex items-center justify-center gap-1.5 rounded-[9px] px-3 text-xs font-semibold whitespace-nowrap transition-[background-color,color,border-color,transform] duration-150 ease-out active:scale-[0.98] disabled:opacity-40 ${
               isActive
-                ? "bg-surface-1 text-ink shadow-[var(--shadow-card)] border border-border-strong"
+                ? "bg-surface-1 text-ink shadow-[var(--shadow-card)] border border-border-strong font-bold"
                 : "text-ink-muted hover:text-ink border border-transparent"
             }`}
           >
@@ -106,15 +106,15 @@ export function Tabs({
             role="tab"
             aria-selected={isActive}
             onClick={() => onChange(tab.id)}
-            className={`min-h-11 inline-flex items-center justify-center gap-1.5 rounded-[9px] px-2 text-xs font-semibold whitespace-nowrap transition-[background-color,color,transform] duration-150 ease-out active:scale-[0.98] ${
+            className={`min-h-10 inline-flex items-center justify-center gap-1.5 rounded-[9px] px-2 text-xs font-semibold whitespace-nowrap transition-[background-color,color,transform] duration-150 ease-out active:scale-[0.98] ${
               isActive
-                ? "bg-brand-fill text-brand-ink"
+                ? "bg-brand-fill text-brand-ink font-bold"
                 : "text-ink-muted hover:text-ink"
             }`}
           >
             {tab.icon && (
               <span className="shrink-0 flex items-center" aria-hidden="true">
-                {renderIcon(tab.icon, 15)}
+                {renderIcon(tab.icon, 14)}
               </span>
             )}
             <span className="truncate">{tab.label}</span>
@@ -127,7 +127,7 @@ export function Tabs({
 
 const BADGE_VARIANTS = {
   brand: "bg-brand-soft text-brand-text border-brand-border",
-  success: "bg-brand-soft text-brand-text border-brand-border",
+  success: "bg-success-soft text-success-text border-success-border",
   active: "bg-brand-fill text-brand-ink border-transparent",
   pr: "bg-highlight text-highlight-ink border-transparent",
   highlight: "bg-highlight-tint text-highlight-text border-highlight-soft",
@@ -140,7 +140,6 @@ const BADGE_VARIANTS = {
 export function Badge({
   variant,
   tone,
-  dot = false,
   icon,
   children,
   className = "",
@@ -148,16 +147,10 @@ export function Badge({
   const resolvedVariant = variant || tone || "neutral";
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-bold leading-tight whitespace-nowrap ${
+      className={`inline-flex items-center gap-1 rounded-[7px] border px-2 py-0.5 text-[11px] font-bold leading-tight whitespace-nowrap ${
         BADGE_VARIANTS[resolvedVariant] || BADGE_VARIANTS.neutral
       } ${className}`}
     >
-      {dot && (
-        <span
-          className="h-1.5 w-1.5 rounded-full bg-current shrink-0"
-          aria-hidden="true"
-        />
-      )}
       {icon && (
         <span className="shrink-0 flex items-center" aria-hidden="true">
           {renderIcon(icon, 12)}
@@ -185,7 +178,7 @@ export function Tooltip({ content, children, className = "" }) {
         <span
           id={tooltipId}
           role="tooltip"
-          className="pointer-events-none absolute bottom-full start-1/2 -translate-x-1/2 rtl:translate-x-1/2 mb-2 z-50 w-max max-w-[220px] rounded-[12px] border border-border-strong bg-surface-2 px-3 py-1.5 text-xs font-medium text-ink shadow-[var(--shadow-popover)] animate-fadeIn"
+          className="pointer-events-none absolute bottom-full start-1/2 -translate-x-1/2 rtl:translate-x-1/2 mb-2 z-50 w-max max-w-[220px] rounded-[10px] border border-border-strong bg-surface-2 px-3 py-1.5 text-xs font-medium text-ink shadow-[var(--shadow-popover)] animate-fadeIn"
         >
           {content}
         </span>

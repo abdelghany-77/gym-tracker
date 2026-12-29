@@ -62,15 +62,15 @@ export default function Profile() {
   };
 
   return (
-    <div className="px-4 sm:px-5 lg:px-8 pt-4 pb-8 max-w-5xl mx-auto space-y-3.5">
-      {/* ── Compact Profile Header ── */}
+    <div className="px-4 sm:px-5 lg:px-8 pt-4 sm:pt-5 pb-10 max-w-5xl mx-auto space-y-4">
+      {/* ── Athlete Profile Header ── */}
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0 flex-1">
-          <div className="w-11 h-11 rounded-card bg-surface-1 border border-edge flex items-center justify-center text-lg font-extrabold text-brand shrink-0">
+          <div className="w-12 h-12 rounded-[14px] bg-brand-soft border border-brand-border flex items-center justify-center font-display text-2xl font-extrabold text-brand-text shrink-0">
             {userProfile.name ? (
               userProfile.name.charAt(0).toUpperCase()
             ) : (
-              <User size={20} className="text-ink-muted" aria-hidden="true" />
+              <User size={20} className="text-brand-text" aria-hidden="true" />
             )}
           </div>
           <div className="flex-1 min-w-0">
@@ -80,9 +80,9 @@ export default function Profile() {
               onChange={(e) => updateUserProfile({ name: e.target.value })}
               placeholder="Your Name"
               aria-label="Your Name"
-              className="text-[20px] font-extrabold tracking-tight text-ink bg-transparent border-none outline-none placeholder:text-ink-subtle w-full leading-tight"
+              className="font-display text-[26px] font-extrabold tracking-tight text-ink bg-transparent border-none outline-none placeholder:text-ink-subtle w-full leading-none"
             />
-            <p className="text-xs text-ink-muted tabular-nums mt-0.5">
+            <p className="font-mono-num text-xs text-ink-muted mt-1">
               {(history || []).length} workouts ·{" "}
               {Object.keys(personalRecords || {}).length} PRs
             </p>
@@ -91,15 +91,15 @@ export default function Profile() {
 
         <a
           href="#/nutrition"
-          className="inline-flex items-center gap-1.5 min-h-9 px-3 rounded-input border border-edge bg-surface-1 hover:bg-surface-2 text-xs font-semibold text-ink transition-colors shrink-0"
+          className="inline-flex items-center gap-1.5 min-h-10 px-3 rounded-[11px] border border-edge bg-surface-1 hover:bg-surface-2 text-xs font-semibold text-ink transition-colors shrink-0"
         >
-          <Apple size={14} className="text-brand" aria-hidden="true" />
+          <Apple size={14} className="text-brand-text" aria-hidden="true" />
           <span>Nutrition</span>
         </a>
       </div>
 
       {/* ── 4-Tab Segmented Switcher ── */}
-      <div className="grid grid-cols-4 bg-surface-1 p-1 rounded-input border border-edge gap-1">
+      <div className="grid grid-cols-4 bg-surface-2 p-1 rounded-[12px] border border-edge gap-1">
         {[
           { id: "overview", label: "Overview" },
           { id: "inbody", label: "InBody" },
@@ -111,9 +111,9 @@ export default function Profile() {
             type="button"
             aria-pressed={activeTab === tab.id}
             onClick={() => setActiveTab(tab.id)}
-            className={`min-h-10 text-xs font-bold rounded-lg transition-colors ${
+            className={`min-h-10 text-xs font-bold rounded-[9px] transition-colors ${
               activeTab === tab.id
-                ? "bg-brand text-brand-ink"
+                ? "bg-brand-fill text-brand-ink"
                 : "text-ink-muted hover:text-ink"
             }`}
           >

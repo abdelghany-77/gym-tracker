@@ -200,12 +200,15 @@ export default function WorkoutHistory() {
   );
 
   return (
-    <div className="px-4 sm:px-5 lg:px-8 pt-3.5 sm:pt-5 pb-20 lg:pb-8 max-w-6xl mx-auto space-y-3.5">
-      {/* ── Compact Header with Log Past Workout CTA ── */}
-      <header className="flex items-center justify-between gap-2.5">
+    <div className="px-4 sm:px-5 lg:px-8 pt-4 sm:pt-5 pb-20 lg:pb-8 max-w-6xl mx-auto space-y-4">
+      {/* ── Athletic Progress Header with Log Past Workout CTA ── */}
+      <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="type-title text-ink truncate">Progress &amp; History</h1>
-          <p className="type-caption text-ink-muted tabular-nums">
+          <p className="type-label text-ink-subtle">Analytics &amp; Log</p>
+          <h1 className="type-display text-ink truncate mt-0.5">
+            Progress &amp; History
+          </h1>
+          <p className="font-mono-num text-xs text-ink-muted mt-1">
             {totalSessions} sessions · {totalSets} sets
             {totalVolume > 0 ? ` · ${formatVolume(totalVolume, unit)}` : ""}
           </p>
@@ -222,8 +225,8 @@ export default function WorkoutHistory() {
         </Button>
       </header>
 
-      {/* ── Compact 4-Tab Segmented Navigation ── */}
-      <div className="grid grid-cols-4 bg-surface-1 p-1 rounded-input border border-edge gap-1">
+      {/* ── 4-Tab Segmented Navigation ── */}
+      <div className="grid grid-cols-4 bg-surface-2 p-1 rounded-[12px] border border-edge gap-1">
         {[
           { id: "sessions", label: "Sessions", icon: List },
           { id: "progression", label: "Strength", icon: TrendingUp },
@@ -238,9 +241,9 @@ export default function WorkoutHistory() {
               type="button"
               onClick={() => setActiveTab(tab.id)}
               aria-pressed={isActive}
-              className={`h-10 px-1.5 sm:px-2 text-[11px] sm:text-xs font-bold rounded-lg flex items-center justify-center gap-1 transition-colors whitespace-nowrap ${
+              className={`h-10 px-1.5 sm:px-2 text-[11px] sm:text-xs font-bold rounded-[9px] flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
                 isActive
-                  ? "bg-brand text-brand-ink"
+                  ? "bg-brand-fill text-brand-ink"
                   : "text-ink-muted hover:text-ink"
               }`}
             >

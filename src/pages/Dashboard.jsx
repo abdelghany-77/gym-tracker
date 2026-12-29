@@ -26,7 +26,7 @@ import { trainingPlans } from "../data/exercises";
 import Modal from "../components/Modal";
 import WorkoutReceiptModal from "../components/WorkoutReceiptModal";
 import { parseLocalDate } from "../utils/dateUtils";
-import { Badge, Button, Card, IconButton, StatTile } from "../components/ui";
+import { Button, Card, IconButton, StatTile } from "../components/ui";
 import { formatVolume, useWeightUnit } from "../utils/uiPreferences";
 
 const WEEK_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -203,35 +203,33 @@ export default function Dashboard() {
   );
 
   return (
-    <div className="px-4 sm:px-5 lg:px-8 pt-3 sm:pt-4 pb-24 lg:pb-8 max-w-6xl mx-auto space-y-3 sm:space-y-3.5">
-      {/* ── Compact Header ── */}
-      <header className="flex items-center justify-between gap-2.5">
+    <div className="px-4 sm:px-5 lg:px-8 pt-3.5 sm:pt-5 pb-24 lg:pb-10 max-w-6xl mx-auto space-y-3.5 sm:space-y-4">
+      {/* ── Athletic Command Header ── */}
+      <header className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="type-caption text-ink-muted leading-tight">
+          <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-ink-subtle leading-tight">
             {getTimeGreeting()} ·{" "}
             {new Date().toLocaleDateString("en-US", {
               weekday: "short",
               month: "short",
               day: "numeric",
             })}
-          </p>
-          <div className="flex items-center gap-2 mt-0.5">
-            <h1 className="type-title text-ink truncate leading-tight">
-              GymTracker
-            </h1>
-            <span className="hidden sm:inline-flex shrink-0">
-              <Badge tone="neutral">{activePlan.name}</Badge>
+            <span className="hidden sm:inline text-ink-muted">
+              {" "}· {activePlan.name}
             </span>
-          </div>
+          </p>
+          <h1 className="type-display text-ink truncate leading-none mt-1">
+            GymTracker
+          </h1>
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
           <div
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-input border border-edge bg-surface-1 px-2.5"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-[11px] border border-edge bg-surface-1 px-3"
             aria-label={`${stats.streak} day streak`}
           >
-            <Flame size={15} className="text-warning" aria-hidden="true" />
-            <span className="text-sm font-extrabold tabular-nums text-ink">
+            <Flame size={15} className="text-brand shrink-0" aria-hidden="true" />
+            <span className="font-display text-lg font-extrabold tabular-nums text-ink leading-none">
               {stats.streak}d
             </span>
           </div>
@@ -239,6 +237,7 @@ export default function Dashboard() {
             icon={Apple}
             label="Open Nutrition"
             variant="secondary"
+            size="sm"
             onClick={() => navigate("/nutrition")}
             className="lg:hidden"
           />
@@ -246,16 +245,17 @@ export default function Dashboard() {
             icon={User}
             label="Open Profile & Settings"
             variant="secondary"
+            size="sm"
             onClick={() => navigate("/profile")}
             className="lg:hidden"
           />
         </div>
       </header>
 
-      {/* ── Main Compact Responsive Grid ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 lg:gap-4 items-start">
+      {/* ── Main Responsive Bento Grid ── */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 lg:gap-4 items-start">
         {/* ── PRIMARY COLUMN (7 cols) ── */}
-        <div className="lg:col-span-7 space-y-3">
+        <div className="lg:col-span-7 space-y-3.5">
           {/* Active Workout Resume Banner */}
           {activeWorkout && (
             <Card
@@ -264,14 +264,12 @@ export default function Dashboard() {
               className="flex flex-col sm:flex-row sm:items-center justify-between gap-3"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-input bg-brand text-brand-ink">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] bg-brand-fill text-brand-ink">
                   <Play size={18} fill="currentColor" aria-hidden="true" />
                 </span>
                 <div className="min-w-0">
-                  <Badge tone="brand" dot>
-                    In Progress
-                  </Badge>
-                  <p className="type-section text-ink truncate mt-0.5">
+                  <p className="type-label text-brand-text">In Progress</p>
+                  <p className="font-display text-xl font-extrabold text-ink truncate leading-tight mt-0.5">
                     {activeWorkout.programName}
                   </p>
                 </div>
@@ -291,27 +289,32 @@ export default function Dashboard() {
 
           {/* Today's Workout Hero Card */}
           {nextWorkout && !activeWorkout && (
-            <Card padding="md" className="space-y-3">
-              <div className="flex items-start justify-between gap-2.5">
-                <div className="min-w-0 space-y-1">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <Badge
-                      tone={nextWorkout.daysUntil === 0 ? "brand" : "neutral"}
-                      dot={nextWorkout.daysUntil === 0}
+            <Card padding="lg" className="space-y-4 relative overflow-hidden">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0 space-y-1.5">
+                  <div className="flex items-center gap-x-2 gap-y-1 flex-wrap">
+                    <span
+                      className={`type-label ${
+                        nextWorkout.daysUntil === 0
+                          ? "text-brand-text"
+                          : "text-ink-muted"
+                      }`}
                     >
                       {nextWorkout.daysUntil === 0
                         ? "Today's Workout"
                         : `In ${nextWorkout.daysUntil} day${nextWorkout.daysUntil > 1 ? "s" : ""}`}
-                    </Badge>
+                    </span>
                     {!nextWorkout.isRest && nextWorkout.program && (
-                      <span className="inline-flex items-center gap-1 text-xs font-medium tabular-nums text-ink-muted">
-                        <Clock size={12} aria-hidden="true" /> ~
-                        {estimatedDuration} min
+                      <span className="inline-flex items-center gap-1.5 font-mono-num text-xs font-semibold text-ink-muted whitespace-nowrap">
+                        <span className="text-ink-subtle" aria-hidden="true">·</span>
+                        <Clock size={12} aria-hidden="true" />~{estimatedDuration}m
+                        <span className="text-ink-subtle" aria-hidden="true">·</span>
+                        {nextWorkout.program?.exercises?.length || 0} exercises
                       </span>
                     )}
                   </div>
 
-                  <h2 className="type-title text-ink truncate leading-tight">
+                  <h2 className="type-display text-ink truncate">
                     {nextWorkout.isRest
                       ? "Rest & Recovery"
                       : nextWorkout.program?.name}
@@ -322,21 +325,10 @@ export default function Dashboard() {
                       Focus on sleep, hydration, and light mobility work.
                     </p>
                   ) : (
-                    <div className="flex flex-wrap gap-1 pt-0.5">
-                      {visibleMuscles.map((muscle) => (
-                        <span
-                          key={muscle}
-                          className="rounded-chip border border-edge bg-surface-2 px-2 py-0.5 text-[11px] font-medium text-ink-muted"
-                        >
-                          {muscle}
-                        </span>
-                      ))}
-                      {extraMuscleCount > 0 && (
-                        <span className="rounded-chip border border-edge bg-surface-2 px-2 py-0.5 text-[11px] font-medium text-ink-subtle tabular-nums">
-                          +{extraMuscleCount}
-                        </span>
-                      )}
-                    </div>
+                    <p className="text-xs font-medium text-ink-muted truncate">
+                      {visibleMuscles.join(" · ")}
+                      {extraMuscleCount > 0 ? ` · +${extraMuscleCount} more` : ""}
+                    </p>
                   )}
                 </div>
 
@@ -345,6 +337,7 @@ export default function Dashboard() {
                   label="Edit schedule"
                   title="Change day target"
                   variant="secondary"
+                  size="sm"
                   onClick={() => setEditingDayIndex(nextWorkout.dayIndex ?? 0)}
                 />
               </div>
@@ -353,7 +346,7 @@ export default function Dashboard() {
                 {!nextWorkout.isRest && nextWorkout.program ? (
                   <Button
                     variant="primary"
-                    size="md"
+                    size="lg"
                     fullWidth
                     iconLeft={Play}
                     onClick={() => {
@@ -369,7 +362,7 @@ export default function Dashboard() {
                 ) : (
                   <Button
                     variant="secondary"
-                    size="md"
+                    size="lg"
                     fullWidth
                     iconRight={ChevronRight}
                     onClick={() => navigate("/workout")}
@@ -383,37 +376,37 @@ export default function Dashboard() {
           )}
 
           {/* 7-Day Interactive Week Strip */}
-          <Card padding="sm" className="space-y-2">
+          <Card padding="sm" className="space-y-2.5">
             <div className="flex items-center justify-between gap-2 px-0.5">
-              <h2 className="text-sm font-bold text-ink">This Week</h2>
-              <span className="type-caption text-ink-subtle tabular-nums">
+              <h2 className="type-section text-ink">This Week</h2>
+              <span className="font-mono-num text-xs font-semibold text-ink-muted">
                 {stats.thisWeek}/{weeklyTargetDays} target days
               </span>
             </div>
-            <div className="grid grid-cols-7 gap-1">
+            <div className="grid grid-cols-7 gap-1.5">
               {weekStrip.map((day) => (
                 <button
                   key={day.idx}
                   type="button"
                   onClick={() => setEditingDayIndex(day.idx)}
                   aria-label={`${day.label}: ${day.fullLabel}${day.completed ? ", completed" : ""}`}
-                  className={`min-h-[54px] rounded-input border px-0.5 py-1.5 flex flex-col items-center justify-between transition-all duration-150 active:scale-[0.97] ${
+                  className={`min-h-[58px] rounded-[11px] border px-1 py-1.5 flex flex-col items-center justify-between transition-colors duration-150 active:scale-[0.97] ${
                     day.isToday
-                      ? "border-brand bg-brand/10 text-ink"
+                      ? "border-brand bg-brand-soft text-ink"
                       : day.completed
-                        ? "border-brand/35 bg-brand/6 text-ink hover:border-brand/60"
+                        ? "border-success-border bg-success-soft text-ink hover:border-success"
                         : "border-edge bg-surface-2/60 text-ink-muted hover:border-edge-strong hover:text-ink"
                   }`}
                 >
-                  <span className="text-[10px] font-semibold text-ink-subtle leading-none">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-ink-subtle leading-none">
                     {day.label}
                   </span>
                   <span
-                    className={`flex h-5 w-5 items-center justify-center rounded-chip text-[11px] font-bold tabular-nums ${
+                    className={`flex h-6 w-6 items-center justify-center rounded-full font-mono-num text-[11px] font-bold ${
                       day.completed
-                        ? "bg-brand text-brand-ink"
+                        ? "bg-success text-base"
                         : day.isToday
-                          ? "bg-brand/20 text-brand"
+                          ? "bg-brand-fill text-brand-ink"
                           : "text-ink"
                     }`}
                   >
@@ -424,7 +417,7 @@ export default function Dashboard() {
                     )}
                   </span>
                   <span
-                    className={`max-w-full truncate text-[9px] font-medium leading-none ${
+                    className={`max-w-full truncate text-[9.5px] font-semibold leading-none ${
                       day.isRest ? "text-ink-subtle" : "text-ink-muted"
                     }`}
                   >
@@ -436,31 +429,29 @@ export default function Dashboard() {
           </Card>
 
           {/* 3 Hero Stat Tiles (Workouts, Volume, PRs) */}
-          <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
+          <div className="grid grid-cols-3 gap-2.5">
             <StatTile
               label="Workouts"
               value={stats.totalSessions}
               subtext={`${stats.thisWeek} this wk`}
               icon={Activity}
-              tone="brand"
+              highlight={stats.thisWeek > 0}
             />
             <StatTile
               label="Volume"
               value={formatVolume(stats.totalVolumeKg, unit)}
               subtext="Lifetime"
               icon={Dumbbell}
-              tone="info"
             />
             <StatTile
               label="PRs"
               value={stats.prCount}
               subtext="Records"
               icon={Trophy}
-              tone="highlight"
             />
           </div>
 
-          {/* Expandable Monthly Consistency Heatmap (collapsed by default to prevent excessive scroll) */}
+          {/* Expandable Monthly Consistency Heatmap */}
           <Card padding="none" className="overflow-hidden">
             <button
               type="button"

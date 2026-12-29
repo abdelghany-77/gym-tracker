@@ -58,16 +58,16 @@ export const createProfileSlice = (set, get) => ({
       (userProfile.weight / (heightM * heightM)).toFixed(1),
     );
     let category = "Normal";
-    let color = "text-emerald-400";
+    let color = "text-success-text";
     if (value < 18.5) {
       category = "Underweight";
-      color = "text-amber-400";
+      color = "text-warning-text";
     } else if (value >= 25 && value < 30) {
       category = "Overweight";
-      color = "text-amber-400";
+      color = "text-warning-text";
     } else if (value >= 30) {
       category = "Obese";
-      color = "text-red-400";
+      color = "text-danger-text";
     }
     return { value, category, color };
   },

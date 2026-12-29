@@ -98,14 +98,15 @@ export default function Nutrition() {
 
   return (
     <div className="px-4 sm:px-5 lg:px-6 pt-4 pb-8 max-w-5xl mx-auto space-y-3.5">
-      {/* Compact Header */}
-      <header className="flex items-center justify-between gap-2">
+      {/* Athletic Header */}
+      <header className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <h1 className="text-[20px] sm:text-[22px] font-extrabold text-ink flex items-center gap-2 tracking-tight">
-            <Apple size={19} className="text-brand shrink-0" aria-hidden="true" />
+          <p className="type-label text-ink-subtle">Daily Fuel</p>
+          <h1 className="type-display text-ink flex items-center gap-2 mt-0.5">
+            <Apple size={22} className="text-brand-text shrink-0" aria-hidden="true" />
             Nutrition &amp; Fuel
           </h1>
-          <p className="text-xs text-ink-muted mt-0.5 tabular-nums">
+          <p className="font-mono-num text-xs text-ink-muted mt-1">
             {new Date().toLocaleDateString("en-US", {
               weekday: "short",
               month: "short",
@@ -238,7 +239,7 @@ export default function Nutrition() {
                     aria-pressed={isEaten}
                     className={`w-full min-h-12 flex items-center gap-2.5 px-3 py-2 transition-colors active:scale-[0.995] ${
                       isEaten
-                        ? "bg-brand/10"
+                        ? "bg-success-soft"
                         : "hover:bg-surface-2"
                     }`}
                     aria-label={`${isEaten ? "Unmark" : "Mark"} ${meal.name} as eaten — ${meal.calories} calories`}
@@ -246,7 +247,7 @@ export default function Nutrition() {
                     <div
                       className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 transition-colors ${
                         isEaten
-                          ? "bg-brand text-brand-ink"
+                          ? "bg-success text-base"
                           : "bg-surface-1 border-2 border-edge-strong text-transparent"
                       }`}
                     >
@@ -255,7 +256,7 @@ export default function Nutrition() {
                     <div className="flex-1 text-start min-w-0">
                       <span
                         className={`text-[13px] font-semibold block truncate ${
-                          isEaten ? "text-brand" : "text-ink"
+                          isEaten ? "text-success-text" : "text-ink"
                         }`}
                       >
                         {meal.name}
@@ -264,10 +265,10 @@ export default function Nutrition() {
                         {meal.time}
                       </span>
                     </div>
-                    <div className="text-end shrink-0 tabular-nums">
+                    <div className="text-end shrink-0 font-mono-num">
                       <span
                         className={`text-xs font-bold block ${
-                          isEaten ? "text-brand" : "text-ink"
+                          isEaten ? "text-success-text" : "text-ink"
                         }`}
                       >
                         {meal.calories} kcal
@@ -282,8 +283,8 @@ export default function Nutrition() {
             </div>
 
             {mealPlanFollowed && (
-              <div className="py-1.5 px-3 rounded-input bg-brand/10 border border-brand/30 text-center">
-                <p className="text-xs font-semibold text-brand">
+              <div className="py-1.5 px-3 rounded-[10px] bg-success-soft border border-success-border text-center">
+                <p className="text-xs font-bold text-success-text">
                   All planned meals logged for today!
                 </p>
               </div>

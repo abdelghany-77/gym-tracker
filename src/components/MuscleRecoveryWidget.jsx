@@ -276,7 +276,7 @@ export default function MuscleRecoveryWidget() {
           statusLabel: `Fatigued · ${formatCompactHours(maxHoursLeft)}`,
           rightMeta: `${weeklySets} sets`,
           barColor: "bg-highlight",
-          textColor: "text-highlight",
+          textColor: "text-highlight-text",
         };
       }
 
@@ -289,7 +289,7 @@ export default function MuscleRecoveryWidget() {
           statusLabel: `Recovering · ${formatCompactHours(maxHoursLeft)}`,
           rightMeta: `${weeklySets} sets`,
           barColor: "bg-warning",
-          textColor: "text-warning",
+          textColor: "text-warning-text",
         };
       }
 
@@ -301,8 +301,8 @@ export default function MuscleRecoveryWidget() {
         statusLabel:
           daysAgo === 0 ? "Recovered" : `Recovered · ${daysAgo}d`,
         rightMeta: `${weeklySets} sets`,
-        barColor: "bg-brand",
-        textColor: "text-brand",
+        barColor: "bg-success",
+        textColor: "text-success-text",
       };
     });
 

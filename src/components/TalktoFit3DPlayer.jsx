@@ -381,7 +381,7 @@ export default function TalktoFit3DPlayer({
           data-testid="exercise-3d-stage"
           data-talktofit-id={talktofitId}
           aria-label={`${exerciseName} interactive 3D exercise demonstration`}
-          className={`relative w-full overflow-hidden bg-[radial-gradient(ellipse_at_50%_42%,rgba(52,211,153,0.09)_0%,rgba(15,23,42,0.94)_66%,#0b111b_100%)] ${
+          className={`relative w-full overflow-hidden bg-[radial-gradient(ellipse_at_50%_40%,rgba(249,115,22,0.06)_0%,rgba(14,18,28,0.96)_62%,#090b10_100%)] ${
             stageClassName ||
             "h-[46svh] min-h-[330px] max-h-[480px] sm:h-[420px] lg:h-[500px]"
           }`}
@@ -473,7 +473,7 @@ export default function TalktoFit3DPlayer({
         data-testid="exercise-3d-stage"
         data-talktofit-id={talktofitId}
         aria-label={`${exerciseName} interactive 3D exercise demonstration`}
-        className="relative h-[48svh] min-h-[340px] max-h-[520px] sm:h-[460px] w-full overflow-hidden rounded-2xl border border-border bg-[radial-gradient(ellipse_at_50%_42%,rgba(52,211,153,0.09)_0%,rgba(15,23,42,0.94)_66%,#0b111b_100%)]"
+        className="relative h-[48svh] min-h-[340px] max-h-[520px] sm:h-[460px] w-full overflow-hidden rounded-2xl border border-border bg-[radial-gradient(ellipse_at_50%_40%,rgba(249,115,22,0.06)_0%,rgba(14,18,28,0.96)_62%,#090b10_100%)]"
       >
         <canvas
           ref={canvasRef}
@@ -500,7 +500,7 @@ export default function TalktoFit3DPlayer({
         <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-surface-2 px-2.5 py-1.5">
           <span
             className={`inline-flex items-center gap-1.5 text-xs font-bold ${
-              activeMistake.wrong ? "text-rose-400" : "text-emerald-400"
+              activeMistake.wrong ? "text-highlight-text" : "text-success-text"
             }`}
           >
             {activeMistake.wrong ? (
@@ -581,7 +581,7 @@ export default function TalktoFit3DPlayer({
                 }
                 className={`h-7 w-8 rounded-md text-xs font-bold transition-colors ${
                   sex === opt.id
-                    ? "bg-white text-slate-950"
+                    ? "bg-brand-fill text-brand-ink"
                     : "text-text-muted hover:text-text"
                 }`}
               >
@@ -704,9 +704,9 @@ export default function TalktoFit3DPlayer({
                 aria-pressed={isActive}
                 className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
                   isWrong
-                    ? "border-rose-500 bg-rose-500/15 text-rose-400"
+                    ? "border-highlight/60 bg-highlight-tint text-highlight-text"
                     : isGood
-                      ? "border-emerald-500 bg-emerald-500/15 text-emerald-400"
+                      ? "border-success-border bg-success-soft text-success-text"
                       : "border-border bg-surface-2 text-text-muted hover:border-warning/50 hover:text-text"
                 }`}
               >

@@ -154,28 +154,28 @@ export default function WorkoutReceiptModal({
     canvas.height = height;
     const ctx = canvas.getContext("2d");
 
-    ctx.fillStyle = tok("--color-base", "#0B0F17");
+    ctx.fillStyle = tok("--color-base", "#090B10");
     ctx.fillRect(0, 0, width, height);
 
-    ctx.fillStyle = tok("--color-surface-1", "#131A28");
+    ctx.fillStyle = tok("--color-surface-1", "#11151E");
     ctx.roundRect(24, 24, width - 48, height - 48, 24);
     ctx.fill();
 
-    ctx.strokeStyle = tok("--color-edge-strong", "#334155");
+    ctx.strokeStyle = tok("--color-edge-strong", "#273043");
     ctx.lineWidth = 2;
     ctx.roundRect(24, 24, width - 48, height - 48, 24);
     ctx.stroke();
 
-    ctx.fillStyle = tok("--color-brand", "#34D399");
-    ctx.font = "800 18px Inter, system-ui, sans-serif";
+    ctx.fillStyle = tok("--color-brand", "#F97316");
+    ctx.font = '800 18px "Barlow Condensed", "Plus Jakarta Sans", system-ui, sans-serif';
     ctx.fillText("GYMTRACKER · TRAINING LOG", 52, 74);
 
-    ctx.fillStyle = tok("--color-ink", "#FFFFFF");
-    ctx.font = "800 32px Inter, system-ui, sans-serif";
+    ctx.fillStyle = tok("--color-ink", "#F8FAFC");
+    ctx.font = '800 34px "Barlow Condensed", "Plus Jakarta Sans", system-ui, sans-serif';
     ctx.fillText(metrics.title, 52, 128);
 
     ctx.fillStyle = tok("--color-ink-muted", "#94A3B8");
-    ctx.font = "500 14px Inter, system-ui, sans-serif";
+    ctx.font = '500 14px "Plus Jakarta Sans", system-ui, sans-serif';
     ctx.fillText(
       `${metrics.dateStr} · Duration ${metrics.durationStr}`,
       52,
@@ -189,13 +189,13 @@ export default function WorkoutReceiptModal({
         label: "VOLUME",
         val: `${metrics.totalVolumeKg.toLocaleString()} kg`,
         sub: `${metrics.volumeTons} t`,
-        color: tok("--color-brand", "#34D399"),
+        color: tok("--color-brand", "#F97316"),
       },
       {
         label: "WORKING SETS",
         val: `${metrics.totalSets}`,
         sub: "completed",
-        color: tok("--color-ink", "#FFFFFF"),
+        color: tok("--color-ink", "#F8FAFC"),
       },
       {
         label: "TOTAL REPS",
@@ -207,42 +207,42 @@ export default function WorkoutReceiptModal({
 
     stats.forEach((st, idx) => {
       const bx = 52 + idx * (boxW + 12);
-      ctx.fillStyle = tok("--color-surface-2", "#1A2233");
+      ctx.fillStyle = tok("--color-surface-2", "#171C28");
       ctx.roundRect(bx, statY, boxW, 96, 16);
       ctx.fill();
 
       ctx.fillStyle = tok("--color-ink-muted", "#94A3B8");
-      ctx.font = "600 11px Inter, system-ui, sans-serif";
+      ctx.font = '600 11px "Plus Jakarta Sans", system-ui, sans-serif';
       ctx.fillText(st.label, bx + 16, statY + 28);
 
       ctx.fillStyle = st.color;
-      ctx.font = "800 22px Inter, system-ui, sans-serif";
+      ctx.font = '800 24px "Barlow Condensed", "Plus Jakarta Sans", system-ui, sans-serif';
       ctx.fillText(st.val, bx + 16, statY + 58);
 
       ctx.fillStyle = tok("--color-ink-subtle", "#7C8EA6");
-      ctx.font = "500 12px Inter, system-ui, sans-serif";
+      ctx.font = '500 12px "Plus Jakarta Sans", system-ui, sans-serif';
       ctx.fillText(st.sub, bx + 16, statY + 80);
     });
 
     let currentY = 336;
     ctx.fillStyle = tok("--color-highlight", "#F43F5E");
-    ctx.font = "700 14px Inter, system-ui, sans-serif";
+    ctx.font = '700 14px "Plus Jakarta Sans", system-ui, sans-serif';
     ctx.fillText("PERSONAL RECORDS", 52, currentY);
     currentY += 16;
 
     if (metrics.newPRs.length > 0) {
       metrics.newPRs.slice(0, 4).forEach((pr) => {
         currentY += 36;
-        ctx.fillStyle = tok("--color-surface-2", "#1A2233");
+        ctx.fillStyle = tok("--color-surface-2", "#171C28");
         ctx.roundRect(52, currentY - 24, width - 104, 38, 12);
         ctx.fill();
 
-        ctx.fillStyle = tok("--color-ink", "#FFFFFF");
-        ctx.font = "600 14px Inter, system-ui, sans-serif";
+        ctx.fillStyle = tok("--color-ink", "#F8FAFC");
+        ctx.font = '600 14px "Plus Jakarta Sans", system-ui, sans-serif';
         ctx.fillText(pr.name, 68, currentY);
 
         ctx.fillStyle = tok("--color-highlight", "#F43F5E");
-        ctx.font = "700 14px Inter, system-ui, sans-serif";
+        ctx.font = '700 14px "Plus Jakarta Sans", system-ui, sans-serif';
         const prStr = `${pr.newWeight} kg${pr.diff ? ` (+${pr.diff})` : " PR"}`;
         ctx.fillText(
           prStr,
@@ -253,29 +253,29 @@ export default function WorkoutReceiptModal({
     } else {
       currentY += 28;
       ctx.fillStyle = tok("--color-ink-muted", "#94A3B8");
-      ctx.font = "500 13px Inter, system-ui, sans-serif";
+      ctx.font = '500 13px "Plus Jakarta Sans", system-ui, sans-serif';
       ctx.fillText("Consistent working volume logged.", 52, currentY);
     }
 
     currentY += 56;
-    ctx.fillStyle = tok("--color-brand", "#34D399");
-    ctx.font = "700 14px Inter, system-ui, sans-serif";
+    ctx.fillStyle = tok("--color-brand", "#F97316");
+    ctx.font = '700 14px "Plus Jakarta Sans", system-ui, sans-serif';
     ctx.fillText("ANGLES COVERED", 52, currentY);
     currentY += 28;
 
     let badgeX = 52;
     metrics.anglesHit.forEach((angle) => {
       const label = getAngleLabel(angle).en;
-      ctx.font = "600 12px Inter, system-ui, sans-serif";
+      ctx.font = '600 12px "Plus Jakarta Sans", system-ui, sans-serif';
       const bW = ctx.measureText(label).width + 24;
       if (badgeX + bW > width - 52) {
         badgeX = 52;
         currentY += 34;
       }
-      ctx.fillStyle = tok("--color-surface-2", "#1A2233");
+      ctx.fillStyle = tok("--color-surface-2", "#171C28");
       ctx.roundRect(badgeX, currentY - 18, bW, 26, 13);
       ctx.fill();
-      ctx.fillStyle = tok("--color-ink", "#FFFFFF");
+      ctx.fillStyle = tok("--color-ink", "#F8FAFC");
       ctx.fillText(label, badgeX + 12, currentY);
       badgeX += bW + 8;
     });

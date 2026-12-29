@@ -197,11 +197,13 @@ export function ProgressBar({
   const fillClass =
     tone === "highlight"
       ? "bg-highlight"
-      : tone === "warning"
-        ? "bg-warning"
-        : tone === "info"
-          ? "bg-info"
-          : "bg-brand";
+      : tone === "success"
+        ? "bg-success"
+        : tone === "warning"
+          ? "bg-warning"
+          : tone === "info"
+            ? "bg-info"
+            : "bg-brand";
 
   return (
     <div className={`space-y-1.5 ${className}`}>
@@ -209,7 +211,7 @@ export function ProgressBar({
         <div className="flex items-center justify-between gap-2 text-xs">
           {label && <span className="text-ink-muted font-medium">{label}</span>}
           {showPercent && (
-            <span className="font-bold tabular-nums text-ink">{pct}%</span>
+            <span className="font-mono-num font-bold text-ink">{pct}%</span>
           )}
         </div>
       )}
@@ -247,11 +249,13 @@ export function ProgressRing({
   const strokeClass =
     tone === "highlight"
       ? "stroke-highlight"
-      : tone === "warning"
-        ? "stroke-warning"
-        : tone === "danger"
-          ? "stroke-danger"
-          : "stroke-brand";
+      : tone === "success"
+        ? "stroke-success"
+        : tone === "warning"
+          ? "stroke-warning"
+          : tone === "danger"
+            ? "stroke-danger"
+            : "stroke-brand";
 
   return (
     <div
@@ -291,12 +295,12 @@ export function ProgressRing({
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
         {centerLabel !== undefined && (
-          <span className="text-lg font-extrabold tabular-nums text-ink leading-none">
+          <span className="font-display text-xl font-extrabold tabular-nums text-ink leading-none">
             {centerLabel}
           </span>
         )}
         {centerSublabel && (
-          <span className="text-[12px] font-medium text-ink-muted mt-0.5 leading-none">
+          <span className="text-[11px] font-semibold text-ink-muted mt-0.5 leading-none">
             {centerSublabel}
           </span>
         )}

@@ -19,7 +19,6 @@ import { trainingPlans } from "../data/exercises";
 import { getCatalogExerciseById } from "../data/exerciseCatalog";
 import { parseLocalDate } from "../utils/dateUtils";
 import {
-  Badge,
   Button,
   Card,
   Chip,
@@ -160,21 +159,19 @@ export default function WorkoutSelect() {
   }));
 
   return (
-    <div className="px-4 sm:px-5 lg:px-8 pt-5 pb-24 lg:pb-10 max-w-6xl mx-auto space-y-5">
+    <div className="px-4 sm:px-5 lg:px-8 pt-4 sm:pt-5 pb-24 lg:pb-10 max-w-6xl mx-auto space-y-4">
       {/* ── Header + Plan Switcher ── */}
-      <div className="space-y-3.5">
+      <div className="space-y-3">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h1 className="type-title text-ink">Start Workout</h1>
-            <p className="type-caption text-ink-muted mt-0.5">
-              Choose today&apos;s session or preview exercises before lifting
-            </p>
+            <p className="type-label text-ink-subtle">Training Split</p>
+            <h1 className="type-display text-ink mt-0.5">Start Workout</h1>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             {!activeWorkout && (
               <Button
                 variant="primary"
-                size="md"
+                size="sm"
                 iconLeft={Zap}
                 onClick={() => {
                   startQuickWorkout({ name: "Freestyle Workout" });
@@ -188,7 +185,7 @@ export default function WorkoutSelect() {
             )}
             <Button
               variant="secondary"
-              size="md"
+              size="sm"
               iconLeft={Library}
               onClick={() => navigate("/exercises")}
               aria-label="Exercise Library"
@@ -198,9 +195,9 @@ export default function WorkoutSelect() {
           </div>
         </div>
 
-        {/* Plan Architecture Segmented Switcher */}
+        {/* Plan Architecture Segmented Switcher + Weekly Split Progress */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="overflow-x-auto no-scrollbar pb-0.5">
+          <div className="overflow-x-auto scrollbar-hide pb-0.5">
             <SegmentedControl
               label="Training plan switcher"
               value={activeProgram}
@@ -212,20 +209,24 @@ export default function WorkoutSelect() {
               className="min-w-max"
             />
           </div>
-          <div className="sm:w-52">
+          <div className="sm:w-56">
             <ProgressBar
               value={weeklyPlanProgress.completed}
               max={weeklyPlanProgress.total}
+              tone={
+                weeklyPlanProgress.completed >= weeklyPlanProgress.total
+                  ? "success"
+                  : "brand"
+              }
               label={`Week split (${weeklyPlanProgress.completed}/${weeklyPlanProgress.total})`}
               showPercent
-              size="sm"
             />
           </div>
         </div>
 
         {/* Filter Chips */}
         <div
-          className="flex items-center gap-2 overflow-x-auto pb-0.5 no-scrollbar"
+          className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-hide"
           role="group"
           aria-label="Filter programs"
         >
@@ -251,11 +252,11 @@ export default function WorkoutSelect() {
         >
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <Badge tone="brand" dot>
+              <p className="type-label text-brand-text inline-flex items-center gap-1.5">
                 <Activity size={12} aria-hidden="true" />
                 Active Workout
-              </Badge>
-              <p className="type-section text-ink mt-1 truncate">
+              </p>
+              <p className="font-display text-xl font-extrabold text-ink mt-0.5 truncate">
                 {activeWorkout.programName}
               </p>
               <p className="type-caption text-ink-muted mt-0.5">
@@ -268,7 +269,7 @@ export default function WorkoutSelect() {
             </div>
             <ChevronRight
               size={20}
-              className="text-brand shrink-0"
+              className="text-brand-text shrink-0"
               aria-hidden="true"
             />
           </div>
@@ -307,7 +308,7 @@ export default function WorkoutSelect() {
       )}
 
       {/* ── Program Cards ── */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 items-start">
         {filteredPrograms.map((program) => {
           const resolvedExercises = resolveProgramExercises(program);
           const thumbnails = resolvedExercises.slice(0, 4);
@@ -334,73 +335,82 @@ export default function WorkoutSelect() {
               padding="none"
               className="overflow-hidden"
             >
-              <div className="p-4 space-y-3.5">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0 flex-1 space-y-1.5">
+              <div className="p-4 space-y-3">
+                <div className="min-w-0 space-y-1">
+                  {(isTodayScheduled || doneThisWeek || program.isCustom || hasSwaps) && (
                     <div className="flex items-center gap-2 flex-wrap">
-                      <h2 className="type-section text-ink">{program.name}</h2>
                       {isTodayScheduled && (
-                        <Badge tone="brand" dot>
+                        <span className="type-label text-brand-text">
                           Active Today
-                        </Badge>
+                        </span>
                       )}
                       {doneThisWeek && !isTodayScheduled && (
-                        <Badge tone="success">Done this week</Badge>
+                        <span className="type-label text-success-text">
+                          Done This Week
+                        </span>
                       )}
                       {program.isCustom && (
-                        <Badge tone="info">Custom</Badge>
+                        <span className="type-label text-info-text">
+                          Custom
+                        </span>
                       )}
                       {hasSwaps && (
-                        <Badge tone="neutral">Customized</Badge>
+                        <span className="type-label text-ink-subtle">
+                          Customized
+                        </span>
                       )}
                     </div>
+                  )}
 
-                    <p className="type-caption text-ink-muted">
-                      {(program.muscles || []).join(" · ")}
-                    </p>
+                  <h2 className="font-display text-[22px] font-extrabold text-ink leading-tight">
+                    {program.name}
+                  </h2>
 
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-subtle tabular-nums">
-                      <span>{exerciseCount} exercises</span>
-                      <span aria-hidden="true">·</span>
-                      <span className="inline-flex items-center gap-1">
-                        <Clock size={12} aria-hidden="true" /> ~{duration} min
-                      </span>
-                      <span aria-hidden="true">·</span>
-                      <span className="inline-flex items-center gap-1">
-                        <Calendar size={12} aria-hidden="true" />{" "}
-                        {formatLastTrained(lastTrained)}
-                      </span>
-                    </div>
+                  <p className="text-xs font-medium text-ink-muted">
+                    {(program.muscles || []).join(" · ")}
+                  </p>
+
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono-num text-[11.5px] text-ink-subtle pt-0.5">
+                    <span>{exerciseCount} exercises</span>
+                    <span aria-hidden="true">·</span>
+                    <span className="inline-flex items-center gap-1">
+                      <Clock size={11} aria-hidden="true" />~{duration}m
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span className="inline-flex items-center gap-1">
+                      <Calendar size={11} aria-hidden="true" />
+                      {formatLastTrained(lastTrained)}
+                    </span>
                   </div>
                 </div>
 
                 {/* Exercise Thumbnails + Actions */}
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                  <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-edge">
+                  <div className="flex items-center gap-1.5 pt-2">
                     {thumbnails.map((exercise, index) => (
                       <ExerciseImage
                         key={`${exercise.id}-${index}`}
                         exercise={exercise}
-                        className="w-10 h-10 rounded-input object-contain bg-surface-2 border border-edge p-0.5 shrink-0"
+                        className="w-10 h-10 rounded-[10px] object-contain bg-media-bg border border-edge p-0.5 shrink-0"
                         compact
                       />
                     ))}
                     {thumbnails.length === 0 && (
-                      <div className="w-10 h-10 rounded-input bg-surface-2 border border-edge flex items-center justify-center text-ink-subtle">
+                      <div className="w-10 h-10 rounded-[10px] bg-surface-2 border border-edge flex items-center justify-center text-ink-subtle">
                         <Dumbbell size={15} aria-hidden="true" />
                       </div>
                     )}
                     {exerciseCount > 4 && (
-                      <div className="w-10 h-10 rounded-input bg-surface-2 border border-edge flex items-center justify-center text-xs font-semibold tabular-nums text-ink-muted">
+                      <div className="w-10 h-10 rounded-[10px] bg-surface-2 border border-edge flex items-center justify-center font-mono-num text-xs font-bold text-ink-muted">
                         +{exerciseCount - 4}
                       </div>
                     )}
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex items-center gap-2 shrink-0 pt-2">
                     <Button
                       variant="secondary"
-                      size="md"
+                      size="sm"
                       onClick={() =>
                         setExpandedProgramId(isExpanded ? null : program.id)
                       }
@@ -418,7 +428,7 @@ export default function WorkoutSelect() {
 
                     <Button
                       variant="primary"
-                      size="md"
+                      size="sm"
                       iconLeft={Play}
                       disabled={cannotStart}
                       onClick={() => handleStartWorkout(program.id)}

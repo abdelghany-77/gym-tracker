@@ -9,6 +9,7 @@ import {
   Apple,
   ArrowRight,
   Palette,
+  Activity,
 } from "lucide-react";
 import Confetti from "./Confetti";
 import NotificationManager from "./NotificationManager";
@@ -130,22 +131,22 @@ export default function Layout() {
       <Confetti />
       <NotificationManager />
 
-      {/* ── Desktop Two-Pane Navigation Rail (>= 1024px) ── */}
-      <aside className="fixed inset-y-0 start-0 z-40 hidden w-60 flex-col border-e border-edge bg-surface-1 px-4 py-5 lg:flex">
+      {/* ── Desktop Architectural Sidebar Rail (>= 1024px) ── */}
+      <aside className="fixed inset-y-0 start-0 z-40 hidden w-60 flex-col border-e border-edge bg-surface-1 px-3.5 py-5 lg:flex">
         <NavLink
           to="/"
-          className="mb-6 flex items-center gap-3 rounded-input px-2 py-2.5 transition-colors duration-150 hover:bg-surface-2"
+          className="mb-6 flex items-center gap-3 rounded-[12px] px-2 py-2 transition-colors duration-150 hover:bg-surface-2"
           aria-label="GymTracker home"
         >
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-input bg-brand text-brand-ink">
-            <Dumbbell size={20} strokeWidth={2.4} aria-hidden="true" />
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px] bg-brand-fill text-brand-ink">
+            <Dumbbell size={19} strokeWidth={2.5} aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <span className="block text-[15px] font-extrabold tracking-tight text-ink">
+            <span className="font-display block text-[22px] font-extrabold leading-none tracking-wide uppercase text-ink">
               GymTracker
             </span>
-            <span className="block text-[11px] font-medium text-ink-muted">
-              Training Log
+            <span className="block text-[11px] font-medium text-ink-subtle mt-0.5">
+              Strength &amp; Hypertrophy
             </span>
           </div>
         </NavLink>
@@ -158,22 +159,22 @@ export default function Layout() {
               <NavLink
                 key={to}
                 to={to}
-                className={`relative flex min-h-11 items-center gap-3 rounded-input px-3 py-2.5 text-sm font-semibold transition-all duration-150 ${
+                className={`relative flex min-h-11 items-center gap-3 rounded-[11px] px-3 py-2 text-[13.5px] font-semibold transition-colors duration-150 ${
                   active
-                    ? "bg-brand/12 text-brand"
+                    ? "bg-brand-soft text-brand-text font-bold"
                     : "text-ink-muted hover:bg-surface-2 hover:text-ink"
                 }`}
                 aria-current={active ? "page" : undefined}
               >
                 {active && (
                   <span
-                    className="absolute start-0 top-2.5 bottom-2.5 w-1 rounded-full bg-brand"
+                    className="absolute start-0 top-2.5 bottom-2.5 w-[3px] rounded-full bg-brand"
                     aria-hidden="true"
                   />
                 )}
                 <Icon
-                  size={19}
-                  strokeWidth={active ? 2.25 : 1.85}
+                  size={18}
+                  strokeWidth={active ? 2.3 : 1.85}
                   aria-hidden="true"
                 />
                 <span>{label}</span>
@@ -181,7 +182,7 @@ export default function Layout() {
             );
           })}
 
-          <p className="type-label px-3 pt-4 pb-1.5 text-ink-subtle">
+          <p className="type-label px-3 pt-5 pb-1.5 text-ink-subtle">
             Account &amp; Fuel
           </p>
           {desktopSecondaryItems.map(({ to, icon: Icon, label, match }) => {
@@ -190,22 +191,22 @@ export default function Layout() {
               <NavLink
                 key={to}
                 to={to}
-                className={`relative flex min-h-11 items-center gap-3 rounded-input px-3 py-2.5 text-sm font-semibold transition-all duration-150 ${
+                className={`relative flex min-h-11 items-center gap-3 rounded-[11px] px-3 py-2 text-[13.5px] font-semibold transition-colors duration-150 ${
                   active
-                    ? "bg-brand/12 text-brand"
+                    ? "bg-brand-soft text-brand-text font-bold"
                     : "text-ink-muted hover:bg-surface-2 hover:text-ink"
                 }`}
                 aria-current={active ? "page" : undefined}
               >
                 {active && (
                   <span
-                    className="absolute start-0 top-2.5 bottom-2.5 w-1 rounded-full bg-brand"
+                    className="absolute start-0 top-2.5 bottom-2.5 w-[3px] rounded-full bg-brand"
                     aria-hidden="true"
                   />
                 )}
                 <Icon
-                  size={19}
-                  strokeWidth={active ? 2.25 : 1.85}
+                  size={18}
+                  strokeWidth={active ? 2.3 : 1.85}
                   aria-hidden="true"
                 />
                 <span>{label}</span>
@@ -217,14 +218,14 @@ export default function Layout() {
             <NavLink
               to="/design"
               className={({ isActive }) =>
-                `mt-2 flex min-h-10 items-center gap-3 rounded-input px-3 py-2 text-xs font-semibold transition-colors ${
+                `mt-2 flex min-h-10 items-center gap-3 rounded-[11px] px-3 py-2 text-xs font-semibold transition-colors ${
                   isActive
                     ? "bg-surface-3 text-ink"
                     : "text-ink-subtle hover:bg-surface-2 hover:text-ink-muted"
                 }`
               }
             >
-              <Palette size={16} aria-hidden="true" />
+              <Palette size={15} aria-hidden="true" />
               <span>Design System</span>
             </NavLink>
           )}
@@ -232,41 +233,36 @@ export default function Layout() {
 
         <div className="mt-auto space-y-3 pt-4">
           <PWAInstallButton compact />
-          <div className="rounded-card border border-edge bg-surface-2/80 p-3.5">
-            {activeWorkout ? (
+          {activeWorkout && (
+            <div className="rounded-[14px] border border-brand-border bg-brand-soft/60 p-3.5">
               <NavLink
                 to="/workout/active"
                 className="group block space-y-1.5"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-brand">
-                    <span className="h-2 w-2 rounded-full bg-brand" aria-hidden="true" />
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.06em] text-brand-text">
+                    <Activity size={13} aria-hidden="true" />
                     Active Session
                   </span>
-                  <span className="text-[11px] font-semibold tabular-nums text-ink-muted">
+                  <span className="font-mono-num text-[11px] font-bold text-ink">
                     {formatMiniElapsed(activeWorkout.startedAt, miniNow)}
                   </span>
                 </div>
-                <p className="truncate text-xs font-semibold text-ink">
+                <p className="truncate text-xs font-bold text-ink">
                   {activeWorkout.programName}
                 </p>
-                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand group-hover:underline">
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-brand-text group-hover:underline">
                   Resume ({activeProgress?.done}/{activeProgress?.total} sets)
                   <ArrowRight size={12} aria-hidden="true" />
                 </span>
               </NavLink>
-            ) : (
-              <p className="text-xs leading-relaxed text-ink-muted">
-                Consistent volume builds lasting strength. Ready for your next
-                session.
-              </p>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       </aside>
 
       {/* ── Main Content Area ── */}
-      {/* Mobile 390px -> centered 480px phone column on tablet (sm/md) -> spacious desktop pane (lg+) */}
+      {/* Fluid on mobile, generous tablet container (sm/md), full desktop pane beside rail (lg+) */}
       <main
         id="main-content"
         ref={mainRef}
@@ -275,7 +271,7 @@ export default function Layout() {
           showMobileResumeBar ? "pb-36" : ""
         }`}
       >
-        <div className="mx-auto min-h-dvh w-full sm:max-w-[480px] sm:border-x sm:border-edge/40 sm:bg-base lg:max-w-none lg:border-x-0">
+        <div className="mx-auto min-h-dvh w-full sm:max-w-3xl lg:max-w-none">
           <div key={location.pathname} className="w-full min-w-0 animate-pageEnter">
             <Suspense fallback={<LoadingSkeleton />}>
               <Outlet />
@@ -284,34 +280,34 @@ export default function Layout() {
         </div>
       </main>
 
-      {/* ── Mobile Floating Active-Workout Resume Pill (< lg) ── */}
+      {/* ── Mobile Floating Active-Workout Resume Dock (< lg) ── */}
       {showMobileResumeBar && (
         <div
           className="pointer-events-none fixed inset-x-0 z-40 px-4 pb-2 lg:hidden"
           style={{
-            bottom: "calc(4rem + env(safe-area-inset-bottom, 0px))",
+            bottom: "calc(4.1rem + env(safe-area-inset-bottom, 0px))",
           }}
         >
           <NavLink
             to="/workout/active"
             aria-label={`Resume ${activeWorkout.programName}`}
-            className="pointer-events-auto mx-auto flex min-h-12 max-w-[448px] items-center justify-between gap-2.5 rounded-card border border-brand/40 bg-surface-2/95 px-3.5 shadow-elevated backdrop-blur-xl transition-all duration-150 hover:border-brand/70 active:scale-[0.98]"
+            className="pointer-events-auto mx-auto flex min-h-12 max-w-xl items-center justify-between gap-2.5 rounded-[14px] border border-brand-border bg-surface-1 px-3.5 shadow-[var(--shadow-popover)] transition-colors duration-150 hover:border-brand active:scale-[0.99]"
           >
             <div className="flex min-w-0 items-center gap-2.5">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-input bg-brand/15 text-brand">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-brand-soft text-brand-text">
                 <Dumbbell size={16} aria-hidden="true" />
               </span>
               <div className="min-w-0">
                 <span className="block truncate text-xs font-bold text-ink">
                   {activeWorkout.programName}
                 </span>
-                <span className="block text-[11px] font-medium tabular-nums text-ink-muted">
+                <span className="font-mono-num block text-[11px] font-medium text-ink-muted">
                   {activeProgress?.done}/{activeProgress?.total} sets ·{" "}
                   {formatMiniElapsed(activeWorkout.startedAt, miniNow)}
                 </span>
               </div>
             </div>
-            <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-chip bg-brand px-3 py-1.5 text-xs font-bold text-brand-ink">
+            <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[9px] bg-brand-fill px-3 py-1.5 text-xs font-bold text-brand-ink">
               Resume <ArrowRight size={13} aria-hidden="true" />
             </span>
           </NavLink>
@@ -320,10 +316,10 @@ export default function Layout() {
 
       {/* ── Mobile & Tablet Bottom Navigation (< lg) ── */}
       <nav
-        className="mobile-nav fixed inset-x-0 bottom-0 z-50 border-t border-edge bg-surface-1/95 backdrop-blur-xl lg:hidden"
+        className="mobile-nav fixed inset-x-0 bottom-0 z-50 border-t border-edge bg-surface-1/96 backdrop-blur-md lg:hidden"
         aria-label="Mobile navigation"
       >
-        <div className="mx-auto grid h-16 max-w-[480px] grid-cols-5 items-center px-1.5">
+        <div className="mx-auto grid h-16 max-w-3xl grid-cols-5 items-center px-1.5">
           {mobileNavItems.map(({ to, icon: Icon, label, match }) => {
             const active = match(location);
             return (
@@ -331,24 +327,24 @@ export default function Layout() {
                 key={to}
                 to={to}
                 aria-current={active ? "page" : undefined}
-                className={`relative flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-input px-1 py-1.5 transition-colors duration-150 ${
+                className={`relative flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-[10px] px-1 py-1.5 transition-colors duration-150 ${
                   active
-                    ? "text-brand font-semibold"
-                    : "text-ink-subtle hover:text-ink-muted"
+                    ? "text-brand-text font-bold"
+                    : "text-ink-subtle hover:text-ink-muted font-medium"
                 }`}
               >
                 {active && (
                   <span
-                    className="absolute top-0.5 h-[3px] w-7 rounded-chip bg-brand"
+                    className="absolute top-0 h-[2.5px] w-7 rounded-full bg-brand"
                     aria-hidden="true"
                   />
                 )}
                 <Icon
                   size={20}
-                  strokeWidth={active ? 2.3 : 1.8}
+                  strokeWidth={active ? 2.35 : 1.8}
                   aria-hidden="true"
                 />
-                <span className="max-w-full truncate text-[11px] leading-none">
+                <span className="max-w-full truncate text-[10.5px] leading-none">
                   {label}
                 </span>
               </NavLink>

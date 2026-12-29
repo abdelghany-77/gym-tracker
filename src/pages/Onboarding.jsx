@@ -63,14 +63,17 @@ export default function Onboarding({ onComplete }) {
         {/* Step 0: Welcome */}
         {step === 0 && (
           <div className="text-center space-y-6 animate-fadeIn">
-            <div className="w-20 h-20 mx-auto rounded-2xl bg-brand text-brand-ink flex items-center justify-center">
-              <Dumbbell size={36} strokeWidth={2.2} aria-hidden="true" />
+            <div className="w-18 h-18 mx-auto rounded-[16px] bg-brand-fill text-brand-ink flex items-center justify-center">
+              <Dumbbell size={32} strokeWidth={2.3} aria-hidden="true" />
             </div>
             <div>
-              <h1 className="text-[26px] font-extrabold text-text mb-2 tracking-tight leading-tight">
+              <p className="type-label text-brand-text mb-1.5">
+                Strength &amp; Hypertrophy
+              </p>
+              <h1 className="type-display text-ink mb-2">
                 Welcome to GymTracker
               </h1>
-              <p className="text-sm text-text-muted leading-relaxed">
+              <p className="text-sm text-ink-muted leading-relaxed">
                 Track your training sessions, strength progression, and daily
                 recovery in one focused log.
               </p>

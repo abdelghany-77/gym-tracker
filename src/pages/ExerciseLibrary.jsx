@@ -420,33 +420,31 @@ export default function ExerciseLibrary() {
 
   return (
     <div
-      className={`mx-auto max-w-6xl px-4 sm:px-5 lg:px-6 pt-5 pb-10 space-y-5 ${
+      className={`mx-auto max-w-6xl px-4 sm:px-5 lg:px-8 pt-4 sm:pt-5 pb-10 space-y-4 ${
         compareIds.length > 0 ? "pb-28" : ""
       }`}
     >
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1.5">
-          <p className="text-xs font-semibold uppercase tracking-[0.06em] text-text-subtle">
-            3D Exercise Encyclopedia · موسوعة التمارين التشريحية
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div className="space-y-1">
+          <p className="type-label text-ink-subtle">
+            3D Exercise Encyclopedia · موسوعة التمارين
           </p>
-          <h1 className="text-[22px] sm:text-[26px] font-extrabold text-text tracking-tight">
+          <h1 className="type-display text-ink">
             Exercise Library
           </h1>
-          <p className="text-sm text-text-muted">
-            <span className="font-bold text-text tabular-nums">
+          <p className="text-xs sm:text-sm text-ink-muted">
+            <span className="font-mono-num font-bold text-ink">
               {allExercises.length}
             </span>{" "}
             exercises ·{" "}
-            <span className="font-semibold text-brand tabular-nums">
+            <span className="font-mono-num font-bold text-brand-text">
               {animatedCount} 3D animated
             </span>{" "}
             ·{" "}
-            <span className="font-semibold text-text tabular-nums">
-              16
-            </span>{" "}
-            anatomical muscles ·{" "}
-            <span className="text-text-subtle tabular-nums">
-              EN &amp; AR ({verifiedCount} verified plates)
+            <span className="font-mono-num font-semibold text-ink">16</span>{" "}
+            muscles ·{" "}
+            <span className="text-ink-subtle">
+              EN &amp; AR ({verifiedCount} verified)
             </span>
           </p>
         </div>
@@ -455,27 +453,27 @@ export default function ExerciseLibrary() {
             type="button"
             onClick={() => setShowBodyMap((v) => !v)}
             aria-pressed={showBodyMap}
-            className={`inline-flex min-h-11 items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors ${
+            className={`inline-flex min-h-10 items-center gap-2 rounded-[11px] border px-3 py-2 text-xs font-semibold transition-colors ${
               showBodyMap
-                ? "border-brand/40 bg-brand/15 text-brand"
-                : "border-border bg-surface-1 text-text-muted hover:text-text hover:border-border-strong"
+                ? "border-brand-border bg-brand-soft text-brand-text font-bold"
+                : "border-border bg-surface-1 text-ink-muted hover:text-ink hover:border-border-strong"
             }`}
           >
-            <User size={15} aria-hidden="true" />
+            <User size={14} aria-hidden="true" />
             Body Map
           </button>
           <Link
             to="/exercises/manage"
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border bg-surface-1 px-3.5 py-2 text-xs font-semibold text-text hover:border-border-strong hover:bg-surface-2 transition-colors"
+            className="inline-flex min-h-10 items-center gap-2 rounded-[11px] border border-border bg-surface-1 px-3 py-2 text-xs font-semibold text-ink hover:border-border-strong hover:bg-surface-2 transition-colors"
           >
-            <Settings size={15} aria-hidden="true" /> Manage
+            <Settings size={14} aria-hidden="true" /> Manage
           </Link>
         </div>
       </header>
 
-      {/* Interactive 16-Muscle Body Map + Pro Multi-Dimensional Filter Console */}
+      {/* Interactive 16-Muscle Body Map + Compact Multi-Dimensional Filter Console */}
       <div
-        className={`grid gap-4 ${
+        className={`grid gap-3.5 items-start ${
           showBodyMap ? "grid-cols-1 lg:grid-cols-[316px_1fr]" : "grid-cols-1"
         }`}
       >
@@ -489,14 +487,14 @@ export default function ExerciseLibrary() {
 
         <section
           aria-label="Exercise filters"
-          className="space-y-4 rounded-2xl border border-border bg-surface-1 p-4 flex flex-col justify-between shadow-[var(--shadow-card)]"
+          className="space-y-3 rounded-[16px] border border-border bg-surface-1 p-3.5 sm:p-4 flex flex-col shadow-[var(--shadow-card)]"
         >
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             {/* Search row */}
             <div className="relative">
               <Search
-                size={18}
-                className="pointer-events-none absolute start-3.5 top-3.5 text-text-subtle"
+                size={16}
+                className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-ink-subtle"
                 aria-hidden="true"
               />
               <label htmlFor="exercise-search" className="sr-only">
@@ -507,24 +505,24 @@ export default function ExerciseLibrary() {
                 type="search"
                 value={searchTerm}
                 onChange={(event) => setSearchTerm(event.target.value)}
-                placeholder="Search 680+ exercises (EN / AR), muscle, pattern, or equipment…"
-                className="min-h-11 w-full rounded-xl border border-border bg-surface-2 py-2.5 ps-10 pe-11 text-sm text-text placeholder:text-text-subtle focus:border-brand focus:outline-none transition-colors"
+                placeholder="Search exercises (EN / AR), muscle, pattern, or equipment…"
+                className="min-h-11 w-full rounded-[11px] border border-border bg-surface-2 py-2.5 ps-10 pe-11 text-sm text-ink placeholder:text-ink-subtle focus:border-brand focus:outline-none transition-colors"
               />
               {searchTerm && (
                 <button
                   type="button"
                   onClick={() => setSearchTerm("")}
                   aria-label="Clear search"
-                  className="absolute end-0 top-0 flex h-11 w-11 items-center justify-center text-text-subtle hover:text-text"
+                  className="absolute end-0 top-0 flex h-11 w-11 items-center justify-center text-ink-subtle hover:text-ink"
                 >
-                  <X size={18} />
+                  <X size={16} />
                 </button>
               )}
             </div>
 
             {/* Home vs Gym Training Environment Filter */}
             <div
-              className="grid grid-cols-3 gap-1 rounded-xl border border-border bg-surface-2 p-1"
+              className="grid grid-cols-3 gap-1 rounded-[11px] border border-border bg-surface-2 p-1"
               role="group"
               aria-label="Training location filter"
             >
@@ -563,17 +561,17 @@ export default function ExerciseLibrary() {
                     aria-label={`${opt.aria} (${opt.sub})`}
                     aria-pressed={active}
                     onClick={() => setLocationFilter(opt.id)}
-                    className={`min-h-11 rounded-lg px-2 py-1.5 flex flex-col items-center justify-center leading-tight transition-colors ${
+                    className={`min-h-10 rounded-[9px] px-2 py-1 flex flex-col items-center justify-center leading-tight transition-colors ${
                       active
-                        ? "bg-brand text-brand-ink shadow-sm"
-                        : "text-text-muted hover:text-text"
+                        ? "bg-brand-fill text-brand-ink shadow-xs"
+                        : "text-ink-muted hover:text-ink"
                     }`}
                   >
                     <span className="inline-flex items-center gap-1 text-xs font-bold">
                       {Icon && <Icon size={12} className="shrink-0" aria-hidden="true" />}
                       <span>{opt.en}</span>
                       <span
-                        className={`text-[10px] tabular-nums font-semibold ${
+                        className={`font-mono-num text-[10px] font-semibold ${
                           active ? "opacity-85" : "opacity-65"
                         }`}
                       >
@@ -593,18 +591,18 @@ export default function ExerciseLibrary() {
               })}
             </div>
 
-            {/* 4-Column Pro Filter Selects */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5">
-              <label className="flex flex-col gap-1 text-xs font-medium text-text-muted">
+            {/* Compact 2-Column Mobile / 4-Column Desktop Filter Selects */}
+            <div className="grid grid-cols-2 xl:grid-cols-4 gap-2">
+              <label className="flex flex-col gap-1 text-[11px] font-semibold text-ink-muted">
                 <span className="flex items-center gap-1">
-                  <SlidersHorizontal size={12} aria-hidden="true" />
+                  <SlidersHorizontal size={11} aria-hidden="true" />
                   Equipment
                 </span>
                 <select
                   aria-label="Equipment"
                   value={selectedEquipment}
                   onChange={(event) => setSelectedEquipment(event.target.value)}
-                  className="min-h-11 rounded-xl border border-border bg-surface-2 px-3 py-2 text-sm text-text focus:border-brand focus:outline-none"
+                  className="min-h-10 rounded-[10px] border border-border bg-surface-2 px-2.5 py-1.5 text-xs font-medium text-ink focus:border-brand focus:outline-none"
                 >
                   <option value="All">All equipment</option>
                   {equipmentOptions.map((item) => {
@@ -618,13 +616,13 @@ export default function ExerciseLibrary() {
                 </select>
               </label>
 
-              <label className="flex flex-col gap-1 text-xs font-medium text-text-muted">
+              <label className="flex flex-col gap-1 text-[11px] font-semibold text-ink-muted">
                 <span>Movement Pattern</span>
                 <select
                   aria-label="Movement Pattern"
                   value={selectedPattern}
                   onChange={(event) => setSelectedPattern(event.target.value)}
-                  className="min-h-11 rounded-xl border border-border bg-surface-2 px-3 py-2 text-sm text-text focus:border-brand focus:outline-none"
+                  className="min-h-10 rounded-[10px] border border-border bg-surface-2 px-2.5 py-1.5 text-xs font-medium text-ink focus:border-brand focus:outline-none"
                 >
                   <option value="All">All patterns</option>
                   {patternOptions.map((pattern) => {
@@ -638,7 +636,7 @@ export default function ExerciseLibrary() {
                 </select>
               </label>
 
-              <label className="flex flex-col gap-1 text-xs font-medium text-text-muted">
+              <label className="flex flex-col gap-1 text-[11px] font-semibold text-ink-muted">
                 <span>Difficulty</span>
                 <select
                   aria-label="Difficulty"
@@ -646,7 +644,7 @@ export default function ExerciseLibrary() {
                   onChange={(event) =>
                     setSelectedDifficulty(event.target.value)
                   }
-                  className="min-h-11 rounded-xl border border-border bg-surface-2 px-3 py-2 text-sm text-text focus:border-brand focus:outline-none"
+                  className="min-h-10 rounded-[10px] border border-border bg-surface-2 px-2.5 py-1.5 text-xs font-medium text-ink focus:border-brand focus:outline-none"
                 >
                   {DIFFICULTY_OPTIONS.map((opt) => (
                     <option key={opt.id} value={opt.id}>
@@ -656,13 +654,13 @@ export default function ExerciseLibrary() {
                 </select>
               </label>
 
-              <label className="flex flex-col gap-1 text-xs font-medium text-text-muted">
+              <label className="flex flex-col gap-1 text-[11px] font-semibold text-ink-muted">
                 <span>Muscle Angle</span>
                 <select
                   aria-label="Muscle Angle"
                   value={selectedAngle}
                   onChange={(event) => setSelectedAngle(event.target.value)}
-                  className="min-h-11 rounded-xl border border-border bg-surface-2 px-3 py-2 text-sm text-text focus:border-brand focus:outline-none"
+                  className="min-h-10 rounded-[10px] border border-border bg-surface-2 px-2.5 py-1.5 text-xs font-medium text-ink focus:border-brand focus:outline-none"
                 >
                   <option value="All">All angles</option>
                   {availableAngles.map((angle) => {
@@ -678,10 +676,10 @@ export default function ExerciseLibrary() {
             </div>
           </div>
 
-          {/* 16 Anatomical Muscle Filter Chips */}
-          <div className="space-y-3 pt-1">
+          {/* 16 Anatomical Muscle Filter Chips (single horizontal strip on mobile, wrapped on desktop) */}
+          <div className="space-y-2.5 pt-0.5">
             <div
-              className="flex flex-wrap gap-1.5"
+              className="flex flex-nowrap lg:flex-wrap gap-1.5 overflow-x-auto scrollbar-hide pb-0.5"
               role="group"
               aria-label="Muscle group"
             >
@@ -690,10 +688,11 @@ export default function ExerciseLibrary() {
                   key={chip.id}
                   selected={selectedMuscle === chip.id}
                   onClick={() => handleMuscleSelect(chip.id)}
+                  className="min-h-9 px-2.5 py-1"
                 >
                   {chip.label}
                   {chip.id !== "All" && (
-                    <span className="ms-1 opacity-70 tabular-nums text-[11px]">
+                    <span className="ms-1 opacity-70 font-mono-num text-[10.5px]">
                       {chip.count}
                     </span>
                   )}
@@ -701,78 +700,76 @@ export default function ExerciseLibrary() {
               ))}
             </div>
 
-            {/* Quick Pro Filter Toggle Pills */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
-              <div className="flex flex-wrap items-center gap-1.5">
+            {/* Quick Pro Filter Toggle Strip */}
+            <div className="flex flex-nowrap sm:flex-wrap items-center gap-1.5 overflow-x-auto scrollbar-hide border-t border-border pt-2.5">
+              <button
+                type="button"
+                aria-pressed={motionOnly}
+                onClick={() => setMotionOnly((v) => !v)}
+                className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-[9px] border px-2.5 py-1 text-xs font-semibold transition-colors whitespace-nowrap ${
+                  motionOnly
+                    ? "border-transparent bg-brand-fill text-brand-ink font-bold"
+                    : "border-border bg-surface-2 text-ink-muted hover:border-border-strong hover:text-ink"
+                }`}
+              >
+                <PlayCircle size={13} aria-hidden="true" />
+                3D Motion ({animatedCount})
+              </button>
+
+              <button
+                type="button"
+                aria-pressed={verifiedOnly}
+                onClick={() => setVerifiedOnly((v) => !v)}
+                className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-[9px] border px-2.5 py-1 text-xs font-semibold transition-colors whitespace-nowrap ${
+                  verifiedOnly
+                    ? "border-transparent bg-brand-fill text-brand-ink font-bold"
+                    : "border-border bg-surface-2 text-ink-muted hover:border-border-strong hover:text-ink"
+                }`}
+              >
+                <Layers size={13} aria-hidden="true" />
+                Verified Anatomy ({verifiedCount})
+              </button>
+
+              <button
+                type="button"
+                aria-pressed={favoritesOnly}
+                onClick={() => setFavoritesOnly((v) => !v)}
+                className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-[9px] border px-2.5 py-1 text-xs font-semibold transition-colors whitespace-nowrap ${
+                  favoritesOnly
+                    ? "border-warning/50 bg-warning-soft text-warning-text font-bold"
+                    : "border-border bg-surface-2 text-ink-muted hover:border-border-strong hover:text-ink"
+                }`}
+              >
+                <Star
+                  size={13}
+                  fill={favoritesOnly ? "currentColor" : "none"}
+                  aria-hidden="true"
+                />
+                Favorites ({favoriteExercises.length})
+              </button>
+
+              {[
+                { id: "compound", label: "Compound" },
+                { id: "isolation", label: "Isolation" },
+                { id: "unilateral", label: "Unilateral", icon: Repeat },
+              ].map(({ id, label, icon: Icon }) => (
                 <button
+                  key={id}
                   type="button"
-                  aria-pressed={motionOnly}
-                  onClick={() => setMotionOnly((v) => !v)}
-                  className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
-                    motionOnly
-                      ? "border-brand bg-brand text-brand-ink"
-                      : "border-border bg-surface-2 text-text-muted hover:border-border-strong hover:text-text"
+                  aria-pressed={mechanicFilter === id}
+                  onClick={() =>
+                    setMechanicFilter((prev) => (prev === id ? "All" : id))
+                  }
+                  className={`inline-flex min-h-9 shrink-0 items-center gap-1 rounded-[9px] border px-2.5 py-1 text-xs font-semibold transition-colors whitespace-nowrap ${
+                    mechanicFilter === id
+                      ? "border-info/45 bg-info-soft text-info-text font-bold"
+                      : "border-border bg-surface-2 text-ink-muted hover:border-border-strong hover:text-ink"
                   }`}
                 >
-                  <PlayCircle size={13} aria-hidden="true" />
-                  3D Motion ({animatedCount})
+                  {Icon && <Icon size={12} aria-hidden="true" />}
+                  {label}
                 </button>
-
-                <button
-                  type="button"
-                  aria-pressed={verifiedOnly}
-                  onClick={() => setVerifiedOnly((v) => !v)}
-                  className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
-                    verifiedOnly
-                      ? "border-brand bg-brand text-brand-ink"
-                      : "border-border bg-surface-2 text-text-muted hover:border-border-strong hover:text-text"
-                  }`}
-                >
-                  <Layers size={13} aria-hidden="true" />
-                  Verified Anatomy ({verifiedCount})
-                </button>
-
-                <button
-                  type="button"
-                  aria-pressed={favoritesOnly}
-                  onClick={() => setFavoritesOnly((v) => !v)}
-                  className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
-                    favoritesOnly
-                      ? "border-warning bg-warning/20 text-warning-text border-warning/50"
-                      : "border-border bg-surface-2 text-text-muted hover:border-border-strong hover:text-text"
-                  }`}
-                >
-                  <Star
-                    size={13}
-                    fill={favoritesOnly ? "currentColor" : "none"}
-                    aria-hidden="true"
-                  />
-                  Favorites ({favoriteExercises.length})
-                </button>
-
-                {[
-                  { id: "compound", label: "Compound" },
-                  { id: "isolation", label: "Isolation" },
-                  { id: "unilateral", label: "Unilateral", icon: Repeat },
-                ].map(({ id, label, icon: Icon }) => (
-                  <button
-                    key={id}
-                    type="button"
-                    aria-pressed={mechanicFilter === id}
-                    onClick={() =>
-                      setMechanicFilter((prev) => (prev === id ? "All" : id))
-                    }
-                    className={`inline-flex min-h-9 items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
-                      mechanicFilter === id
-                        ? "border-info bg-info/15 text-info-text border-info/40"
-                        : "border-border bg-surface-2 text-text-muted hover:border-border-strong hover:text-text"
-                    }`}
-                  >
-                    {Icon && <Icon size={12} aria-hidden="true" />}
-                    {label}
-                  </button>
-                ))}
-              </div>
+              ))}
             </div>
           </div>
         </section>
@@ -780,14 +777,14 @@ export default function ExerciseLibrary() {
 
       {/* Results Count + View Switcher */}
       <div className="flex items-center justify-between gap-3">
-        <p role="status" className="text-sm text-text-muted tabular-nums">
-          <span className="font-semibold text-text">
+        <p role="status" className="text-xs sm:text-sm text-ink-muted tabular-nums">
+          <span className="font-mono-num font-bold text-ink">
             {filteredExercises.length}
           </span>{" "}
           {filteredExercises.length === 1 ? "exercise" : "exercises"}
           {hasFilters ? " found" : " in catalog"}
           {selectedMuscle !== "All" && (
-            <span className="ms-1.5 text-xs text-highlight-text font-semibold">
+            <span className="ms-1.5 text-xs text-brand-text font-bold">
               · {selectedMuscle}
               {getMuscleArLabel(selectedMuscle)
                 ? ` (${getMuscleArLabel(selectedMuscle)})`
@@ -795,18 +792,18 @@ export default function ExerciseLibrary() {
             </span>
           )}
         </p>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5">
           {hasFilters && (
             <button
               type="button"
               onClick={clearFilters}
-              className="min-h-11 px-2 text-xs font-semibold text-brand underline underline-offset-4 hover:opacity-85"
+              className="min-h-10 px-2 text-xs font-bold text-brand-text underline underline-offset-4 hover:opacity-85"
             >
               Reset filters
             </button>
           )}
           <div
-            className="inline-flex rounded-xl border border-border bg-surface-2 p-1"
+            className="inline-flex rounded-[11px] border border-border bg-surface-2 p-1"
             role="group"
             aria-label="View mode"
           >
@@ -820,13 +817,13 @@ export default function ExerciseLibrary() {
                 aria-label={`${id === "grid" ? "Grid" : "List"} view`}
                 aria-pressed={viewMode === id}
                 onClick={() => setViewMode(id)}
-                className={`flex h-9 w-10 items-center justify-center rounded-lg transition-colors ${
+                className={`flex h-8 w-9 items-center justify-center rounded-[8px] transition-colors ${
                   viewMode === id
-                    ? "bg-surface-1 text-text shadow-xs"
-                    : "text-text-subtle hover:text-text"
+                    ? "bg-surface-1 text-ink shadow-xs"
+                    : "text-ink-subtle hover:text-ink"
                 }`}
               >
-                <Icon size={17} />
+                <Icon size={16} />
               </button>
             ))}
           </div>
@@ -834,7 +831,7 @@ export default function ExerciseLibrary() {
       </div>
 
       {/* Grouped Exercise Cards */}
-      <div className="space-y-8">
+      <div className="space-y-7">
         {Object.entries(groupedExercises).map(([muscle, group]) => (
           <section
             key={muscle}
@@ -842,9 +839,11 @@ export default function ExerciseLibrary() {
             className="space-y-3"
           >
             <div className="flex items-center gap-3">
-              <h2 className="text-base font-bold text-text">{muscle}</h2>
-              <span className="text-xs font-medium text-text-subtle tabular-nums">
-                {group.length} {group.length === 1 ? "exercise" : "exercises"}
+              <h2 className="font-display text-xl font-extrabold uppercase tracking-wide text-ink">
+                {muscle}
+              </h2>
+              <span className="font-mono-num text-xs font-semibold text-ink-subtle">
+                {group.length}
               </span>
               <div className="h-px bg-border flex-1" />
             </div>
@@ -874,7 +873,7 @@ export default function ExerciseLibrary() {
                 return (
                   <article
                     key={exercise.id}
-                    className={`group relative overflow-hidden rounded-2xl border bg-surface-1 transition-colors shadow-[var(--shadow-card)] ${
+                    className={`group relative overflow-hidden rounded-[15px] border bg-surface-1 transition-colors shadow-[var(--shadow-card)] ${
                       isCompared
                         ? "border-brand"
                         : "border-border hover:border-border-strong"
@@ -896,10 +895,10 @@ export default function ExerciseLibrary() {
                       }`}
                     >
                       <div
-                        className={`relative overflow-hidden bg-surface-2 ${
+                        className={`relative overflow-hidden bg-media-bg ${
                           viewMode === "grid"
                             ? "aspect-[16/10] w-full border-b border-border"
-                            : "h-20 w-24 shrink-0 rounded-xl border border-border"
+                            : "h-20 w-24 shrink-0 rounded-[11px] border border-border"
                         }`}
                       >
                         <ExerciseImage
@@ -909,59 +908,48 @@ export default function ExerciseLibrary() {
                         />
 
                         {media.has3DAnimation && (
-                          <span className="absolute top-2 start-2 inline-flex items-center gap-1 rounded-chip border border-brand/40 bg-surface-1/90 px-2 py-0.5 text-[10px] font-bold text-brand backdrop-blur-sm">
-                            <PlayCircle size={11} aria-hidden="true" /> 3D
+                          <span className="absolute top-2 start-2 inline-flex items-center gap-1 rounded-[7px] border border-brand-border bg-base/85 px-1.5 py-0.5 font-mono-num text-[10px] font-bold text-brand-text">
+                            <PlayCircle size={10} aria-hidden="true" /> 3D
                           </span>
                         )}
                       </div>
 
                       <div
                         className={`min-w-0 flex-1 ${
-                          viewMode === "grid" ? "p-3.5" : "py-1"
+                          viewMode === "grid" ? "p-3" : "py-1"
                         }`}
                       >
-                        <p className="font-bold leading-snug text-text group-hover:text-brand transition-colors text-sm line-clamp-1">
+                        <p className="font-bold leading-snug text-ink group-hover:text-brand-text transition-colors text-[14px] line-clamp-1">
                           {exercise.name}
                         </p>
                         {exercise.nameAr && (
                           <p
                             lang="ar"
                             dir="rtl"
-                            className="mt-0.5 text-xs leading-relaxed text-text-muted line-clamp-1"
+                            className="mt-0.5 text-xs leading-relaxed text-ink-muted line-clamp-1"
                           >
                             {exercise.nameAr}
                           </p>
                         )}
 
-                        {/* Targeted Anatomical Muscle Chips */}
+                        {/* Clean Unboxed Primary Muscle Focus Line */}
                         {primaryAnat.length > 0 && (
-                          <div className="mt-2 flex flex-wrap items-center gap-1">
-                            {primaryAnat.slice(0, 2).map((m) => (
-                              <span
-                                key={m}
-                                className="inline-flex items-center gap-1 rounded-chip bg-highlight/10 border border-highlight/25 px-1.5 py-0.5 text-[10px] font-semibold text-highlight-text"
-                              >
-                                <span
-                                  className="h-1.5 w-1.5 rounded-full bg-highlight"
-                                  aria-hidden="true"
-                                />
-                                {m}
+                          <p className="mt-1.5 text-[11px] font-bold text-highlight-text truncate">
+                            {primaryAnat.slice(0, 2).join(" · ")}
+                            {secondaryCount > 0 ? (
+                              <span className="font-mono-num text-ink-subtle font-medium">
+                                {" "}· +{secondaryCount}
                               </span>
-                            ))}
-                            {secondaryCount > 0 && (
-                              <span className="text-[10px] text-text-subtle font-medium tabular-nums">
-                                +{secondaryCount}
-                              </span>
-                            )}
-                          </div>
+                            ) : null}
+                          </p>
                         )}
 
-                        <p className="mt-1.5 text-[11px] text-text-subtle capitalize truncate">
+                        <p className="mt-1 text-[11px] text-ink-subtle capitalize truncate">
                           {metaLine}
                         </p>
 
                         {media.hasVerifiedAnatomy && (
-                          <p className="mt-1 inline-flex items-center gap-1 text-[10px] font-semibold text-brand">
+                          <p className="mt-1 inline-flex items-center gap-1 text-[10.5px] font-bold text-success-text">
                             <Layers size={11} aria-hidden="true" />
                             Verified Anatomy
                           </p>
@@ -980,10 +968,10 @@ export default function ExerciseLibrary() {
                             ? `Remove ${exercise.name} from favorites`
                             : `Save ${exercise.name} to favorites`
                         }
-                        className={`absolute top-2 end-2 z-10 flex h-8 w-8 items-center justify-center rounded-full border backdrop-blur-sm transition-colors ${
+                        className={`absolute top-2 end-2 z-10 flex h-8 w-8 items-center justify-center rounded-[9px] border transition-colors ${
                           isFav
-                            ? "border-warning/60 bg-surface-1/95 text-warning"
-                            : "border-edge bg-surface-1/80 text-text-subtle hover:text-warning"
+                            ? "border-warning/60 bg-base/90 text-warning"
+                            : "border-edge bg-base/75 text-ink-subtle hover:text-warning"
                         }`}
                       >
                         <Star

@@ -563,13 +563,13 @@ function ExerciseCard({ exerciseIndex, exerciseData, onAllSetsComplete }) {
                 return (
                   <div
                     key={si}
-                    className={`${SET_GRID} px-1 py-1.5 rounded-input relative transition-colors duration-150 border ${
+                    className={`${SET_GRID} px-1.5 py-1.5 rounded-[11px] relative transition-colors duration-150 border ${
                       isNewPRRow
-                        ? "border-highlight/50 bg-highlight/10 animate-prFlash"
+                        ? "border-highlight/50 bg-highlight-tint animate-prFlash"
                         : set.done
-                          ? "bg-brand/10 border-brand/35"
+                          ? "bg-success-soft border-success-border"
                           : set.type === "F"
-                            ? "border-highlight/35 bg-highlight/5"
+                            ? "border-highlight/35 bg-highlight-tint/60"
                             : isActiveRow
                               ? "bg-surface-2 border-edge-strong"
                               : "bg-surface-2/40 border-edge"
@@ -578,9 +578,9 @@ function ExerciseCard({ exerciseIndex, exerciseData, onAllSetsComplete }) {
                     {/* Set Number */}
                     <div className="flex items-center justify-center">
                       <span
-                        className={`w-6 h-6 rounded-md flex items-center justify-center text-xs font-bold tabular-nums transition-colors ${
+                        className={`w-6 h-6 rounded-md flex items-center justify-center font-mono-num text-xs font-bold transition-colors ${
                           set.done
-                            ? "text-brand-ink bg-brand"
+                            ? "text-base bg-success"
                             : isActiveRow
                               ? "text-ink bg-surface-3 border border-edge-strong"
                               : "text-ink-muted bg-surface-2"
@@ -621,7 +621,7 @@ function ExerciseCard({ exerciseIndex, exerciseData, onAllSetsComplete }) {
                           event.target.value,
                         )
                       }
-                      className="h-10 min-w-0 w-full rounded-lg border border-edge-strong bg-base/70 px-2 text-center text-[15px] font-bold tabular-nums text-ink placeholder:text-ink-subtle disabled:opacity-75 disabled:border-transparent disabled:bg-transparent"
+                      className="h-10 min-w-0 w-full rounded-lg border border-edge-strong bg-base/80 px-2 text-center font-mono-num text-[15px] font-bold text-ink placeholder:text-ink-subtle disabled:opacity-80 disabled:border-transparent disabled:bg-transparent focus:border-brand focus:outline-none"
                       aria-label={`Set ${si + 1} weight in kg`}
                     />
 
@@ -639,7 +639,7 @@ function ExerciseCard({ exerciseIndex, exerciseData, onAllSetsComplete }) {
                       onChange={(event) =>
                         updateSet(exerciseIndex, si, "reps", event.target.value)
                       }
-                      className="h-10 min-w-0 w-full rounded-lg border border-edge-strong bg-base/70 px-2 text-center text-[15px] font-bold tabular-nums text-ink placeholder:text-ink-subtle disabled:opacity-75 disabled:border-transparent disabled:bg-transparent"
+                      className="h-10 min-w-0 w-full rounded-lg border border-edge-strong bg-base/80 px-2 text-center font-mono-num text-[15px] font-bold text-ink placeholder:text-ink-subtle disabled:opacity-80 disabled:border-transparent disabled:bg-transparent focus:border-brand focus:outline-none"
                       aria-label={`Set ${si + 1} reps`}
                     />
 
@@ -651,9 +651,9 @@ function ExerciseCard({ exerciseIndex, exerciseData, onAllSetsComplete }) {
                         set.done ? "animate-set-complete " : ""
                       }${
                         set.done
-                          ? "bg-brand text-brand-ink font-bold"
+                          ? "bg-success text-base font-bold"
                           : set.type === "F"
-                            ? "bg-highlight/15 text-highlight border border-highlight/40 hover:bg-highlight/25"
+                            ? "bg-highlight-tint text-highlight-text border border-highlight/40 hover:bg-highlight/20"
                             : "bg-surface-2 text-ink-muted border border-edge-strong hover:text-ink hover:bg-surface-3"
                       }`}
                       aria-label={
@@ -671,9 +671,9 @@ function ExerciseCard({ exerciseIndex, exerciseData, onAllSetsComplete }) {
 
                     {/* Only render extra micro-row when RPE is set or PR delta exists */}
                     {(Boolean(set.rpe) || deltaInfo) && (
-                      <div className="col-span-5 flex items-center justify-between px-1 text-[10px] font-semibold tabular-nums">
+                      <div className="col-span-5 flex items-center justify-between px-1 font-mono-num text-[10px] font-semibold">
                         {set.rpe ? (
-                          <span className="text-brand">RPE {set.rpe}</span>
+                          <span className="text-brand-text">RPE {set.rpe}</span>
                         ) : (
                           <span />
                         )}
@@ -681,7 +681,7 @@ function ExerciseCard({ exerciseIndex, exerciseData, onAllSetsComplete }) {
                           <span
                             className={`inline-flex items-center gap-0.5 ${
                               deltaInfo.type === "up"
-                                ? "text-brand"
+                                ? "text-success-text"
                                 : "text-ink-muted"
                             }`}
                           >
@@ -690,7 +690,7 @@ function ExerciseCard({ exerciseIndex, exerciseData, onAllSetsComplete }) {
                             ) : (
                               <TrendingDown
                                 size={10}
-                                className="text-highlight"
+                                className="text-highlight-text"
                                 aria-hidden="true"
                               />
                             )}

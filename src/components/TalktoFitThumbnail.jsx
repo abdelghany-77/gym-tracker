@@ -124,7 +124,7 @@ export default function TalktoFitThumbnail({
       ref={containerRef}
       data-testid="talktofit-3d-thumb"
       data-talktofit-id={talktofitId}
-      className={`relative flex h-full w-full items-center justify-center overflow-hidden bg-[radial-gradient(ellipse_at_50%_45%,rgba(52,211,153,0.09)_0%,rgba(15,23,42,0.92)_68%,#0b111b_100%)] ${className}`}
+      className={`relative flex h-full w-full items-center justify-center overflow-hidden bg-[radial-gradient(ellipse_at_50%_42%,rgba(249,115,22,0.06)_0%,rgba(14,18,28,0.96)_64%,#090b10_100%)] ${className}`}
     >
       {resolvedUrl ? (
         <img
