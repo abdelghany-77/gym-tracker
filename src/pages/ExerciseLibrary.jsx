@@ -871,10 +871,6 @@ export default function ExerciseLibrary() {
                   .filter(Boolean)
                   .join(" · ");
 
-                const thumbUrl = media.hasVerifiedAnatomy
-                  ? media.anatomyUrl
-                  : media.motionPosterUrl;
-
                 return (
                   <article
                     key={exercise.id}
@@ -906,25 +902,11 @@ export default function ExerciseLibrary() {
                             : "h-20 w-24 shrink-0 rounded-xl border border-border"
                         }`}
                       >
-                        {thumbUrl ? (
-                          <img
-                            src={thumbUrl}
-                            alt={
-                              media.hasVerifiedAnatomy
-                                ? `${exercise.name} anatomical target`
-                                : `${exercise.name} 3D exercise preview`
-                            }
-                            className="h-full w-full object-contain"
-                            loading="lazy"
-                            decoding="async"
-                          />
-                        ) : (
-                          <ExerciseImage
-                            exercise={exercise}
-                            compact={viewMode === "list"}
-                            className="h-full w-full p-1.5"
-                          />
-                        )}
+                        <ExerciseImage
+                          exercise={exercise}
+                          compact={viewMode === "list"}
+                          className="h-full w-full"
+                        />
 
                         {media.has3DAnimation && (
                           <span className="absolute top-2 start-2 inline-flex items-center gap-1 rounded-chip border border-brand/40 bg-surface-1/90 px-2 py-0.5 text-[10px] font-bold text-brand backdrop-blur-sm">

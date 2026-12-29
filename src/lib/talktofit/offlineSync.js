@@ -87,11 +87,15 @@ export async function getOfflineCacheStats({
   }
 }
 
-/** Deletes all cached offline 3D exercise files from device storage. */
+/** Deletes all cached offline 3D exercise files and thumbnails from device storage. */
 export async function clearOfflineExerciseCache() {
   if (!isOfflineCacheSupported()) return false;
   try {
-    return await caches.delete(TALKTOFIT_CACHE_NAME);
+    const [deletedData] = await Promise.all([
+      caches.delete(TALKTOFIT_CACHE_NAME),
+      caches.delete("talktofit-3d-thumbs-v1"),
+    ]);
+    return deletedData;
   } catch {
     return false;
   }

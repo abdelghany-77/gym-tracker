@@ -55,7 +55,7 @@ const _triB = new THREE.Vector3();
 const _triC = new THREE.Vector3();
 const _triHit = new THREE.Vector3();
 
-function buildEquipment(asset) {
+export function buildEquipment(asset) {
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute(
     "position",
@@ -83,7 +83,7 @@ function buildEquipment(asset) {
   return new THREE.Mesh(geometry, materials);
 }
 
-function buildPrimitive([shape, width, depth, color]) {
+export function buildPrimitive([shape, width, depth, color]) {
   const geometry =
     shape === 0
       ? new THREE.CylinderGeometry(0.5, 0.5, 1, 24)
@@ -103,7 +103,7 @@ function buildPrimitive([shape, width, depth, color]) {
   return mesh;
 }
 
-function stretchPart(mesh, ends, at) {
+export function stretchPart(mesh, ends, at) {
   _tail.set(ends[at], ends[at + 1], ends[at + 2]);
   _head.set(ends[at + 3], ends[at + 4], ends[at + 5]);
   const length = _tail.distanceTo(_head);
@@ -114,12 +114,12 @@ function stretchPart(mesh, ends, at) {
   mesh.quaternion.setFromUnitVectors(_up, _head.sub(_tail).divideScalar(length));
 }
 
-function placePart(mesh, at, i) {
+export function placePart(mesh, at, i) {
   mesh.position.set(at[i], at[i + 1], at[i + 2]);
   mesh.quaternion.set(at[i + 3], at[i + 4], at[i + 5], at[i + 6]).normalize();
 }
 
-function buildFloorShadow(spots) {
+export function buildFloorShadow(spots) {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 512;
   const ctx = canvas.getContext("2d");
